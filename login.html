@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>尖山發電廠｜電機課 控制室運維與管理平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f3f5f8;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+  <!-- 主登入與註冊卡片（復刻環化課清爽戰情風格） -->
+  <div class="bg-white w-full max-w-md rounded-3xl shadow-xl border border-slate-100 p-8 sm:p-10 text-center transition-all">
+    
+    <!-- 頂部電機課徽章 -->
+    <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-sky-600 to-blue-800 flex items-center justify-center text-white shadow-lg shadow-sky-200 mb-5">
+      <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+      </svg>
+    </div>
+
+    <div class="text-xs font-bold tracking-widest text-slate-500 mb-1">尖山發電廠｜電機課</div>
+    <h1 class="text-2xl font-bold text-slate-900 tracking-tight mb-3">控制室運維與管理平台</h1>
+    <p class="text-xs text-slate-500 leading-relaxed mb-6 px-2">
+      整合預防保養定檢、機組大修動態、12人雙工作班派工、採購追蹤與設備停電隔離庫，提供即時查詢及管理。
+    </p>
+
+    <!-- 功能標籤膠囊 -->
+    <div class="flex flex-wrap justify-center gap-2 mb-7">
+      <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">定檢萬年曆</span>
+      <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">大修48/53天動態</span>
+      <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">採購全權管理</span>
+      <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">雙班派工日誌</span>
+      <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">設備隔離與庫位</span>
+    </div>
+
+    <!-- 狀態 1：尚未登入按鈕區 -->
+    <div id="stepLogin">
+      <button id="googleLoginBtn" onclick="signInWithGoogle()" class="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border border-slate-300 shadow-xs flex items-center justify-center gap-3 transition-all active:scale-98">
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+        </svg>
+        <span>使用 Google 帳號登入</span>
+      </button>
+    </div>
+
+    <!-- 狀態 2：首次登入填寫基本資料表單 -->
+    <div id="stepRegister" class="hidden text-left space-y-3 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+      <div class="text-sm font-bold text-slate-900">📝 首次登入請填寫人員基本資料</div>
+      <div class="text-xs text-slate-500 mb-2" id="regEmailDisplay"></div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">真實姓名 *</label>
+        <input type="text" id="regName" placeholder="例如：葉維謹、劉英能" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:border-sky-600">
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">職稱 *</label>
+          <select id="regTitle" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+            <option value="專員">專員</option>
+            <option value="課長">課長</option>
+            <option value="領班">領班</option>
+            <option value="技術員">技術員</option>
+            <option value="實習/支援人員">實習/支援人員</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">所屬班別 *</label>
+          <select id="regTeam" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+            <option value="督導組">督導組</option>
+            <option value="A班 (劉英能組)">A班 (劉英能組)</option>
+            <option value="B班 (王奕豪組)">B班 (王奕豪組)</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+      </div>
+      <button onclick="submitRegistration()" class="w-full py-2.5 mt-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow">
+        送出基本資料並申請開通權限
+      </button>
+    </div>
+
+    <!-- 狀態 3：等待管理員審核畫面 -->
+    <div id="stepPending" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-2.5">
+      <div class="text-base font-bold text-amber-900">⏳ 帳號審核中（待管理員核准）</div>
+      <p class="text-xs text-amber-800 leading-relaxed" id="pendingUserSummary"></p>
+      <p class="text-xs text-slate-600">請通知電機課系統管理員（葉維謹）於控制室後台核准您的帳號，核准後重新整理此頁面即可進入系統。</p>
+      <div class="pt-2 flex justify-center gap-2">
+        <button onclick="location.reload()" class="px-4 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold">重新檢查審核狀態</button>
+        <button onclick="logoutAccount()" class="px-4 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">切換其他帳號</button>
+      </div>
+    </div>
+
+    <!-- 狀態 4：帳號已被停用 -->
+    <div id="stepRejected" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-5 space-y-2">
+      <div class="text-base font-bold text-rose-900">⛔ 帳號未獲授權或已停用</div>
+      <p class="text-xs text-rose-700">如有疑問請洽尖山發電廠電機課管理員。</p>
+      <button onclick="logoutAccount()" class="mt-2 px-4 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">登出</button>
+    </div>
+
+    <!-- 底部提示小字 -->
+    <div class="mt-7 pt-5 border-t border-slate-100 text-[11px] text-slate-400 leading-relaxed space-y-1">
+      <div>僅限已核准帳號使用。首次登入請填寫基本資料，經管理員核准後即可進入。</div>
+      <div>若帳號已核准仍無法登入，請洽系統管理員確認權限與分頁權限。</div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Compat v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // =========================================================================
+    // 【請在此貼上您在 Firebase Console 複製的 firebaseConfig】
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDDHDwUggwRJ3j-G3fiDdrjGbVy3uTueiA",
+      authDomain: "jianshan-ee-control.firebaseapp.com",
+      projectId: "jianshan-ee-control",
+      storageBucket: "jianshan-ee-control.firebasestorage.app",
+      messagingSenderId: "762846643724",
+      appId: "1:762846643724:web:c314263ed8056b6161d029",
+      measurementId: "G-7KNRWE1VDY"
+    };
+
+    const ROOT_ADMIN_EMAIL = 'rayyyy23@gmail.com';
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let currentAuthUser = null;
+
+    function showOnlyStep(stepId) {
+      ['stepLogin', 'stepRegister', 'stepPending', 'stepRejected'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== stepId);
+      });
+    }
+
+    function signInWithGoogle() {
+      const btn = document.getElementById('googleLoginBtn');
+      btn.disabled = true;
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      auth.signInWithPopup(provider).catch(err => {
+        btn.disabled = false;
+        alert('Google 登入失敗：' + err.message);
+      });
+    }
+
+    function logoutAccount() {
+      auth.signOut().then(() => showOnlyStep('stepLogin'));
+    }
+
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        showOnlyStep('stepLogin');
+        return;
+      }
+      currentAuthUser = user;
+      const userRef = db.collection('users').doc(user.uid);
+      const snap = await userRef.get();
+
+      // 最高管理員 (葉維謹) 自動建檔並直接放行進入主控台
+      if (user.email === ROOT_ADMIN_EMAIL) {
+        if (!snap.exists) {
+          await userRef.set({
+            uid: user.uid,
+            email: user.email,
+            name: '葉維謹',
+            title: '專員',
+            team: '督導組',
+            role: 'admin',
+            status: 'approved',
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }
+        window.location.href = 'index.html';
+        return;
+      }
+
+      // 一般同仁首次登入 -> 顯示基本資料填寫表單
+      if (!snap.exists) {
+        document.getElementById('regEmailDisplay').textContent = `登入帳號：${user.email}`;
+        document.getElementById('regName').value = user.displayName || '';
+        showOnlyStep('stepRegister');
+        return;
+      }
+
+      const profile = snap.data();
+      if (profile.status === 'approved') {
+        window.location.href = 'index.html';
+      } else if (profile.status === 'rejected') {
+        showOnlyStep('stepRejected');
+      } else {
+        document.getElementById('pendingUserSummary').textContent =
+          `申請人：${profile.name}（${profile.title}｜${profile.team}）｜帳號：${profile.email}`;
+        showOnlyStep('stepPending');
+      }
+    });
+
+    async function submitRegistration() {
+      if (!currentAuthUser) return;
+      const name = document.getElementById('regName').value.trim();
+      const title = document.getElementById('regTitle').value;
+      const team = document.getElementById('regTeam').value;
+      if (!name) {
+        alert('請填寫您的真實姓名！');
+        return;
+      }
+
+      await db.collection('users').doc(currentAuthUser.uid).set({
+        uid: currentAuthUser.uid,
+        email: currentAuthUser.email,
+        name: name,
+        title: title,
+        team: team,
+        role: 'member',
+        status: 'pending',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      document.getElementById('pendingUserSummary').textContent =
+        `申請人：${name}（${title}｜${team}）｜帳號：${currentAuthUser.email}`;
+      showOnlyStep('stepPending');
+    }
+  </script>
+</body>
+</html>
