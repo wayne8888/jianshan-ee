@@ -34,7 +34,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow">⚡</div>
         <div>
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-base font-bold text-slate-900">電機課控制室 5.0</div>
+          <div class="text-base font-bold text-slate-900">電機課控制室 5.1</div>
         </div>
       </div>
       <label class="text-xs font-bold text-rose-700 block mb-1.5">🎯 目標民國年 (分年度獨立連動)</label>
@@ -49,6 +49,7 @@
     </div>
     <nav class="p-3 space-y-1 flex lg:block overflow-x-auto whitespace-nowrap lg:whitespace-normal">
       <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn nav-active w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 shrink-0"><span>📊</span><span>維運總覽儀表板</span></button>
+      <button onclick="switchTab('memo')" id="nav-memo" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📝</span><span>系統連結與備忘錄</span></button>
       <button onclick="switchTab('pm')" id="nav-pm" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📅</span><span>定檢萬年曆與雜事</span></button>
       <button onclick="switchTab('overhaul')" id="nav-overhaul" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🔧</span><span>機組大修 (自訂日期)</span></button>
       <button onclick="switchTab('procurement')" id="nav-procurement" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>採購與發包追蹤</span></button>
@@ -65,7 +66,7 @@
   <!-- 主內容區 -->
   <main class="flex-1 p-4 lg:p-7 w-full mx-auto space-y-6 overflow-hidden">
     
-    <!-- 頂部橫幅 (對齊總覽儀表板視覺) -->
+    <!-- 頂部橫幅 -->
     <div class="hero-banner rounded-2xl p-5 lg:px-7 text-white flex flex-wrap items-center justify-between gap-3 shadow-md">
       <div>
         <div class="text-[11px] font-bold text-sky-200 tracking-wider uppercase">JIANSHAN POWER PLANT · ELECTRICAL MAINTENANCE CONTROL ROOM</div>
@@ -79,98 +80,206 @@
       </div>
     </div>
 
-    <!-- ==================== TAB 1: 總覽儀表板 (6格KPI + 預警 + 發包5階段 + 12人檢核) ==================== -->
+    <!-- ==================== TAB 1: 總覽儀表板 ==================== -->
     <section id="tab-dashboard" class="tab-panel space-y-6">
-      <!-- 6 格 KPI 卡片 -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-sky-600 shadow-sm">
-          <div class="text-xs font-bold text-slate-600">🛠️ <span id="dashYrTxt">116</span>年定檢總應檢數</div>
-          <div id="kpiTotPm" class="text-2xl font-bold font-mono-num text-slate-900 mt-2">0 項</div>
-          <div id="kpiDonePm" class="text-xs font-bold text-sky-700 mt-1 font-mono-num">已完成 0 項 (達成率 0.0%)</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-amber-500 shadow-sm">
-          <div class="text-xs font-bold text-slate-600">⚠️ 定檢待執行 / 進行中</div>
-          <div id="kpiRemPm" class="text-2xl font-bold font-mono-num text-amber-600 mt-2">0 項</div>
-          <div id="kpiRemPmSub" class="text-xs text-slate-500 mt-1 font-mono-num">含 0 項工單 (0 次檢核)</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm">
-          <div class="text-xs font-bold text-slate-600">📂 發包採購進行中</div>
-          <div id="kpiContractCnt" class="text-2xl font-bold font-mono-num text-indigo-700 mt-2">0 案</div>
-          <div id="kpiContractSub" class="text-xs text-slate-500 mt-1 font-mono-num">待送陳 0 案</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm">
-          <div class="text-xs font-bold text-slate-600">🛒 小額採購待辦 / 驗收</div>
-          <div id="kpiSmallCnt" class="text-2xl font-bold font-mono-num text-emerald-700 mt-2">0 件</div>
-          <div id="kpiSmallSub" class="text-xs text-slate-500 mt-1 font-mono-num">待驗收 0 件</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-rose-600 bg-rose-50/30 shadow-sm">
-          <div class="text-xs font-bold text-rose-800">🚨 7日內到期 / 逾期交貨</div>
-          <div id="kpiDueAlertCnt" class="text-2xl font-bold font-mono-num text-rose-600 mt-2">0 件</div>
-          <div class="text-xs text-rose-700 mt-1">小額採購交貨緊迫案件</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-slate-700 shadow-sm">
-          <div class="text-xs font-bold text-slate-600">💰 小額採購未結報總額</div>
-          <div id="kpiUnsettledAmt" class="text-2xl font-bold font-mono-num text-slate-900 mt-2">$0</div>
-          <div class="text-xs text-slate-500 mt-1">預估金額累計 (元)</div>
-        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-sky-600 shadow-sm"><div class="text-xs font-bold text-slate-600">🛠️ <span id="dashYrTxt">116</span>年定檢總應檢數</div><div id="kpiTotPm" class="text-2xl font-bold font-mono-num text-slate-900 mt-2">0 項</div><div id="kpiDonePm" class="text-xs font-bold text-sky-700 mt-1 font-mono-num">已完成 0 項 (達成率 0.0%)</div></div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-amber-500 shadow-sm"><div class="text-xs font-bold text-slate-600">⚠️ 定檢待執行 / 進行中</div><div id="kpiRemPm" class="text-2xl font-bold font-mono-num text-amber-600 mt-2">0 項</div><div id="kpiRemPmSub" class="text-xs text-slate-500 mt-1 font-mono-num">含 0 項工單 (0 次檢核)</div></div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm"><div class="text-xs font-bold text-slate-600">📂 發包採購進行中</div><div id="kpiContractCnt" class="text-2xl font-bold font-mono-num text-indigo-700 mt-2">0 案</div><div id="kpiContractSub" class="text-xs text-slate-500 mt-1 font-mono-num">待送陳 0 案</div></div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm"><div class="text-xs font-bold text-slate-600">🛒 小額採購待辦 / 驗收</div><div id="kpiSmallCnt" class="text-2xl font-bold font-mono-num text-emerald-700 mt-2">0 件</div><div id="kpiSmallSub" class="text-xs text-slate-500 mt-1 font-mono-num">待驗收 0 件</div></div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-rose-600 bg-rose-50/30 shadow-sm"><div class="text-xs font-bold text-rose-800">🚨 7日內到期 / 逾期交貨</div><div id="kpiDueAlertCnt" class="text-2xl font-bold font-mono-num text-rose-600 mt-2">0 件</div><div class="text-xs text-rose-700 mt-1">小額採購交貨緊迫案件</div></div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-slate-700 shadow-sm"><div class="text-xs font-bold text-slate-600">💰 小額採購未結報總額</div><div id="kpiUnsettledAmt" class="text-2xl font-bold font-mono-num text-slate-900 mt-2">$0</div><div class="text-xs text-slate-500 mt-1">預估金額累計 (元)</div></div>
       </div>
 
-      <!-- 中段：採購交貨預警 (左) + 發包採購各階段統計進度條 (右) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col">
-          <div class="px-5 py-3.5 bg-rose-50 border-b border-rose-200 flex justify-between items-center">
-            <h2 class="text-sm font-bold text-rose-900">🚨 採購交貨緊迫與逾期預警清單（7日內到期或已逾期未到貨）</h2>
-            <button onclick="switchTab('procurement'); setProcTypeFilter('小額')" class="text-xs font-bold text-rose-700 hover:underline shrink-0">前往採購管理 →</button>
-          </div>
+          <div class="px-5 py-3.5 bg-rose-50 border-b border-rose-200 flex justify-between items-center"><h2 class="text-sm font-bold text-rose-900">🚨 採購交貨緊迫與逾期預警清單（7日內到期或已逾期未到貨）</h2><button onclick="switchTab('procurement'); setProcTypeFilter('小額')" class="text-xs font-bold text-rose-700 hover:underline shrink-0">前往採購管理 →</button></div>
           <div class="table-container flex-1">
             <table class="w-full text-left min-w-[540px]">
-              <thead>
-                <tr class="text-xs text-slate-500 bg-slate-50/60 border-b border-slate-200">
-                  <th class="py-2.5 px-4 font-bold">採購案名 / 品名</th>
-                  <th class="py-2.5 px-4 font-bold">成交廠商</th>
-                  <th class="py-2.5 px-4 font-bold">預定交貨日</th>
-                  <th class="py-2.5 px-4 font-bold text-right">剩餘天數 / 狀態</th>
-                </tr>
-              </thead>
+              <thead><tr class="text-xs text-slate-500 bg-slate-50/60 border-b border-slate-200"><th class="py-2.5 px-4 font-bold">採購案名 / 品名</th><th class="py-2.5 px-4 font-bold">成交廠商</th><th class="py-2.5 px-4 font-bold">預定交貨日</th><th class="py-2.5 px-4 font-bold text-right">剩餘天數 / 狀態</th></tr></thead>
               <tbody id="dashAlertBody" class="divide-y divide-slate-100 text-xs"></tbody>
             </table>
           </div>
         </div>
-
         <div class="lg:col-span-5 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col">
-          <div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex justify-between items-center">
-            <h2 class="text-sm font-bold text-sky-950">📊 發包採購各階段案件統計</h2>
-            <span id="dashStageTotalTxt" class="text-xs font-mono-num font-bold text-sky-800">共 0 案</span>
-          </div>
+          <div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex justify-between items-center"><h2 class="text-sm font-bold text-sky-950">📊 發包採購各階段案件統計</h2><span id="dashStageTotalTxt" class="text-xs font-mono-num font-bold text-sky-800">共 0 案</span></div>
           <div id="dashStageBars" class="p-5 space-y-4 flex-1 flex flex-col justify-center"></div>
         </div>
       </div>
 
-      <!-- 底部：全課 12 人出勤與工作量達標檢核摘要 -->
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
         <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
           <h2 class="text-sm font-bold text-slate-900">👥 全課 12 人出勤與工作量達標檢核摘要（即時連動「⚡ 派工與工作日誌」）</h2>
-          <div class="flex flex-wrap items-center gap-3 text-xs font-mono-num">
-            <span class="text-slate-600">全課出勤：<strong id="dashTotAttend" class="text-slate-900">0 hr</strong></span>
-            <span class="text-slate-600">工作分配：<strong id="dashTotWork" class="text-sky-700">0 hr</strong></span>
-            <span id="dashStaffOkBadge" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold border border-emerald-300">✅ 全員工作量達標</span>
-          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs font-mono-num"><span class="text-slate-600">全課出勤：<strong id="dashTotAttend" class="text-slate-900">0 hr</strong></span><span class="text-slate-600">工作分配：<strong id="dashTotWork" class="text-sky-700">0 hr</strong></span><span id="dashStaffOkBadge" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold border border-emerald-300">✅ 全員工作量達標</span></div>
         </div>
         <div class="table-container">
           <table class="w-full text-left min-w-[780px]">
-            <thead>
-              <tr class="text-xs text-slate-500 bg-slate-50 border-b border-slate-200">
-                <th class="py-2.5 px-4 font-bold">人員姓名</th>
-                <th class="py-2.5 px-3 font-bold">班別 / 職稱</th>
-                <th class="py-2.5 px-3 font-bold">對應工作項次</th>
-                <th class="py-2.5 px-3 font-bold">上班時間</th>
-                <th class="py-2.5 px-3 font-bold text-center">出勤工時</th>
-                <th class="py-2.5 px-3 font-bold text-center">名下工作時數</th>
-                <th class="py-2.5 px-4 font-bold text-right">工作量檢核</th>
-              </tr>
-            </thead>
+            <thead><tr class="text-xs text-slate-500 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 font-bold">人員姓名</th><th class="py-2.5 px-3 font-bold">班別 / 職稱</th><th class="py-2.5 px-3 font-bold">對應工作項次</th><th class="py-2.5 px-3 font-bold">上班時間</th><th class="py-2.5 px-3 font-bold text-center">出勤工時</th><th class="py-2.5 px-3 font-bold text-center">名下工作時數</th><th class="py-2.5 px-4 font-bold text-right">工作量檢核</th></tr></thead>
             <tbody id="dashStaffBody" class="divide-y divide-slate-100 text-xs"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1.5: 系統連結與課內備忘錄 ==================== -->
+    <section id="tab-memo" class="hidden tab-panel space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        
+        <!-- 左側：跨系統快速連結與帳密保險箱 -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col space-y-5">
+          <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <span class="text-xl">🔗</span><h2 class="text-base font-bold text-slate-900">跨系統快速連結與帳密保險箱</h2>
+          </div>
+          <div class="space-y-4">
+            
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-sky-300 transition-colors">
+              <div>
+                <a href="#" class="text-sm font-bold text-sky-700 hover:underline flex items-center gap-1">發電處風險控管平台 ↗</a>
+                <div class="text-[11px] text-slate-500 mt-1">建議使用 Google Chrome 登入</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] font-mono-num font-bold text-slate-700 bg-white px-2 py-1 rounded border border-slate-200 shadow-sm">帳：U518441</div>
+                <div class="text-[11px] font-mono-num font-bold text-slate-700 bg-white px-2 py-1 rounded border border-slate-200 shadow-sm mt-1">密：Adam50198</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-sky-300 transition-colors">
+              <div>
+                <a href="#" class="text-sm font-bold text-sky-700 hover:underline flex items-center gap-1">水火力電廠變壓器資產管理系統 ↗</a>
+                <div class="text-[11px] text-slate-500 mt-1">單一登入帳密，需開通</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-sky-300 transition-colors">
+              <div>
+                <a href="#" class="text-sm font-bold text-sky-700 hover:underline flex items-center gap-1">台電綜研所測試服務管理系統 ↗</a>
+                <div class="text-[11px] text-slate-500 mt-1">委託綜研所工作專用 (單一登入)</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-sky-300 transition-colors">
+              <div>
+                <a href="#" class="text-sm font-bold text-sky-700 hover:underline flex items-center gap-1">WBS 資本支出建立網站 ↗</a>
+                <div class="text-[11px] text-slate-500 mt-1">B類 WBS 申請平台</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] font-mono-num font-bold text-slate-700 bg-white px-2 py-1 rounded border border-slate-200 shadow-sm">帳：cap39003</div>
+                <div class="text-[11px] font-mono-num font-bold text-slate-700 bg-white px-2 py-1 rounded border border-slate-200 shadow-sm mt-1">密：39003</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-sky-300 transition-colors">
+              <div>
+                <a href="#" class="text-sm font-bold text-sky-700 hover:underline flex items-center gap-1">電廠安全衛生管理系統 ↗</a>
+              </div>
+              <div class="text-right space-y-1">
+                <div class="text-[10px] font-mono-num text-slate-500">主：379469 / @Nick2000</div>
+                <div class="text-[10px] font-mono-num text-slate-500">柏宇①：390030103 / MPnTXFfz</div>
+                <div class="text-[10px] font-mono-num text-slate-500">柏宇②：079665 / C43aRzS6</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-sky-300 transition-colors">
+              <div>
+                <a href="#" class="text-sm font-bold text-sky-700 hover:underline flex items-center gap-1">政府採購網 ↗</a>
+                <div class="text-[11px] text-rose-600 font-bold mt-1">密碼須每 3 個月更新</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] font-mono-num text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200">帳：3.13.31.50 (延 30)</div>
+                <div class="text-[10px] font-mono-num text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200 mt-1">密：@Adam555</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-100">
+              <div class="bg-indigo-50/50 p-3 rounded-xl border border-indigo-100">
+                <div class="text-xs font-bold text-indigo-900 mb-1">材料處 SCM 系統</div>
+                <div class="text-[11px] text-indigo-700">帳密：姓名代號</div>
+              </div>
+              <div class="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100">
+                <div class="text-xs font-bold text-emerald-900 mb-1">本廠網站 (公告訊息)</div>
+                <div class="text-[11px] font-mono-num text-emerald-700">u0301 / Ab9920660</div>
+              </div>
+            </div>
+            
+          </div>
+        </div>
+
+        <!-- 右側：出勤規則 & 設備備忘錄 -->
+        <div class="space-y-6">
+          
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col space-y-4">
+            <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+              <span class="text-xl">🕒</span><h2 class="text-base font-bold text-slate-900">人事出勤與加班代號速查表</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-xs font-bold text-slate-700 mb-1">一般維修加班 (不列大修)</div>
+                <div class="text-lg font-mono-num font-bold text-sky-700">代號 10</div>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                <div class="text-xs font-bold text-amber-900 mb-1">平日 1.5hr 大修加班</div>
+                <div class="text-lg font-mono-num font-bold text-amber-700">代號 40</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-xs font-bold text-slate-700 mb-1">休息日出勤 (不支薪)</div>
+                <div class="text-lg font-mono-num font-bold text-slate-900">代號 47</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="text-xs font-bold text-emerald-900 mb-1">休息日大修 (支薪無餐費)</div>
+                <div class="text-lg font-mono-num font-bold text-emerald-700">代號 49</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 mt-2">
+              <div class="text-xs font-bold text-rose-900 mb-1">🧧 新年出勤代號差異</div>
+              <div class="text-[11px] text-rose-800 space-y-1">
+                <div>• <span class="font-mono-num font-bold">73</span>：休息日新年出勤 (支薪)</div>
+                <div>• <span class="font-mono-num font-bold">74</span>：休息日新年出勤 (加發部分不支薪)</div>
+                <div>• <span class="font-mono-num font-bold">75</span>：休息日新年出勤 (不支薪)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2"><span class="text-xl">⚠️</span><h2 class="text-base font-bold text-slate-900">長期異常追蹤與設備備忘錄</h2></div>
+              <button onclick="addMemoTask()" class="text-xs font-bold text-sky-600 hover:underline">+ 新增</button>
+            </div>
+            
+            <div id="memoTaskList" class="space-y-2.5 max-h-[300px] overflow-y-auto">
+              <!-- 預設帶入 115 年日誌內的長期追蹤事項 -->
+              <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <input type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                <div class="flex-1">
+                  <div class="text-xs font-bold text-slate-800 leading-relaxed">115年規劃全面汰換避雷器 (注意機組別)</div>
+                  <div class="text-[10px] text-slate-500 mt-1">#1 DTR H1/H3、#1 MTR H3、#3 MTR H3/H0、#7 MTR H0、#9 MTR H3/H0、#10 MTR H3、#11 MTR H1 (絕緣低下 1000MΩ)</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <input type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                <div class="flex-1">
+                  <div class="text-xs font-bold text-slate-800 leading-relaxed">PMU 線上系統裝設勘察 (綜研所王專員)</div>
+                  <div class="text-[10px] text-slate-500 mt-1">115/07/28 綜研所王永富通知，安裝前會再約時間勘察場地</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <input type="checkbox" checked class="mt-0.5 w-4 h-4 rounded border-slate-300 text-slate-400 focus:ring-slate-500">
+                <div class="flex-1">
+                  <div class="text-xs font-bold text-slate-500 line-through leading-relaxed">直流電源諧波分析七月 (綜研所 114 年停止執行)</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
+              <div class="text-xs font-bold text-slate-700 mb-1">📘 設備技術參數速查</div>
+              <div class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-200">
+                • 修理工廠 HCB1：一次側 11.95KV 分接頭 3 (二次側 467V)<br>
+                • 行政大樓 HCB2：一次側 11.95KV 分接頭 3 (二次側 485V)<br>
+                • 辦公室金屬密碼鎖：<span class="font-mono-num font-bold text-slate-900">12570</span><br>
+                • 高壓熔絲 24kV 2A 63kA (料號 1012020004)：控制室三樓西側
+              </div>
+            </div>
+
+          </div>
         </div>
       </div>
     </section>
@@ -185,7 +294,6 @@
         </div>
         <input type="text" id="pmSearch" oninput="renderPm()" placeholder="🔍 搜尋 SAP 編號或名稱..." class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 lg:w-64 focus:outline-none focus:border-sky-500">
       </div>
-      <!-- 7項雜事 -->
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
         <div class="px-5 py-3.5 bg-amber-50 border-b border-amber-200"><h2 class="text-sm font-bold text-amber-950">📋 每月固定行政例行作業</h2></div>
         <div class="table-container">
@@ -195,9 +303,8 @@
           </table>
         </div>
       </div>
-      <!-- 54項萬年曆 -->
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-        <div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2">
+        <div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex justify-between items-center">
           <div>
             <h2 class="text-sm font-bold text-sky-950">🔧 SAP 預防保養定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2>
             <p class="text-[11px] text-sky-700 mt-1">各年份紀錄獨立儲存互不干擾；點擊任意月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工)</span> ➔ <span class="text-slate-400">- (取消)</span></p>
@@ -309,7 +416,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 6: 設備與圖面庫 (含300筆批次匯入) ==================== -->
+    <!-- ==================== TAB 6: 設備與圖面庫 ==================== -->
     <section id="tab-equipment" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3 flex-1 min-w-[240px]">
@@ -324,7 +431,7 @@
       <div id="eqGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- ==================== TAB 7: 管理員帳號權限審核 ==================== -->
+    <!-- ==================== TAB 7: 帳號權限管理後台 ==================== -->
     <section id="tab-users" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
         <div class="px-5 py-4 bg-indigo-50 border-b border-indigo-200">
@@ -363,7 +470,7 @@
         </div>
         <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
           <div class="w-14 h-14 bg-sky-100 text-sky-700 rounded-full flex items-center justify-center text-2xl">💾</div>
-          <h2 class="text-base font-bold text-slate-900">資料庫完整備份與還原</h2>
+          <h2 class="text-base font-bold text-slate-900">資料庫系統備份與還原</h2>
           <p class="text-xs text-slate-500 max-w-xs">完整備份所有年份定檢、大修、採購與設備資料。</p>
           <div class="flex flex-col gap-2 w-full max-w-[200px] pt-2">
             <button onclick="downloadBackup()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-xs shadow-sm w-full">⬇️ 產生完整備份 (.json)</button>
@@ -378,7 +485,7 @@
 
   </main>
 
-  <!-- === 採購全功能編輯 Modal (含發包五階段設定) === -->
+  <!-- === 採購全功能編輯 Modal === -->
   <div id="procModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3">
@@ -827,6 +934,22 @@
       pushState(`✅ 已批次匯入 ${added} 筆備品與設備資料！`);
     }
 
+    // 備忘錄事項
+    function addMemoTask() {
+      const t = prompt('請輸入要追蹤的備忘事項或長期異常：');
+      if (!t) return;
+      if (!state.memoTasks) state.memoTasks = [];
+      state.memoTasks.unshift({ title: t, checked: false });
+      pushState('已新增備忘事項');
+    }
+    function toggleMemo(idx) {
+      state.memoTasks[idx].checked = !state.memoTasks[idx].checked;
+      pushState('備忘事項狀態更新');
+    }
+    function delMemo(idx) {
+      if (confirm('確定刪除此備忘事項？')) { state.memoTasks.splice(idx, 1); pushState('已刪除備忘事項'); }
+    }
+
     function saveDispDate() { state.dispatch.date = document.getElementById('dispatchDateInput').value; renderDisp(); }
     function smartParseLog() {
       const raw = document.getElementById('rawWorkLogInput').value.trim(); if (!raw) return;
@@ -867,7 +990,7 @@
     function toggleDispTask(sIdx, tId) { const p = state.dispatch.staff[sIdx]; if (p.assignedIds.includes(tId)) p.assignedIds = p.assignedIds.filter(x => x !== tId); else p.assignedIds.push(tId); pushState(); }
     function changeDispShift(sIdx, v) { const p = state.dispatch.staff[sIdx]; p.shift = v; const m = { '0800-1630': 8, '0800-1805': 10, '1000-1805': 8, '0800-1330': 5, '0': 0 }; if (m[v] !== undefined) p.attendHours = m[v]; pushState(); }
 
-    function renderAll() { renderDashboard(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq(); }
+    function renderAll() { renderDashboard(); renderMemo(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq(); }
 
     function renderDashboard() {
       const yr = state.targetYear;
@@ -985,6 +1108,24 @@
         okEl.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold border border-emerald-300';
         okEl.textContent = '✅ 全員工作量達標';
       }
+    }
+    
+    function renderMemo() {
+      if (!state.memoTasks) {
+        state.memoTasks = [
+          { title: '115年規劃全面汰換避雷器 (注意機組別: #1, #3, #7 等)', checked: false },
+          { title: 'PMU 線上系統裝設勘察 (綜研所王永富專員)', checked: false },
+          { title: '直流電源諧波分析七月 (綜研所 114 年已停止執行)', checked: true }
+        ];
+      }
+      document.getElementById('memoTaskList').innerHTML = state.memoTasks.map((t, i) => {
+        const textClass = t.checked ? 'text-slate-400 line-through' : 'text-slate-800';
+        return `<div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <input type="checkbox" ${t.checked ? 'checked' : ''} onchange="toggleMemo(${i})" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+          <div class="flex-1 text-xs font-bold ${textClass} leading-relaxed">${t.title}</div>
+          <button onclick="delMemo(${i})" class="text-rose-600 hover:text-rose-800 font-bold text-sm shrink-0">✕</button>
+        </div>`;
+      }).join('');
     }
 
     function renderPm() {
