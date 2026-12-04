@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>尖山發電廠電機課｜控制室 2.1</title>
+  <title>尖山發電廠電機課｜控制室 3.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
@@ -35,7 +35,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow">⚡</div>
         <div>
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-base font-bold text-slate-900">電機控制室 2.1</div>
+          <div class="text-base font-bold text-slate-900">電機控制室 3.0</div>
         </div>
       </div>
       <div class="mt-0 lg:mt-3 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
@@ -44,9 +44,8 @@
       </div>
     </div>
 
-    <!-- 目標年份自由輸入 -->
     <div class="p-4 border-b border-slate-100 bg-slate-50/70">
-      <label class="text-xs font-bold text-slate-600 block mb-1.5">🎯 自由設定目標民國年</label>
+      <label class="text-xs font-bold text-slate-600 block mb-1.5">🎯 目標民國年</label>
       <div class="flex items-center gap-1.5">
         <div class="flex-1 flex items-center bg-white border border-slate-300 rounded-lg px-2 py-1.5">
           <span class="text-xs text-slate-500 pl-1">民國</span>
@@ -65,16 +64,16 @@
         <span>📅</span><span>定檢萬年曆與雜事</span>
       </button>
       <button onclick="switchTab('overhaul')" id="nav-overhaul" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 transition-colors">
-        <span>🔧</span><span>機組大修動態</span>
+        <span>🔧</span><span>機組大修動態 (附日期)</span>
       </button>
       <button onclick="switchTab('procurement')" id="nav-procurement" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 transition-colors">
-        <span>🛒</span><span>採購追蹤管理</span>
+        <span>🛒</span><span>發包與小額採購管理</span>
       </button>
       <button onclick="switchTab('dispatch')" id="nav-dispatch" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 transition-colors">
-        <span>👥</span><span>雙班派工日誌</span>
+        <span>👥</span><span>雙班派工日誌 (AI拆解)</span>
       </button>
       <button onclick="switchTab('equipment')" id="nav-equipment" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 transition-colors">
-        <span>🔩</span><span>設備與隔離庫</span>
+        <span>🔩</span><span>設備隔離與圖面庫</span>
       </button>
       <button onclick="switchTab('backup')" id="nav-backup" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 transition-colors border lg:border-none border-slate-200 mt-0 lg:mt-4">
         <span>💾</span><span class="font-bold">資料庫備份與還原</span>
@@ -87,7 +86,7 @@
     
     <div class="hero-banner rounded-2xl p-5 lg:px-7 text-white flex flex-wrap items-center justify-between gap-3 shadow-md">
       <div>
-        <h1 class="text-xl lg:text-2xl font-bold tracking-tight">電機課運維總控中心 2.1 (彈性排程版)</h1>
+        <h1 class="text-xl lg:text-2xl font-bold tracking-tight">電機課運維總控中心 3.0 終極版</h1>
         <p class="text-xs text-sky-100 mt-1 opacity-90">所有操作即時同步 Firebase 雲端資料庫</p>
       </div>
       <div id="toastBox" class="hidden px-4 py-2 rounded-xl bg-white text-emerald-800 text-xs font-bold shadow-lg items-center gap-2 transition-all">
@@ -140,7 +139,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: 定檢萬年曆 (支援強制排程) ==================== -->
+    <!-- ==================== TAB 2: 定檢萬年曆 ==================== -->
     <section id="tab-pm" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between">
         <div class="flex gap-2">
@@ -163,7 +162,6 @@
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
         <div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200">
           <h2 class="text-sm font-bold text-sky-950">🔧 SAP 預防保養定檢萬年曆 (支援強制排入計畫)</h2>
-          <p class="text-[11px] text-sky-700 mt-1">點擊任意月份即可依序切換：<span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工)</span> ➔ <span class="text-slate-400">- (取消)</span>，即使非原定計畫月份也能強制排入。</p>
         </div>
         <div class="table-container">
           <table class="w-full text-left min-w-[1200px]">
@@ -183,50 +181,102 @@
 
     <!-- ==================== TAB 3: 機組大修 ==================== -->
     <section id="tab-overhaul" class="hidden tab-panel space-y-6">
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3">
-        <select id="ohUnit" onchange="saveOhMeta()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-slate-50 text-slate-900"><option value="#1 D/G">#1 D/G</option><option value="#2 D/G">#2 D/G</option><option value="#3 D/G">#3 D/G</option><option value="#4 D/G">#4 D/G</option><option value="#5 D/G">#5 D/G</option><option value="#6 D/G">#6 D/G</option><option value="#7 D/G">#7 D/G</option><option value="#8 D/G">#8 D/G</option><option value="#9 D/G">#9 D/G</option><option value="#10 D/G">#10 D/G</option><option value="#11 D/G">#11 D/G</option><option value="#12 D/G">#12 D/G</option></select>
-        <select id="ohDays" onchange="saveOhMeta()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-slate-50 text-sky-800"><option value="48天">48天標準</option><option value="53天">53天擴大</option></select>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-4 items-end">
+        <div>
+          <label class="text-[11px] font-bold text-slate-500 block mb-1">選擇機組</label>
+          <select id="ohUnit" onchange="saveOhMeta()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-slate-50 text-slate-900"><option value="#1 D/G">#1 D/G</option><option value="#2 D/G">#2 D/G</option><option value="#3 D/G">#3 D/G</option><option value="#4 D/G">#4 D/G</option><option value="#5 D/G">#5 D/G</option><option value="#6 D/G">#6 D/G</option><option value="#7 D/G">#7 D/G</option><option value="#8 D/G">#8 D/G</option><option value="#9 D/G">#9 D/G</option><option value="#10 D/G">#10 D/G</option><option value="#11 D/G">#11 D/G</option><option value="#12 D/G">#12 D/G</option></select>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-500 block mb-1">工期天數</label>
+          <select id="ohDays" onchange="saveOhMeta()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-slate-50 text-sky-800"><option value="48天">48天標準版</option><option value="53天">53天擴大版</option></select>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-500 block mb-1">設定開工日期 (系統將自動推算各工項日期)</label>
+          <input type="date" id="ohStartDate" onchange="saveOhMeta()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-mono-num font-bold text-indigo-700">
+        </div>
       </div>
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
         <div class="px-5 py-3.5 bg-indigo-50 border-b border-indigo-200"><h2 class="text-sm font-bold text-indigo-950" id="ohTitle">🔧 大修進度表</h2></div>
         <div class="table-container">
-          <table class="w-full text-left min-w-[700px]">
-            <thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-12">項</th><th class="py-2.5 px-4">工項內容</th><th class="py-2.5 px-4 text-center w-64">進度百分比拉桿</th><th class="py-2.5 px-4 text-center w-24">狀態</th></tr></thead>
+          <table class="w-full text-left min-w-[800px]">
+            <thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-12">項次</th><th class="py-2.5 px-4 w-28">對應日期</th><th class="py-2.5 px-4">大修工項內容</th><th class="py-2.5 px-4 text-center w-64">進度百分比拉桿</th><th class="py-2.5 px-4 text-center w-24">狀態</th></tr></thead>
             <tbody id="ohBody" class="divide-y divide-slate-100 text-xs"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- ==================== TAB 4: 採購管理 ==================== -->
+    <!-- ==================== TAB 4: 採購管理 (發包與小額分頁顯示) ==================== -->
     <section id="tab-procurement" class="hidden tab-panel space-y-6">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-2 items-center justify-between">
+        <div class="flex gap-2">
+          <button onclick="setProcTypeFilter('發包')" id="procBtn-發包" class="px-4 py-2 rounded-lg bg-indigo-100 text-indigo-800 font-bold text-xs proc-type-btn">📂 發包採購案件</button>
+          <button onclick="setProcTypeFilter('小額')" id="procBtn-小額" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs proc-type-btn">🛒 小額採購案件</button>
+        </div>
+        <button onclick="openProcModal()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm">+ 新增採購案件</button>
+      </div>
+
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-        <div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-200 flex justify-between items-center"><h2 class="text-sm font-bold text-emerald-950">🛒 發包與小額採購清冊</h2><span id="procTotalBadge" class="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded">總額 $0</span></div>
+        <div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-200 flex justify-between items-center">
+          <h2 class="text-sm font-bold text-emerald-950" id="procTableTitle">🛒 採購清冊</h2>
+          <span id="procTotalBadge" class="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded">未結報總額 $0</span>
+        </div>
         <div class="table-container">
           <table class="w-full text-left min-w-[800px]">
-            <thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4">類別</th><th class="py-2.5 px-4">採購案名 / 品名</th><th class="py-2.5 px-4">廠商 / 單號</th><th class="py-2.5 px-4 text-right">預估金額</th><th class="py-2.5 px-4 text-center">交貨日</th><th class="py-2.5 px-4 text-center">狀態 (點擊推進)</th></tr></thead>
+            <thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4">採購案名 / 品名</th><th class="py-2.5 px-4">廠商 / 請購單號</th><th class="py-2.5 px-4 text-right">預估/決標金額</th><th class="py-2.5 px-4 text-center">預定交貨日</th><th class="py-2.5 px-4 text-center">狀態 (點擊推進)</th><th class="py-2.5 px-4 text-right w-16">操作</th></tr></thead>
             <tbody id="procBody" class="divide-y divide-slate-100 text-xs"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- ==================== TAB 5: 雙班派工日誌 ==================== -->
+    <!-- ==================== TAB 5: 雙班派工日誌 (AI大框拆解) ==================== -->
     <section id="tab-dispatch" class="hidden tab-panel space-y-6">
-      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-        <div class="px-5 py-3.5 bg-slate-100 border-b border-slate-200"><h2 class="text-sm font-bold text-slate-900">👥 12人出勤與工作量檢核矩陣</h2></div>
-        <div class="table-container">
-          <table class="w-full text-left min-w-[700px]">
-            <thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4">姓名</th><th class="py-2.5 px-3">班別</th><th class="py-2.5 px-3">對應項次</th><th class="py-2.5 px-3 text-center">實配/應配(hr)</th><th class="py-2.5 px-4 text-right">檢核結果</th></tr></thead>
-            <tbody id="dispBody" class="divide-y divide-slate-100 text-xs"></tbody>
-          </table>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 border-l-4 border-l-sky-600 shadow-sm space-y-3">
+        <div class="flex justify-between items-center gap-2">
+          <h2 class="text-sm font-bold text-slate-900">🤖 貼上今日工作日誌 AI 自動拆解</h2>
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-bold text-slate-600">日誌日期：</label>
+            <input type="date" id="dispatchDateInput" onchange="renderDisp()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono-num font-bold">
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500">直接將 LINE 工作日誌全文貼上，系統將自動解析出勤、差假與各項工作任務，並套用 12 人雙工作班時數檢核規則。</p>
+        <div class="flex flex-col gap-3">
+          <textarea id="rawWorkLogInput" rows="5" placeholder="請在此貼上今日 LINE 工作日誌全文..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-xs leading-relaxed focus:outline-none focus:border-sky-500"></textarea>
+          <div class="flex justify-end gap-2">
+            <button onclick="document.getElementById('rawWorkLogInput').value=''" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">清空</button>
+            <button onclick="smartParseLog()" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">🪄 智慧拆解日誌並計算工時</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex justify-between"><h2 class="text-sm font-bold text-slate-900">📋 今日拆解項次表 (可修改分類/工時)</h2></div>
+          <div class="p-4 space-y-2.5 flex-1 overflow-y-auto" style="max-height:500px" id="dispItemsList"></div>
+          <div class="p-3 border-t border-slate-200 bg-slate-50 flex gap-2">
+            <input type="text" id="newTaskTitle" placeholder="手動補增新工作..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs">
+            <button onclick="addDispTask()" class="px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-bold">+ 新增</button>
+          </div>
+        </div>
+        <div class="lg:col-span-7 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col">
+          <div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-200"><h2 class="text-sm font-bold text-emerald-950">👥 12人出勤與工作量檢核矩陣 (點選數字分派工作)</h2></div>
+          <div class="table-container flex-1">
+            <table class="w-full text-left min-w-[650px]">
+              <thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-20">姓名</th><th class="py-2.5 px-2 w-28">出勤時段</th><th class="py-2.5 px-3">指派項次</th><th class="py-2.5 px-2 text-center w-24">實配/應配(hr)</th><th class="py-2.5 px-4 text-right w-20">檢核</th></tr></thead>
+              <tbody id="dispBody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== TAB 6: 設備隔離庫 ==================== -->
+    <!-- ==================== TAB 6: 設備隔離與圖面庫 ==================== -->
     <section id="tab-equipment" class="hidden tab-panel space-y-6">
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex gap-3"><input type="text" id="eqSearch" oninput="renderEq()" placeholder="🔍 搜尋設備名稱、機組或庫位..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-sky-500"></div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <input type="text" id="eqSearch" oninput="renderEq()" placeholder="🔍 搜尋設備名稱、機組或庫位..." class="w-full lg:w-96 bg-slate-50 border border-slate-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-sky-500">
+        <button onclick="openEqModal()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">+ 新增設備與隔離圖面</button>
+      </div>
       <div id="eqGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
@@ -235,7 +285,7 @@
       <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center space-y-5">
         <div class="w-16 h-16 bg-sky-100 text-sky-700 rounded-full flex items-center justify-center text-3xl">💾</div>
         <h2 class="text-lg font-bold text-slate-900">資料庫備份與還原中心</h2>
-        <p class="text-sm text-slate-500 max-w-md">選擇之前下載的 <code>backup_v2.json</code> 檔案即可瞬間覆蓋載入所有資料。</p>
+        <p class="text-sm text-slate-500 max-w-md">選擇之前下載的 <code>backup_v2.json</code> 或 <code>backup_ready.json</code> 檔案即可瞬間覆蓋載入所有資料。</p>
         <div class="flex flex-col sm:flex-row gap-3 pt-4">
           <label class="px-6 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm cursor-pointer shadow-md transition-all">
             ⬆️ 點此選擇 JSON 檔案還原
@@ -246,6 +296,50 @@
     </section>
 
   </main>
+
+  <!-- === 採購新增 Modal === -->
+  <div id="procModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-bold text-slate-900">➕ 新增採購案件</h3>
+      <div class="space-y-3 text-xs">
+        <div><label class="block font-bold mb-1">採購類別</label><select id="nProcType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50"><option value="小額採購">🛒 小額採購</option><option value="發包採購">📂 發包採購</option></select></div>
+        <div><label class="block font-bold mb-1">案名 / 品名 *</label><input type="text" id="nProcTitle" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+        <div><label class="block font-bold mb-1">廠商 / 單號</label><input type="text" id="nProcVendor" placeholder="伍全企業 (B300335183)" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">金額(元)</label><input type="number" id="nProcAmt" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
+          <div><label class="block font-bold mb-1">交貨日</label><input type="date" id="nProcDue" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('procModal').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+        <button onclick="saveProc()" class="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === 設備新增 Modal === -->
+  <div id="eqModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-bold text-slate-900">🔩 新增設備與隔離圖面</h3>
+      <div class="space-y-3 text-xs">
+        <div><label class="block font-bold mb-1">設備名稱 *</label><input type="text" id="nEqName" placeholder="例如：#1DG低溫水泵B台" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">所屬機組</label><input type="text" id="nEqUnit" placeholder="#1" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+          <div><label class="block font-bold mb-1">廠房期別</label><input type="text" id="nEqPhase" placeholder="一期機組" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">設備類型</label><input type="text" id="nEqType" placeholder="低溫水(中央冷卻水)" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+          <div><label class="block font-bold mb-1">材料庫位</label><input type="text" id="nEqWare" placeholder="A架-02層" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+        </div>
+        <div><label class="block font-bold mb-1 text-rose-700">🛑 停電隔離範圍與步驟 *</label><textarea id="nEqIso" rows="3" placeholder="• MCC1 2-4 啟斷" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-rose-50/50"></textarea></div>
+        <div><label class="block font-bold mb-1 text-sky-700">🔗 單線圖/三線圖 Google Drive 連結</label><input type="text" id="nEqLink" placeholder="https://drive.google.com/..." class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-sky-50/50"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('eqModal').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+        <button onclick="saveEq()" class="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold">儲存</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -262,8 +356,9 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth(); const db = firebase.firestore();
 
-    let state = { targetYear: 116, pmItems: [], routines: [], overhaul: { unit: '#8 D/G', days: '53天', tasks: [] }, dispatch: { date: '2026-12-04', items: [], staff: [] }, procurements: [], equipments: [] };
+    let state = { targetYear: 116, pmItems: [], routines: [], overhaul: { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', tasks: [] }, dispatch: { date: '2026-12-04', items: [], staff: [] }, procurements: [], equipments: [] };
     let pmFilter = 'all';
+    let procFilter = '發包';
 
     function showToast(msg) {
       const el = document.getElementById('toastBox');
@@ -275,17 +370,13 @@
 
     auth.onAuthStateChanged(async (user) => {
       if (!user) { window.location.href = 'login.html'; return; }
-      document.getElementById('currentUserBadge').textContent = user.email === 'rayyyy23@gmail.com' ? '葉維謹 (專員)' : user.email;
+      document.getElementById('currentUserBadge').textContent = user.email === 'rayyyy23@gmail.com' ? '葉維謹 (管理員)' : user.email;
       db.collection('control_room').doc('main_state').onSnapshot(doc => {
         if (doc.exists) {
           const data = doc.data();
           state = { ...state, ...data };
-          if (!state.targetYear) state.targetYear = new Date().getFullYear() - 1911;
+          if (!state.overhaul.startDate) state.overhaul.startDate = '2026-11-29';
           document.getElementById('targetYearInput').value = state.targetYear;
-          if (!state.pmItems) state.pmItems = [];
-          if (!state.overhaul.tasks) state.overhaul.tasks = [];
-          if (!state.dispatch.staff) state.dispatch.staff = [];
-          if (!state.procurements) state.procurements = [];
           renderAll();
         } else { db.collection('control_room').doc('main_state').set(state); }
         document.getElementById('authGuardOverlay').classList.add('hidden');
@@ -307,9 +398,9 @@
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
-          const parsed = JSON.parse(e.target.result);
-          if (!parsed.pmItems) { alert('檔案格式不對！'); return; }
-          state = parsed;
+          const p = JSON.parse(e.target.result);
+          if (!p.pmItems) { alert('檔案格式不對！'); return; }
+          state = p;
           pushState('✅ 成功從 JSON 載入完整資料庫！');
           switchTab('dashboard');
         } catch (err) { alert('讀取失敗：' + err.message); }
@@ -321,123 +412,205 @@
       const val = Number(document.getElementById('targetYearInput').value);
       if (val > 0) { state.targetYear = val; pushState('🎯 年份已切換'); }
     }
-    function saveOhMeta() { state.overhaul.unit = document.getElementById('ohUnit').value; state.overhaul.days = document.getElementById('ohDays').value; pushState('大修已切換'); }
-    function setPmFilter(f) { pmFilter = f; document.querySelectorAll('.pm-filter-btn').forEach(b => b.className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs'); document.getElementById('pmFilter-'+f).className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs'; renderPm(); }
     
-    // 【核心優化】強制手動排程： V -> O -> 取消
+    function saveOhMeta() { 
+      state.overhaul.unit = document.getElementById('ohUnit').value; 
+      state.overhaul.days = document.getElementById('ohDays').value; 
+      state.overhaul.startDate = document.getElementById('ohStartDate').value;
+      pushState('大修參數已更新'); 
+    }
+    
+    function setPmFilter(f) { pmFilter = f; document.querySelectorAll('.pm-filter-btn').forEach(b => b.className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs'); document.getElementById('pmFilter-'+f).className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs'; renderPm(); }
+    function setProcTypeFilter(t) { procFilter = t; document.querySelectorAll('.proc-type-btn').forEach(b => b.className = 'proc-type-btn px-4 py-2 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs'); document.getElementById('procBtn-'+t).className = 'proc-type-btn px-4 py-2 rounded-lg bg-indigo-100 text-indigo-800 font-bold text-xs'; renderProc(); }
+    
     function togglePm(idx, m) {
       const it = state.pmItems[idx];
       if (!it.schedule) it.schedule = {};
       const cur = it.schedule[m] || '';
       if (cur === 'V') it.schedule[m] = 'O';
-      else if (cur === 'O') delete it.schedule[m]; // 刪除表示取消排程
-      else it.schedule[m] = 'V'; // 空白強制排入變V
+      else if (cur === 'O') delete it.schedule[m];
+      else it.schedule[m] = 'V';
       pushState('定檢狀態已更新');
     }
-
-    function toggleRt(idx) {
-      state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成';
-      pushState('雜事狀態已更新');
+    function toggleRt(idx) { state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成'; pushState('雜事狀態已更新'); }
+    function updateOh(idx, val) { state.overhaul.tasks[idx].progress = Number(val); pushState('大修進度已更新'); }
+    
+    function openProcModal() { document.getElementById('procModal').classList.remove('hidden'); document.getElementById('procModal').classList.add('flex'); }
+    function saveProc() {
+      state.procurements.unshift({ type: document.getElementById('nProcType').value, title: document.getElementById('nProcTitle').value, vendor: document.getElementById('nProcVendor').value, amount: Number(document.getElementById('nProcAmt').value)||0, dueDate: document.getElementById('nProcDue').value, status: document.getElementById('nProcType').value==='發包採購'?'辦理中':'議價/訂購中' });
+      document.getElementById('procModal').classList.add('hidden');
+      pushState('✅ 已新增採購');
     }
     function cycleProc(idx) {
-      const flow = ['議價/訂購中', '待廠商交貨', '通知採購驗收', '已到貨待驗收', '已結案'];
-      const cur = state.procurements[idx].status;
-      state.procurements[idx].status = flow[(flow.indexOf(cur) + 1) % flow.length];
+      const p = state.procurements[idx];
+      const flowS = ['議價/訂購中', '待廠商交貨', '通知採購驗收', '已到貨待驗收', '已結案'];
+      const flowC = ['未送陳', '辦理中', '各層級核轉中', '已決行', '履約中', '已結案'];
+      const flow = p.type === '小額採購' ? flowS : flowC;
+      p.status = flow[(flow.indexOf(p.status) + 1) % flow.length];
       pushState('採購狀態已推進');
     }
-    function updateOh(idx, val) { state.overhaul.tasks[idx].progress = Number(val); pushState('大修進度已更新'); }
+    function deleteProc(idx) { if(confirm('刪除此採購案？')) { state.procurements.splice(idx,1); pushState('已刪除採購'); } }
 
-    function renderAll() {
-      renderDashboard(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq();
+    function openEqModal() { document.getElementById('eqModal').classList.remove('hidden'); document.getElementById('eqModal').classList.add('flex'); }
+    function saveEq() {
+      state.equipments.unshift({ name: document.getElementById('nEqName').value, unit: document.getElementById('nEqUnit').value||'公用', phase: document.getElementById('nEqPhase').value, type: document.getElementById('nEqType').value, warehouse: document.getElementById('nEqWare').value||'未登錄', isolation: document.getElementById('nEqIso').value, link: document.getElementById('nEqLink').value });
+      document.getElementById('eqModal').classList.add('hidden');
+      pushState('✅ 已新增設備圖面');
     }
 
-    function renderDashboard() {
-      document.getElementById('ohUnit').value = state.overhaul.unit || '#8 D/G';
-      document.getElementById('ohDays').value = state.overhaul.days || '53天';
+    function smartParseLog() {
+      const raw = document.getElementById('rawWorkLogInput').value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let lv = '無', att = '無', flds = [];
+      lines.forEach(l => {
+        if (/^\d{1,2}\/\d{1,2}/.test(l)) return;
+        if (l.startsWith('【差假訊息】')) { lv = l.replace('【差假訊息】','').trim()||'無'; return; }
+        if (l.startsWith('【出勤訊息】')) { att = l.replace('【出勤訊息】','').trim()||'無'; return; }
+        if (l.includes('文書作業')) return;
+        flds.push(l.replace(/^[0-9]+[.\、]\s*/, ''));
+      });
+      const itms = [{id:1, category:'【差假訊息】', title:lv, hours:0}, {id:2, category:'【出勤訊息】', title:att, hours:0}, {id:3, category:'', title:'【文書作業例行文書處理】', hours:4}];
+      flds.forEach((txt, i) => {
+        let cat = ''; let cln = txt;
+        ['【大修】','【定檢】','【檢修】'].forEach(t => { if(cln.startsWith(t)){ cat=t; cln=cln.replace(t,''); } });
+        itms.push({id:4+i, category:cat, title:cln, hours:2});
+      });
+      state.dispatch.items = itms;
+      const fIds = itms.filter(x=>x.id>=4).map(x=>x.id);
+      if (fIds.length>0 && fIds.length*2<10) itms.find(x=>x.id===fIds[0]).hours += (10 - fIds.length*2);
+      state.dispatch.staff.forEach(p => {
+        if (p.name==='吳丞諺' || lv.includes(p.name)) { p.shift='0'; p.attendHours=0; p.assignedIds=[1]; return; }
+        const hot = att.includes(p.name);
+        p.shift = hot ? '0800-1805' : '0800-1630'; p.attendHours = hot ? 10 : 8;
+        p.assignedIds = hot ? [2] : [];
+        if (['曾嘉輝','陳柏宇','葉維謹'].includes(p.name)) p.assignedIds.push(3);
+        p.assignedIds.push(...fIds);
+      });
+      document.getElementById('rawWorkLogInput').value = '';
+      pushState('🪄 AI自動拆解派工完成');
+    }
+    
+    function addDispTask() {
+      const t = document.getElementById('newTaskTitle').value;
+      if(t) {
+        state.dispatch.items.push({ id: Math.max(...state.dispatch.items.map(x=>x.id), 0)+1, category:'', title:t, hours:2 });
+        document.getElementById('newTaskTitle').value = '';
+        pushState('已新增日誌工項');
+      }
+    }
+    function updateDispCat(id,v) { state.dispatch.items.find(x=>x.id===id).category=v; pushState(); }
+    function updateDispHr(id,v) { state.dispatch.items.find(x=>x.id===id).hours=Number(v); pushState(); }
+    function delDispTask(id) { state.dispatch.items = state.dispatch.items.filter(x=>x.id!==id); state.dispatch.staff.forEach(p=>p.assignedIds=p.assignedIds.filter(x=>x!==id)); pushState(); }
+    function toggleDispTask(sIdx, tId) {
+      const p = state.dispatch.staff[sIdx];
+      if (p.assignedIds.includes(tId)) p.assignedIds = p.assignedIds.filter(x=>x!==tId);
+      else p.assignedIds.push(tId);
+      pushState();
+    }
+    function changeDispShift(sIdx, v) {
+      const p = state.dispatch.staff[sIdx]; p.shift = v;
+      const m = {'0800-1630':8, '0800-1805':10, '1000-1805':8, '0800-1330':5, '0':0};
+      if(m[v]!==undefined) p.attendHours = m[v];
+      pushState();
+    }
 
+    // --- 畫面渲染 ---
+    function renderAll() { renderDashboard(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq(); }
+
+    function renderDashboard() {
       let tPm = 0, dPm = 0, alerts = [];
-      state.pmItems.forEach(it => {
-        Object.keys(it.schedule || {}).forEach(m => {
-          const v = it.schedule[m];
-          if (v === 'V' || v === 'O') {
-            tPm++;
-            if (v === 'O') dPm++;
-            else {
-              const curM = new Date().getMonth() + 1;
-              if (Number(m) <= curM) alerts.push({ type: '定檢', name: it.name, due: `${m}月份`, st: '未完成' });
-            }
-          }
-        });
+      (state.pmItems||[]).forEach(it => {
+        const inc = it.rule === 'parity' || (it.rule === 'mod' ? ((state.targetYear - it.base) % it.period === 0) : true);
+        if (inc) { Object.keys(it.schedule||{}).forEach(m => { const v = it.schedule[m]; if(v) { tPm++; if(v==='O') dPm++; else if(Number(m) <= new Date().getMonth()+1) alerts.push({ t:'定檢', n:it.name, d:`${m}月份`, s:'待辦' }); } }); }
       });
       document.getElementById('dashPmCount').textContent = `完工 ${dPm} / 總排程 ${tPm}`;
-      document.getElementById('dashPmRate').textContent = tPm ? ((dPm/tPm)*100).toFixed(1) + '%' : '0%';
+      document.getElementById('dashPmRate').textContent = tPm ? ((dPm/tPm)*100).toFixed(1)+'%' : '0%';
 
-      const oht = state.overhaul.tasks || [];
-      const opc = oht.length ? Math.round(oht.reduce((a,b)=>a+b.progress,0)/oht.length) : 0;
+      const oht = state.overhaul.tasks||[];
       document.getElementById('dashOhUnit').textContent = `${state.overhaul.unit} (${state.overhaul.days})`;
-      document.getElementById('dashOhPct').textContent = `整體進度：${opc}%`;
+      document.getElementById('dashOhPct').textContent = `整體進度：${oht.length ? Math.round(oht.reduce((a,b)=>a+b.progress,0)/oht.length) : 0}%`;
 
-      const acts = (state.procurements || []).filter(p => p.status !== '已結案');
+      const acts = (state.procurements||[]).filter(p => p.status!=='已結案');
       document.getElementById('dashProcCount').textContent = `${acts.length} 案`;
-      const pAlerts = acts.filter(p => p.status !== '通知採購驗收' && p.status !== '已到貨待驗收').map(p => ({ type: '採購', name: p.title, due: p.dueDate || '未定', st: p.status }));
-      document.getElementById('dashProcAlert').textContent = `${pAlerts.length} 件急迫預警`;
+      const pAl = acts.filter(p => p.status!=='通知採購驗收' && p.status!=='已到貨待驗收').map(p => ({ t:'採購', n:p.title, d:p.dueDate||'未定', s:p.status }));
+      document.getElementById('dashProcAlert').textContent = `${pAl.length} 件急迫預警`;
       
-      const alT = [...pAlerts, ...alerts.slice(0, 8)];
-      document.getElementById('dashAlertBody').innerHTML = alT.map(a => `<tr><td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${a.type==='採購'?'bg-amber-100 text-amber-800':'bg-sky-100 text-sky-800'}">${a.type}</span></td><td class="py-2.5 px-4 font-bold text-slate-800 truncate max-w-[250px]" title="${a.name}">${a.name}</td><td class="py-2.5 px-4 font-mono-num">${a.due}</td><td class="py-2.5 px-4 text-right text-rose-600 font-bold">${a.st}</td></tr>`).join('');
+      document.getElementById('dashAlertBody').innerHTML = [...pAl, ...alerts.slice(0,6)].map(a => `<tr><td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${a.t==='採購'?'bg-amber-100 text-amber-800':'bg-sky-100 text-sky-800'}">${a.t}</span></td><td class="py-2.5 px-4 font-bold text-slate-800 truncate max-w-[200px]">${a.n}</td><td class="py-2.5 px-4 font-mono-num">${a.d}</td><td class="py-2.5 px-4 text-right text-rose-600 font-bold">${a.s}</td></tr>`).join('');
     }
 
     function renderPm() {
       const kw = document.getElementById('pmSearch').value.toLowerCase();
-      document.getElementById('rtBody').innerHTML = (state.routines||[]).map((r,i) => `<tr><td class="py-2.5 px-4 text-slate-500">${r.seq}</td><td class="py-2.5 px-4 font-mono-num font-bold text-amber-700">${r.dueDay}</td><td class="py-2.5 px-4 font-bold text-slate-800">${r.name}</td><td class="py-2.5 px-4 text-center"><button onclick="toggleRt(${i})" class="px-3 py-1 rounded-full font-bold text-[11px] ${r.status==='完成'?'bg-emerald-100 text-emerald-800 border border-emerald-300':'bg-slate-100 text-slate-600 border border-slate-300 shadow-sm'}">${r.status}</button></td><td class="py-2.5 px-4 text-xs text-slate-500 truncate max-w-[250px]" title="${r.path}">${r.path}</td></tr>`).join('');
+      document.getElementById('rtBody').innerHTML = (state.routines||[]).map((r,i) => `<tr><td class="py-2.5 px-4 text-slate-500">${r.seq}</td><td class="py-2.5 px-4 font-mono-num font-bold text-amber-700">${r.dueDay}</td><td class="py-2.5 px-4 font-bold text-slate-800">${r.name}</td><td class="py-2.5 px-4 text-center"><button onclick="toggleRt(${i})" class="px-3 py-1 rounded-full font-bold text-[11px] ${r.status==='完成'?'bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm':'bg-slate-100 text-slate-600 border border-slate-300'}">${r.status}</button></td><td class="py-2.5 px-4 text-xs text-slate-500 truncate max-w-[250px]" title="${r.path}">${r.path}</td></tr>`).join('');
       
       const rows = [];
-      state.pmItems.forEach((it, i) => {
+      (state.pmItems||[]).forEach((it, i) => {
         const inc = it.rule === 'parity' || (it.rule === 'mod' ? ((state.targetYear - it.base) % it.period === 0) : true);
-        const hasSch = Object.values(it.schedule || {}).some(v => v === 'V' || v === 'O');
-        if (pmFilter === 'pending' && !Object.values(it.schedule || {}).includes('V')) return;
+        const has = Object.values(it.schedule||{}).some(v => v==='V'||v==='O');
+        if (pmFilter === 'pending' && !Object.values(it.schedule||{}).includes('V')) return;
         if (kw && !it.code.toLowerCase().includes(kw) && !it.name.toLowerCase().includes(kw)) return;
-        
         const mC = Array.from({length:12}, (_,mI) => {
-          const m = mI+1, v = (it.schedule || {})[m];
-          let css = 'text-slate-300';
-          if (v === 'O') css = 'bg-emerald-100 text-emerald-800 border-emerald-400 font-bold shadow-sm';
-          else if (v === 'V') css = 'bg-amber-100 text-amber-900 border-amber-400 font-bold shadow-sm';
-          else css = 'bg-white border-slate-200 text-transparent hover:bg-slate-100'; // 空白按鈕，點擊可排程
+          const m = mI+1, v = (it.schedule||{})[m];
+          let css = 'bg-white border-slate-200 text-transparent hover:bg-slate-100';
+          if(v==='O') css = 'bg-emerald-100 text-emerald-800 border-emerald-400 font-bold shadow-sm';
+          else if(v==='V') css = 'bg-amber-100 text-amber-900 border-amber-400 font-bold shadow-sm';
           return `<td class="py-1 px-1 text-center"><button onclick="togglePm(${i},${m})" class="w-6 h-6 rounded border text-[11px] ${css}">${v||'-'}</button></td>`;
         }).join('');
-
-        const st = !hasSch ? (inc ? '⚪ 依規未排' : '⚪ 非本年') : (Object.values(it.schedule).includes('V') ? '🔵 待執行' : '🟢 已完工');
-        rows.push(`<tr class="${hasSch?'':'opacity-60'}"><td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold">${it.code}</td><td class="py-2.5 px-3 font-bold text-slate-800">${it.name}</td><td class="py-2.5 px-2 text-slate-500">${it.cycle}</td><td class="py-2.5 px-2 font-bold ${inc?'text-emerald-600':'text-slate-400'}">${inc?'Y':'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600">${st}</td></tr>`);
+        const st = !has ? (inc ? '⚪ 未排' : '⚪ 非本年') : (Object.values(it.schedule).includes('V') ? '🔵 待執行' : '🟢 完工');
+        rows.push(`<tr class="${has?'':'opacity-60'}"><td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold">${it.code}</td><td class="py-2.5 px-3 font-bold text-slate-800">${it.name}</td><td class="py-2.5 px-2 text-slate-500">${it.cycle}</td><td class="py-2.5 px-2 font-bold ${inc?'text-emerald-600':'text-slate-400'}">${inc?'Y':'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600">${st}</td></tr>`);
       });
       document.getElementById('pmBody').innerHTML = rows.join('');
     }
 
     function renderOh() {
-      const oht = state.overhaul.tasks || [];
+      document.getElementById('ohUnit').value = state.overhaul.unit || '#8 D/G';
+      document.getElementById('ohDays').value = state.overhaul.days || '53天';
+      document.getElementById('ohStartDate').value = state.overhaul.startDate || '2026-11-29';
       document.getElementById('ohTitle').textContent = `🔧 ${state.overhaul.unit} (${state.overhaul.days}) 大修進度`;
-      document.getElementById('ohBody').innerHTML = oht.map((t, i) => `<tr><td class="py-2.5 px-4 text-slate-500">${i+1}</td><td class="py-2.5 px-4 font-bold text-slate-800 truncate max-w-[300px]" title="${t.title}">${t.title}</td><td class="py-2.5 px-4 text-center"><div class="flex items-center gap-2 justify-center"><input type="range" min="0" max="100" step="10" value="${t.progress}" onchange="updateOh(${i},this.value)" class="w-32"><span class="font-mono-num font-bold text-indigo-700 w-12 text-right">${t.progress}%</span></div></td><td class="py-2.5 px-4 text-center"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${t.progress>=100?'bg-emerald-100 text-emerald-800 border border-emerald-200':'bg-amber-100 text-amber-800 border border-amber-200 shadow-sm'}">${t.progress>=100?'✅ 完工':'🔨 施工中'}</span></td></tr>`).join('');
+      
+      const sDate = new Date(state.overhaul.startDate || '2026-11-29');
+      document.getElementById('ohBody').innerHTML = (state.overhaul.tasks||[]).map((t, i) => {
+        let titleHtml = t.title;
+        const mt = t.title.match(/\[Day (\d+)(?:\s*\|\s*([^\]]+))?\]\s*(.*)/);
+        if (mt) {
+          const dayNum = parseInt(mt[1], 10);
+          const currentDt = new Date(sDate);
+          currentDt.setDate(sDate.getDate() + dayNum - 1);
+          const dtStr = `${currentDt.getFullYear()}/${String(currentDt.getMonth()+1).padStart(2,'0')}/${String(currentDt.getDate()).padStart(2,'0')}`;
+          titleHtml = `<span class="text-indigo-600 font-bold mr-2">[Day ${dayNum}]</span>${mt[3]}`;
+          return `<tr><td class="py-2.5 px-4 text-slate-500">${i+1}</td><td class="py-2.5 px-4 font-mono-num font-bold text-slate-500">${dtStr}</td><td class="py-2.5 px-4 font-bold text-slate-900">${titleHtml}</td><td class="py-2.5 px-4 text-center"><div class="flex items-center gap-2 justify-center"><input type="range" min="0" max="100" step="10" value="${t.progress}" onchange="updateOh(${i},this.value)" class="w-32"><span class="font-mono-num font-bold text-indigo-700 w-12 text-right">${t.progress}%</span></div></td><td class="py-2.5 px-4 text-center"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${t.progress>=100?'bg-emerald-100 text-emerald-800 border-emerald-200':'bg-amber-100 text-amber-800 border-amber-200 shadow-sm'}">${t.progress>=100?'✅ 完工':'🔨 施工中'}</span></td></tr>`;
+        }
+        return `<tr><td class="py-2.5 px-4 text-slate-500">${i+1}</td><td class="py-2.5 px-4 font-mono-num text-slate-400">-</td><td class="py-2.5 px-4 font-bold text-slate-900">${t.title}</td><td class="py-2.5 px-4 text-center"><div class="flex items-center gap-2 justify-center"><input type="range" min="0" max="100" step="10" value="${t.progress}" onchange="updateOh(${i},this.value)" class="w-32"><span class="font-mono-num font-bold text-indigo-700 w-12 text-right">${t.progress}%</span></div></td><td class="py-2.5 px-4 text-center"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${t.progress>=100?'bg-emerald-100 text-emerald-800 border-emerald-200':'bg-amber-100 text-amber-800 border-amber-200 shadow-sm'}">${t.progress>=100?'✅ 完工':'🔨 施工中'}</span></td></tr>`;
+      }).join('');
     }
 
     function renderProc() {
-      const ps = state.procurements || [];
+      const ps = (state.procurements||[]).filter(p => procFilter === '發包' ? p.type === '發包採購' : p.type === '小額採購');
       const sum = ps.filter(p=>p.status!=='已結案').reduce((a,b)=>a+(Number(b.amount)||0), 0);
+      document.getElementById('procTableTitle').textContent = procFilter === '發包' ? '📂 發包採購清冊' : '🛒 小額採購清冊';
       document.getElementById('procTotalBadge').textContent = `未結報總額 $${sum.toLocaleString()}`;
-      document.getElementById('procBody').innerHTML = ps.map((p, i) => `<tr><td class="py-3 px-4 font-bold ${p.type==='發包採購'?'text-indigo-700':'text-sky-700'} text-[11px]">${p.type}</td><td class="py-3 px-4 font-bold text-slate-900">${p.title}</td><td class="py-3 px-4 text-slate-600 truncate max-w-[150px]" title="${p.vendor}">${p.vendor}</td><td class="py-3 px-4 text-right font-mono-num font-bold">$${Number(p.amount).toLocaleString()}</td><td class="py-3 px-4 text-center font-mono-num text-slate-500">${p.dueDate||'-'}</td><td class="py-3 px-4 text-center"><button onclick="cycleProc(${i})" class="px-3 py-1 rounded-full text-[11px] font-bold shadow-sm border ${p.status==='已結案'?'bg-emerald-100 text-emerald-800 border-emerald-300':'bg-amber-100 text-amber-900 border-amber-300'}">${p.status} ➔</button></td></tr>`).join('');
+      document.getElementById('procBody').innerHTML = ps.map((p, i) => {
+        const trueIdx = state.procurements.indexOf(p);
+        return `<tr><td class="py-3 px-4 font-bold text-slate-900">${p.title}</td><td class="py-3 px-4 text-slate-600 truncate max-w-[200px]" title="${p.vendor}">${p.vendor}</td><td class="py-3 px-4 text-right font-mono-num font-bold text-sky-700">$${Number(p.amount).toLocaleString()}</td><td class="py-3 px-4 text-center font-mono-num text-slate-500">${p.dueDate||'-'}</td><td class="py-3 px-4 text-center"><button onclick="cycleProc(${trueIdx})" class="px-3 py-1.5 rounded-full text-[11px] font-bold shadow-sm border ${p.status==='已結案'?'bg-emerald-100 text-emerald-800 border-emerald-300':'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'}">${p.status} ➔</button></td><td class="py-3 px-4 text-right"><button onclick="deleteProc(${trueIdx})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`;
+      }).join('');
     }
 
     function renderDisp() {
-      const stf = state.dispatch.staff || [];
+      document.getElementById('dispatchDateInput').value = state.dispatch.date || '2026-12-04';
       const itms = state.dispatch.items || [];
-      document.getElementById('dispBody').innerHTML = stf.map(p => {
+      document.getElementById('dispItemsList').innerHTML = itms.map(it => `<div class="p-3 rounded-xl bg-white border border-slate-200 shadow-sm flex items-start gap-3"><span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-800 font-mono-num font-bold flex items-center justify-center shrink-0">${it.id}</span><div class="flex-1 space-y-2"><div class="text-sm font-bold text-slate-800">${it.category}${it.title}</div><div class="flex items-center gap-2">${it.id<=3?'<span class="text-xs text-slate-400">固定訊息</span>':`<select onchange="updateDispCat(${it.id},this.value)" class="bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-bold text-sky-800"><option value="" ${it.category===''?'selected':''}>一般工作</option><option value="【大修】" ${it.category==='【大修】'?'selected':''}>【大修】</option><option value="【定檢】" ${it.category==='【定檢】'?'selected':''}>【定檢】</option></select>`}<input type="number" value="${it.hours}" onchange="updateDispHr(${it.id},this.value)" class="w-14 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-mono-num font-bold text-center text-amber-700"></div></div><button onclick="delDispTask(${it.id})" class="text-slate-400 hover:text-rose-600 font-bold px-2">✕</button></div>`).join('');
+
+      document.getElementById('dispBody').innerHTML = (state.dispatch.staff||[]).map((p, sIdx) => {
         const sum = p.assignedIds.reduce((a, id) => { const f = itms.find(w => w.id === id); return a + (f ? f.hours : 0); }, 0);
+        const chips = itms.map(w => `<button onclick="toggleDispTask(${sIdx}, ${w.id})" class="w-7 h-7 rounded-lg font-mono-num text-xs font-bold shadow-sm border transition-colors ${p.assignedIds.includes(w.id) ? 'bg-sky-600 text-white border-sky-700' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}">${w.id}</button>`).join('');
         const res = p.attendHours === 0 ? '⚪ 差假' : (sum >= p.attendHours ? '🟢 達標' : `🔴 差${p.attendHours - sum}h`);
-        return `<tr><td class="py-2.5 px-4 font-bold">${p.name}</td><td class="py-2.5 px-3 text-slate-500">${p.team}</td><td class="py-2.5 px-3 font-mono-num text-sky-700 text-[11px] font-bold">${p.assignedIds.join(', ')}</td><td class="py-2.5 px-3 text-center font-mono-num font-bold text-slate-700">${sum} / ${p.attendHours}</td><td class="py-2.5 px-4 text-right font-bold text-[11px]">${res}</td></tr>`;
+        return `<tr><td class="py-3 px-4 font-bold text-slate-900">${p.name}</td><td class="py-3 px-3"><select onchange="changeDispShift(${sIdx}, this.value)" class="border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-mono-num bg-slate-50"><option value="0800-1630" ${p.shift==='0800-1630'?'selected':''}>0800-1630</option><option value="0800-1805" ${p.shift==='0800-1805'?'selected':''}>0800-1805(大修)</option><option value="1000-1805" ${p.shift==='1000-1805'?'selected':''}>1000-1805(補假)</option><option value="0" ${p.shift==='0'?'selected':''}>0(差假)</option></select></td><td class="py-3 px-3"><div class="flex flex-wrap gap-1.5">${chips}</div></td><td class="py-3 px-3 text-center font-mono-num font-bold text-slate-700">${sum} / ${p.attendHours}</td><td class="py-3 px-4 text-right font-bold text-xs">${res}</td></tr>`;
       }).join('');
     }
 
     function renderEq() {
       const kw = document.getElementById('eqSearch').value.toLowerCase();
-      document.getElementById('eqGrid').innerHTML = (state.equipments||[]).filter(e => !kw || e.name.toLowerCase().includes(kw) || e.isolation.toLowerCase().includes(kw) || e.unit.toLowerCase().includes(kw)).map(eq => `<div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between"><div class="mb-3"><span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-mono-num text-[10px] font-bold">${eq.unit}</span><h3 class="text-sm font-bold text-slate-900 mt-2">${eq.name}</h3><div class="mt-2.5 p-3.5 rounded-xl bg-rose-50 text-[11px] text-slate-800 whitespace-pre-wrap leading-relaxed border border-rose-100">${eq.isolation}</div></div><div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-500"><span>📦 庫位：</span><span class="font-mono-num font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">${eq.warehouse}</span></div></div>`).join('');
+      document.getElementById('eqGrid').innerHTML = (state.equipments||[]).filter(e => !kw || e.name.toLowerCase().includes(kw) || e.isolation.toLowerCase().includes(kw) || e.unit.toLowerCase().includes(kw)).map(eq => `<div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between"><div class="mb-4"><div class="flex justify-between items-start"><span class="px-2.5 py-1 rounded bg-sky-100 text-sky-800 font-mono-num text-[11px] font-bold">${eq.unit} · ${eq.phase||'公用'}</span>${eq.link ? `<a href="${eq.link}" target="_blank" class="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-[11px] shadow-sm">🔗 圖面連結</a>` : ''}</div><h3 class="text-base font-bold text-slate-900 mt-3">${eq.name}</h3><div class="mt-3 p-3.5 rounded-xl bg-rose-50 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed border border-rose-100 shadow-inner">${eq.isolation}</div></div><div class="pt-3 border-t border-slate-100 flex justify-between items-center text-xs text-slate-500"><span>📦 庫房：</span><span class="font-mono-num font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded border border-emerald-100">${eq.warehouse}</span></div></div>`).join('');
     }
   </script>
 </body>
