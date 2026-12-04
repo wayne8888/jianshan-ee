@@ -37,11 +37,11 @@
           <div class="text-base font-bold text-slate-900">電機課 4.0</div>
         </div>
       </div>
-      <label class="text-xs font-bold text-slate-600 block mb-1.5">🎯 目標民國年</label>
-      <div class="flex items-center bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5">
-        <span class="text-xs text-slate-500 pl-1">民國</span>
-        <input type="number" id="targetYearInput" onchange="saveTargetYear()" class="w-full bg-transparent text-amber-700 font-mono-num font-bold text-sm text-center focus:outline-none">
-        <span class="text-xs text-slate-500 pr-1">年</span>
+      <label class="text-xs font-bold text-rose-700 block mb-1.5">🎯 目標民國年 (自動連動萬年曆)</label>
+      <div class="flex items-center bg-rose-50 border border-rose-300 rounded-lg px-2 py-1.5 shadow-inner">
+        <span class="text-xs text-rose-800 pl-1 font-bold">民國</span>
+        <input type="number" id="targetYearInput" onchange="saveTargetYear()" class="w-full bg-transparent text-rose-800 font-mono-num font-bold text-base text-center focus:outline-none">
+        <span class="text-xs text-rose-800 pr-1 font-bold">年</span>
       </div>
     </div>
     <nav class="p-3 space-y-1 flex lg:block overflow-x-auto whitespace-nowrap lg:whitespace-normal">
@@ -110,15 +110,17 @@
       </div>
       <!-- 54項萬年曆 -->
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-        <div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200">
-          <h2 class="text-sm font-bold text-sky-950">🔧 SAP 預防保養定檢萬年曆 (年份自動比對)</h2>
-          <p class="text-[11px] text-sky-700 mt-1">點擊任意月份即可依序切換：<span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工)</span> ➔ <span class="text-slate-400">- (取消)</span></p>
+        <div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex justify-between items-center">
+          <div>
+            <h2 class="text-sm font-bold text-sky-950">🔧 SAP 預防保養定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目標：民國 <span id="pmYearDisplay"></span> 年)</span></h2>
+            <p class="text-[11px] text-sky-700 mt-1">點擊任意月份即可依序切換：<span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工)</span> ➔ <span class="text-slate-400">- (取消)</span></p>
+          </div>
         </div>
         <div class="table-container">
           <table class="w-full text-left min-w-[1200px]">
             <thead>
               <tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200">
-                <th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">原定週期</th><th class="py-2.5 px-2">今年依規</th>
+                <th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">原定週期</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th>
                 <th class="py-2.5 px-1 text-center w-8">1</th><th class="py-2.5 px-1 text-center w-8">2</th><th class="py-2.5 px-1 text-center w-8">3</th><th class="py-2.5 px-1 text-center w-8">4</th><th class="py-2.5 px-1 text-center w-8">5</th><th class="py-2.5 px-1 text-center w-8">6</th>
                 <th class="py-2.5 px-1 text-center w-8">7</th><th class="py-2.5 px-1 text-center w-8">8</th><th class="py-2.5 px-1 text-center w-8">9</th><th class="py-2.5 px-1 text-center w-8">10</th><th class="py-2.5 px-1 text-center w-8">11</th><th class="py-2.5 px-1 text-center w-8">12</th>
                 <th class="py-2.5 px-3 text-center">本年狀態</th>
@@ -341,21 +343,84 @@
     let state = { targetYear: 116, pmItems: [], routines: [], overhaul: { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] }, dispatch: { date: '2026-12-04', items: [], staff: [] }, procurements: [], equipments: [] };
     let pmFilter = 'all';
     let procFilter = '發包';
+    
+    // 【全新升級的定檢清單（依照 115 / 116 PDF 計畫表最新規則定義）】
+    const DEFAULT_PM_LIST = [
+      {"seq":1,"code":"0301-EH-001","name":"發電機軸承、加熱器及濾網檢查","cycle":"每月","rule":"fixed","base":116,"period":1,"months":[1,2,3,4,5,6,7,8,9,10,11,12],"schedule":{}},
+      {"seq":2,"code":"0301-EH-002","name":"發電機振動檢查","cycle":"每月","rule":"fixed","base":116,"period":1,"months":[1,2,3,4,5,6,7,8,9,10,11,12],"schedule":{}},
+      {"seq":3,"code":"0301-EH-003","name":"發電機AVR控制模組訊號檢查","cycle":"每月","rule":"fixed","base":116,"period":1,"months":[1,2,3,4,5,6,7,8,9,10,11,12],"schedule":{}},
+      {"seq":4,"code":"0301-EH-004","name":"GIS壓力及空壓機檢查","cycle":"每月","rule":"fixed","base":116,"period":1,"months":[1,2,3,4,5,6,7,8,9,10,11,12],"schedule":{}},
+      {"seq":5,"code":"0301-EH-005","name":"主配變壓器外檢及乾燥劑檢查","cycle":"每月","rule":"fixed","base":116,"period":1,"months":[1,2,3,4,5,6,7,8,9,10,11,12],"schedule":{}},
+      {"seq":6,"code":"0301-EH-00I","name":"INVERTER 定檢","cycle":"每月","rule":"fixed","base":116,"period":1,"months":[1,2,3,4,5,6,7,8,9,10,11,12],"schedule":{}},
+      {"seq":7,"code":"0301-EH-00N","name":"發電機定子側CT端子台檢查","cycle":"每月","rule":"fixed","base":116,"period":1,"months":[1,2,3,4,5,6,7,8,9,10,11,12],"schedule":{}},
+      {"seq":8,"code":"0301-EH-202","name":"充電機定檢","cycle":"每月","rule":"fixed","base":116,"period":1,"months":[1,2,3,4,5,6,7,8,9,10,11,12],"schedule":{}},
+      {"seq":9,"code":"0301-EH-204","name":"蓄電池定檢","cycle":"每月","rule":"fixed","base":116,"period":1,"months":[1,2,3,4,5,6,7,8,9,10,11,12],"schedule":{}},
+      {"seq":10,"code":"0301-EH-266","name":"地下型電纜管道每月定期檢查","cycle":"每月","rule":"fixed","base":116,"period":1,"months":[1,2,3,4,5,6,7,8,9,10,11,12],"schedule":{}},
+      {"seq":11,"code":"0301-EH-006","name":"GIS CT端子檢查(含廠內重要線路紅外線測溫檢查)","cycle":"每半年","rule":"fixed","base":116,"period":1,"months":[6,12],"schedule":{}},
+      {"seq":12,"code":"0301-EH-007","name":"廠內接地電阻檢查","cycle":"每半年","rule":"fixed","base":116,"period":1,"months":[3,9],"schedule":{}},
+      {"seq":13,"code":"0301-EH-00M","name":"機組輔機馬達接線盒檢查","cycle":"每半年","rule":"fixed","base":116,"period":1,"months":[1,7],"schedule":{}},
+      {"seq":14,"code":"0301-EH-009","name":"主配變壓器絕緣油油中氣體分析油耐壓及酸價試驗","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[8],"schedule":{}},
+      {"seq":15,"code":"0301-EH-00A","name":"電氣設備接線端子紅外線測溫檢查","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[8],"schedule":{}},
+      {"seq":16,"code":"0301-EH-00B","name":"室外控制箱","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[4],"schedule":{}},
+      {"seq":17,"code":"0301-EH-00C","name":"GIS 房抽水泵檢查","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[4],"schedule":{}},
+      {"seq":18,"code":"0301-EH-00L","name":"69kV高壓電纜部份放電試驗","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[6],"schedule":{}},
+      {"seq":19,"code":"0301-EH-191","name":"MCC CB1 定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[3],"schedule":{}},
+      {"seq":20,"code":"0301-EH-192","name":"MCC CB2定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[3],"schedule":{}},
+      {"seq":21,"code":"0301-EH-193","name":"MCC CB1-1 定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[3],"schedule":{}},
+      {"seq":22,"code":"0301-EH-194","name":"MCC COM1定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[11],"schedule":{}},
+      {"seq":23,"code":"0301-EH-195","name":"MCC COM2定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[12],"schedule":{}},
+      {"seq":24,"code":"0301-EH-196","name":"MCC COM3 定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[11],"schedule":{}},
+      {"seq":25,"code":"0301-EH-197","name":"MCC COM4 定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[12],"schedule":{}},
+      {"seq":26,"code":"0301-EH-216","name":"#1~4機雜項設備配電盤定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[6],"schedule":{}},
+      {"seq":27,"code":"0301-EH-217","name":"#5~12機雜項設備配電盤定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[6],"schedule":{}},
+      {"seq":28,"code":"0301-EH-218","name":"保養大樓480V POWER CENTER及HCB1定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[9],"schedule":{}},
+      {"seq":29,"code":"0301-EH-219","name":"行政大樓480V POWERCENTER及HCB2定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[11],"schedule":{}},
+      {"seq":30,"code":"0301-EH-21A","name":"電力展示館480V POWER CENTER及HCB5定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[10],"schedule":{}},
+      {"seq":31,"code":"0301-EH-21B","name":"備勤宿舍PD03A盤及HCB3定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[10],"schedule":{}},
+      {"seq":32,"code":"0301-EH-21C","name":"一期主機廠房通風空調電源PD13及餐廳208/120V PD03盤定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[12],"schedule":{}},
+      {"seq":33,"code":"0301-EH-21D","name":"海淡房海淡設備盤DS-MP定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[8],"schedule":{}},
+      {"seq":34,"code":"0301-EH-21E","name":"廢油水處理室MCCCB3及海淡房照明盤PD-1定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[7],"schedule":{}},
+      {"seq":35,"code":"0301-EH-21F","name":"消防泵動力盤定檢及消防泵馬達絕緣電阻量測","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[7],"schedule":{}},
+      {"seq":36,"code":"0301-EH-21H","name":"非生產性用電主斷路器 MCB定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[11],"schedule":{}},
+      {"seq":37,"code":"0301-EH-229","name":"12kV #1.2BUS 饋線斷路器測試動作","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[10],"schedule":{}},
+      {"seq":38,"code":"0301-EH-230","name":"12kV #3BUS 饋線斷路器測試動作","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[10],"schedule":{}},
+      {"seq":39,"code":"0301-EH-236","name":"SW-1 480V POWER CENTER及SW1-1 MCC盤定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[1],"schedule":{}},
+      {"seq":40,"code":"0301-EH-237","name":"SW-2 480V POWER CENTER及TR-SW1S682定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[2],"schedule":{}},
+      {"seq":41,"code":"0301-EH-238","name":"SW-3 480V POWER CENTER及TR-SW2S10122定檢","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[3],"schedule":{}},
+      {"seq":42,"code":"0301-EH-261","name":"一期機組保護電驛試驗 (117)","cycle":"3年","rule":"mod","base":117,"period":3,"months":[5],"schedule":{}},
+      {"seq":43,"code":"0301-EH-262","name":"二期機組保護電驛試驗 (116)","cycle":"3年","rule":"mod","base":116,"period":3,"months":[4],"schedule":{}},
+      {"seq":44,"code":"0301-EH-263","name":"饋線保護電驛試驗 (118)","cycle":"6年","rule":"mod","base":118,"period":6,"months":[10],"schedule":{}},
+      {"seq":45,"code":"0301-EH-264","name":"開關場保護電驛試驗","cycle":"每年","rule":"fixed","base":116,"period":1,"months":[4],"schedule":{}},
+      {"seq":46,"code":"0301-EH-00D","name":"主配變壓器或發電機絕緣試驗","cycle":"每年(輪替)","rule":"parity","base":116,"period":1,"months":[5],"schedule":{}},
+      {"seq":47,"code":"0301-EH-00E","name":"直流電源諧波分析","cycle":"2年","rule":"mod","base":115,"period":2,"months":[7],"schedule":{}},
+      {"seq":48,"code":"0301-EH-00G","name":"一配&二配23kV CGIS 設備外(內)檢","cycle":"6年","rule":"mod","base":117,"period":6,"months":[],"schedule":{}},
+      {"seq":49,"code":"0301-EH-00H","name":"三配 23kV CGIS設備外(內)檢","cycle":"6年","rule":"mod","base":120,"period":6,"months":[],"schedule":{}},
+      {"seq":50,"code":"0301-EH-00J","name":"廠內瓦時計校驗 (115,118)","cycle":"3年","rule":"mod","base":115,"period":3,"months":[4],"schedule":{}},
+      {"seq":51,"code":"0301-EH-00K","name":"電磁場量測 (115,117)","cycle":"2年","rule":"mod","base":115,"period":2,"months":[3],"schedule":{}},
+      {"seq":52,"code":"0301-EH-081","name":"GIS一期機組外(內)檢","cycle":"6年","rule":"mod","base":120,"period":6,"months":[],"schedule":{}},
+      {"seq":53,"code":"0301-EH-082","name":"GIS 二期機組外(內)檢","cycle":"6年","rule":"mod","base":116,"period":6,"months":[],"schedule":{}},
+      {"seq":54,"code":"0301-EH-008","name":"SF6 氣體含水量測試","cycle":"每年","rule":"sf6_rule","base":116,"period":1,"months":[8],"schedule":{}}
+    ];
 
     auth.onAuthStateChanged(async (user) => {
-      // ✅ [修復點] 若無登入資訊，導向 login.html，避免一直在本頁無限重整
+      // 避免無限重整 (無帳號則退回 login)
       if (!user) { window.location.href = 'login.html'; return; }
       
       document.getElementById('currentUserBadge').textContent = user.email === 'rayyyy23@gmail.com' ? '葉維謹 (管理員)' : user.email;
       db.collection('control_room').doc('main_state').onSnapshot(doc => {
         if (doc.exists) {
           const d = doc.data(); state = { ...state, ...d };
+          // 初始化必要欄位
           if (!state.targetYear) state.targetYear = new Date().getFullYear() - 1911;
-          if (!state.overhaul.startDate) state.overhaul.startDate = '2026-11-29';
-          if (!state.overhaul.endDate) state.overhaul.endDate = '2027-01-21';
-          if (!state.pmItems) state.pmItems = []; if (!state.procurements) state.procurements = []; if (!state.equipments) state.equipments = [];
+          if (!state.overhaul) state.overhaul = { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] };
+          if (!state.pmItems || state.pmItems.length === 0) state.pmItems = DEFAULT_PM_LIST; 
+          if (!state.procurements) state.procurements = []; if (!state.equipments) state.equipments = [];
+          document.getElementById('targetYearInput').value = state.targetYear;
           renderAll();
-        } else { db.collection('control_room').doc('main_state').set(state); }
+        } else {
+          state.pmItems = DEFAULT_PM_LIST;
+          db.collection('control_room').doc('main_state').set(state);
+        }
         document.getElementById('authGuardOverlay').classList.add('hidden');
       });
     });
@@ -379,12 +444,51 @@
     }
     function downloadBackup() { const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `電機課備份_${new Date().toISOString().slice(0,10)}.json`; a.click(); }
 
-    // --- 定檢與大修基礎 ---
-    function saveTargetYear() { const v = Number(document.getElementById('targetYearInput').value); if (v > 0) { state.targetYear = v; pushState('🎯 年份已切換'); } }
+    // --- 【全新升級】定檢引擎年份連動邏輯 ---
+    function saveTargetYear() {
+      const v = Number(document.getElementById('targetYearInput').value);
+      if (v > 0) { 
+        state.targetYear = v; 
+        document.getElementById('pmYearDisplay').textContent = v;
+        pushState('🎯 年份已切換，萬年曆已重新計算'); 
+        renderAll();
+      } 
+    }
+    
+    // 計算單一項目在某年是否納入 (回傳 boolean)
+    function isPmIncluded(it, currentYear) {
+      if (it.rule === 'parity') return true; // 單雙年都會做，只是名稱不同
+      if (it.rule === 'mod') return ((currentYear - it.base) % it.period === 0);
+      if (it.rule === 'sf6_rule') return true; // 每年都做，只是月份不同
+      return true; // fixed 每年都做
+    }
+    
+    // 計算單一項目在某年的正確施作月份陣列
+    function getPmMonths(it, currentYear) {
+      if (it.rule === 'sf6_rule') {
+        return currentYear === 115 ? [3] : [8];
+      }
+      if (it.rule === 'parity') {
+         // 單雙年月份可能因計畫表而異，預設抓第一個月或 5/6 月
+         return it.months.length ? it.months : [5]; 
+      }
+      return it.months || [];
+    }
+
     function saveOhMeta() { state.overhaul.unit = document.getElementById('ohUnit').value; state.overhaul.days = document.getElementById('ohDays').value; state.overhaul.startDate = document.getElementById('ohStartDate').value; state.overhaul.endDate = document.getElementById('ohEndDate').value; pushState('大修參數已更新'); }
     function updateOh(idx, val) { state.overhaul.tasks[idx].progress = Number(val); pushState('大修進度已更新'); }
     function setPmFilter(f) { pmFilter = f; document.querySelectorAll('.pm-filter-btn').forEach(b => b.className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs'); document.getElementById('pmFilter-'+f).className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs'; renderPm(); }
-    function togglePm(idx, m) { const it = state.pmItems[idx]; if (!it.schedule) it.schedule = {}; const cur = it.schedule[m] || ''; if (cur === 'V') it.schedule[m] = 'O'; else if (cur === 'O') delete it.schedule[m]; else it.schedule[m] = 'V'; pushState('定檢狀態已更新'); }
+    
+    function togglePm(idx, m) { 
+      const it = state.pmItems[idx]; 
+      if (!it.schedule) it.schedule = {}; 
+      const cur = it.schedule[m] || ''; 
+      if (cur === 'V') it.schedule[m] = 'O'; 
+      else if (cur === 'O') delete it.schedule[m]; 
+      else it.schedule[m] = 'V'; 
+      pushState('定檢狀態已更新'); 
+    }
+    
     function toggleRt(idx) { state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成'; pushState('雜事狀態已更新'); }
 
     // --- 採購管理 (全功能) ---
@@ -466,11 +570,20 @@
     function renderAll() { renderDashboard(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq(); }
 
     function renderDashboard() {
-      document.getElementById('targetYearInput').value = state.targetYear;
+      document.getElementById('pmYearDisplay').textContent = state.targetYear;
       let tPm = 0, dPm = 0, alerts = [];
       (state.pmItems||[]).forEach(it => {
-        const inc = it.rule === 'parity' || (it.rule === 'mod' ? ((state.targetYear - it.base) % it.period === 0) : true);
-        if (inc) { Object.keys(it.schedule||{}).forEach(m => { const v = it.schedule[m]; if(v) { tPm++; if(v==='O') dPm++; else if(Number(m) <= new Date().getMonth()+1) alerts.push({ t:'定檢', n:it.name, d:`${m}月份`, s:'待辦' }); } }); }
+        const inc = isPmIncluded(it, state.targetYear);
+        if (inc) { 
+           Object.keys(it.schedule||{}).forEach(m => { 
+             const v = it.schedule[m]; 
+             if(v) { 
+               tPm++; 
+               if(v==='O') dPm++; 
+               else if(Number(m) <= new Date().getMonth()+1) alerts.push({ t:'定檢', n:it.name, d:`${m}月份`, s:'待辦' }); 
+             } 
+           }); 
+        }
       });
       document.getElementById('dashPmCount').textContent = `完工 ${dPm} / 總排程 ${tPm}`;
       document.getElementById('dashPmRate').textContent = tPm ? ((dPm/tPm)*100).toFixed(1)+'%' : '0%';
@@ -493,19 +606,33 @@
       
       const rows = [];
       (state.pmItems||[]).forEach((it, i) => {
-        const inc = it.rule === 'parity' || (it.rule === 'mod' ? ((state.targetYear - it.base) % it.period === 0) : true);
-        const has = Object.values(it.schedule||{}).some(v => v==='V'||v==='O');
+        // 核心判斷：是否納入今年排程
+        const inc = isPmIncluded(it, state.targetYear);
+        const correctMonths = getPmMonths(it, state.targetYear);
+        
+        const hasSch = Object.values(it.schedule||{}).some(v => v==='V'||v==='O');
         if (pmFilter === 'pending' && !Object.values(it.schedule||{}).includes('V')) return;
         if (kw && !it.code.toLowerCase().includes(kw) && !it.name.toLowerCase().includes(kw)) return;
+        
+        let titleName = it.name;
+        if (it.rule === 'parity') {
+           titleName = state.targetYear % 2 === 1 ? '主配變壓器絕緣試驗 (單數年)' : '發電機絕緣試驗 (雙數年)';
+        } else if (it.rule === 'mod') {
+           titleName += ` <span class="text-[10px] text-slate-400 font-normal">(週期${it.period}年, 基準${it.base})</span>`;
+        }
+
         const mC = Array.from({length:12}, (_,mI) => {
           const m = mI+1, v = (it.schedule||{})[m];
           let css = 'bg-white border-slate-200 text-transparent hover:bg-slate-100';
           if(v==='O') css = 'bg-emerald-100 text-emerald-800 border-emerald-400 font-bold shadow-sm';
           else if(v==='V') css = 'bg-amber-100 text-amber-900 border-amber-400 font-bold shadow-sm';
+          else if(!inc || !correctMonths.includes(m)) return `<td class="py-1 px-1 text-center"><button onclick="togglePm(${i},${m})" class="w-6 h-6 rounded border border-transparent text-[11px] text-slate-200 hover:text-slate-400 hover:border-slate-300 transition-colors">-</button></td>`;
+          
           return `<td class="py-1 px-1 text-center"><button onclick="togglePm(${i},${m})" class="w-6 h-6 rounded border text-[11px] ${css}">${v||'-'}</button></td>`;
         }).join('');
-        const st = !has ? (inc ? '⚪ 未排' : '⚪ 非本年') : (Object.values(it.schedule).includes('V') ? '🔵 待執行' : '🟢 完工');
-        rows.push(`<tr class="${has?'':'opacity-60'}"><td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold">${it.code}</td><td class="py-2.5 px-3 font-bold text-slate-800">${it.name}</td><td class="py-2.5 px-2 text-slate-500">${it.cycle}</td><td class="py-2.5 px-2 font-bold ${inc?'text-emerald-600':'text-slate-400'}">${inc?'Y':'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600">${st}</td></tr>`);
+        
+        const st = !hasSch ? (inc ? '⚪ 依規未排' : '⚪ 非本年') : (Object.values(it.schedule).includes('V') ? '🔵 待辦' : '🟢 完工');
+        rows.push(`<tr class="${hasSch || inc ? '' : 'opacity-40'}"><td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold">${it.code}</td><td class="py-2.5 px-3 font-bold text-slate-800">${titleName}</td><td class="py-2.5 px-2 text-slate-500">${it.cycle}</td><td class="py-2.5 px-2 font-bold ${inc?'text-emerald-600':'text-slate-400'} text-center">${inc?'Y':'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600">${st}</td></tr>`);
       });
       document.getElementById('pmBody').innerHTML = rows.join('');
     }
