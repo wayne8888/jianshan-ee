@@ -101,36 +101,55 @@
 
     function logoutAccount() { auth.signOut().then(() => showOnlyStep('stepLogin')); }
 
-    auth.onAuthStateChanged(async (user) => {
-      // ✅ [修復點] 若無登入資訊，只會停在 login.html 顯示登入按鈕，不會再亂跳轉
-      if (!user) { showOnlyStep('stepLogin'); return; }
-      
-      currentAuthUser = user;
-      const userRef = db.collection('users').doc(user.uid);
-      const snap = await userRef.get();
+    auth.onAuthStateChanged((user) => {
+      if (!user) { window.location.replace('login.html'); return; }
 
-      if (user.email === ROOT_ADMIN_EMAIL) {
-        if (!snap.exists) await userRef.set({ uid: user.uid, email: user.email, name: '葉維謹', title: '專員', team: '督導組', role: 'admin', status: 'approved', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-        // 管理員登入成功 -> 導向主系統
-        window.location.replace('index.html');
-        return;
+      // 先立即顯示基本身分，不等待資料庫查詢以免卡住轉圈
+      const isRoot = (user.email === ROOT_ADMIN_EMAIL);
+      document.getElementById('currentUserBadge').textContent = isRoot ? '葉維謹 (管理員)' : (user.displayName || user.email);
+      if (isRoot) {
+        document.getElementById('nav-users').classList.remove('hidden');
+        listenUsersCollection();
       }
 
-      if (!snap.exists) {
-        document.getElementById('regEmailDisplay').textContent = `登入帳號：${user.email}`;
-        document.getElementById('regName').value = user.displayName || '';
-        showOnlyStep('stepRegister');
-        return;
-      }
+      // 背景非同步讀取個人角色（失敗也不會卡住畫面）
+      db.collection('users').doc(user.uid).get().then(uSnap => {
+        if (uSnap.exists) {
+          const prof = uSnap.data();
+          document.getElementById('currentUserBadge').textContent = `${prof.name} (${prof.title})`;
+          if (prof.role === 'admin') {
+            document.getElementById('nav-users').classList.remove('hidden');
+            listenUsersCollection();
+          }
+        }
+      }).catch(err => console.warn('Users讀取略過:', err));
 
-      const profile = snap.data();
-      if (profile.status === 'approved') {
-        // 一般成員審核通過 -> 導向主系統
-        window.location.replace('index.html');
-      } else {
-        document.getElementById('pendingUserSummary').textContent = `${profile.name}（${profile.title}｜${profile.team}）\n${profile.email}`;
-        showOnlyStep('stepPending');
-      }
+      // 立即關閉驗證遮罩，直接載入主資料
+      document.getElementById('authGuardOverlay').classList.add('hidden');
+
+      db.collection('control_room').doc('main_state').onSnapshot(doc => {
+        try {
+          if (doc.exists) {
+            const d = doc.data(); state = { ...state, ...d };
+            if (!state.targetYear) state.targetYear = 116;
+            if (!state.pmItems || state.pmItems.length === 0) state.pmItems = buildDefaultPmItems();
+            if (!state.overhaul) state.overhaul = { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] };
+            if (!state.procurements) state.procurements = [];
+            if (!state.equipments) state.equipments = [];
+            const migrated = ensureYearSchedules(state.targetYear);
+            if (migrated) db.collection('control_room').doc('main_state').set(state);
+            renderAll();
+          } else {
+            ensureYearSchedules(state.targetYear);
+            db.collection('control_room').doc('main_state').set(state);
+          }
+        } catch (err) {
+          console.error('Render error:', err);
+        }
+      }, err => {
+        console.error('Firestore 連線錯誤:', err);
+        alert('雲端資料庫讀取失敗，請確認 Firebase Firestore 規則是否已開啟讀寫權限：' + err.message);
+      });
     });
 
     async function submitRegistration() {
