@@ -24,7 +24,7 @@
   <!-- 載入驗證遮罩 -->
   <div id="authGuardOverlay" class="fixed inset-0 bg-slate-50 z-50 flex flex-col items-center justify-center gap-3">
     <div class="w-10 h-10 border-4 border-sky-600 border-t-transparent rounded-full animate-spin"></div>
-    <div class="text-sm font-bold text-slate-700">正在驗證帳號權限...</div>
+    <div class="text-sm font-bold text-slate-700">正在驗證尖山電廠電機課帳號權限...</div>
   </div>
 
   <!-- 左側導航列 -->
@@ -34,7 +34,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow">⚡</div>
         <div>
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-base font-bold text-slate-900">電機課 4.0</div>
+          <div class="text-base font-bold text-slate-900">電機課控制室 5.0</div>
         </div>
       </div>
       <label class="text-xs font-bold text-rose-700 block mb-1.5">🎯 目標民國年 (分年度獨立連動)</label>
@@ -48,12 +48,16 @@
       </div>
     </div>
     <nav class="p-3 space-y-1 flex lg:block overflow-x-auto whitespace-nowrap lg:whitespace-normal">
-      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn nav-active w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 shrink-0"><span>📊</span><span>維運總覽</span></button>
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn nav-active w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 shrink-0"><span>📊</span><span>維運總覽儀表板</span></button>
       <button onclick="switchTab('pm')" id="nav-pm" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📅</span><span>定檢萬年曆與雜事</span></button>
       <button onclick="switchTab('overhaul')" id="nav-overhaul" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🔧</span><span>機組大修 (自訂日期)</span></button>
       <button onclick="switchTab('procurement')" id="nav-procurement" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>採購與發包追蹤</span></button>
       <button onclick="switchTab('dispatch')" id="nav-dispatch" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>👥</span><span>日誌與派工 (AI拆解)</span></button>
       <button onclick="switchTab('equipment')" id="nav-equipment" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🔩</span><span>設備圖面與庫位</span></button>
+      <button onclick="switchTab('users')" id="nav-users" class="hidden nav-btn w-full inline-flex lg:flex items-center justify-between px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0">
+        <span class="flex items-center gap-2.5"><span>👑</span><span>帳號權限審核</span></span>
+        <span id="pendingUsersBadge" class="hidden font-mono-num text-xs px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold">0</span>
+      </button>
       <button onclick="switchTab('backup')" id="nav-backup" class="nav-btn w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 mt-0 lg:mt-4 border border-slate-200 lg:border-none"><span>💾</span><span class="font-bold">匯出Excel與備份</span></button>
     </nav>
   </aside>
@@ -61,38 +65,117 @@
   <!-- 主內容區 -->
   <main class="flex-1 p-4 lg:p-7 w-full mx-auto space-y-6 overflow-hidden">
     
+    <!-- 頂部橫幅 (對齊總覽儀表板視覺) -->
     <div class="hero-banner rounded-2xl p-5 lg:px-7 text-white flex flex-wrap items-center justify-between gap-3 shadow-md">
       <div>
-        <h1 class="text-xl lg:text-2xl font-bold tracking-tight">尖山電廠/電機課 維運及管理平台</h1>
-        <p class="text-xs text-sky-100 mt-1 opacity-90">所有操作即時同步 Firebase 雲端資料庫</p>
+        <div class="text-[11px] font-bold text-sky-200 tracking-wider uppercase">JIANSHAN POWER PLANT · ELECTRICAL MAINTENANCE CONTROL ROOM</div>
+        <h1 class="text-xl lg:text-2xl font-bold tracking-tight mt-0.5">控制室設備定檢與採購總覽儀表板</h1>
+        <p class="text-xs text-sky-100 mt-1 opacity-95">數據即時連動「📅 定檢與例行作業」、「🛒 採購追蹤管理」與「⚡ 派工與工作日誌」</p>
       </div>
       <div class="flex items-center gap-3">
         <div id="currentUserBadge" class="text-[13px] font-bold text-sky-100 bg-sky-900/30 px-3 py-1.5 rounded-lg border border-sky-400/20"></div>
-        <div id="toastBox" class="hidden px-3 py-1.5 rounded-lg bg-white text-emerald-800 text-xs font-bold shadow-lg items-center gap-1.5 transition-all"><span class="animate-pulse">✨</span> <span id="toastMsg">已同步</span></div>
+        <div id="toastBox" class="hidden px-3 py-1.5 rounded-lg bg-white text-emerald-800 text-xs font-bold shadow-lg items-center gap-1.5"><span class="animate-pulse">✨</span> <span id="toastMsg">已同步</span></div>
         <button onclick="logout()" class="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-bold transition-colors">登出</button>
       </div>
     </div>
 
-    <!-- TAB 1: 總覽 -->
+    <!-- ==================== TAB 1: 總覽儀表板 (6格KPI + 預警 + 發包5階段 + 12人檢核) ==================== -->
     <section id="tab-dashboard" class="tab-panel space-y-6">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm"><div class="text-[11px] font-bold text-slate-500">🛠️ 定檢進度 (<span id="dashYrTxt">116</span>年)</div><div id="dashPmRate" class="text-2xl font-bold font-mono-num text-sky-700 mt-2">0%</div><div id="dashPmCount" class="text-xs text-slate-500 mt-1">完工 0 / 排程 0</div></div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm"><div class="text-[11px] font-bold text-slate-500">🔧 大修進度</div><div id="dashOhUnit" class="text-xl font-bold text-indigo-800 mt-1.5 truncate">未選擇</div><div id="dashOhPct" class="text-xs font-bold text-indigo-600 mt-1 font-mono-num">整體進度：0%</div></div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm"><div class="text-[11px] font-bold text-slate-500">🛒 進行中採購</div><div id="dashProcCount" class="text-2xl font-bold font-mono-num text-emerald-700 mt-2">0 案</div><div id="dashProcAlert" class="text-xs text-rose-600 font-bold mt-1">0 件急迫預警</div></div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm"><div class="text-[11px] font-bold text-slate-500">👥 今日出勤</div><div id="dashStaffStatus" class="text-xl font-bold text-slate-900 mt-1.5">全員檢核</div><div id="dashStaffHours" class="text-xs text-slate-500 mt-1 font-mono-num">總工時：0 hr</div></div>
+      <!-- 6 格 KPI 卡片 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-sky-600 shadow-sm">
+          <div class="text-xs font-bold text-slate-600">🛠️ <span id="dashYrTxt">116</span>年定檢總應檢數</div>
+          <div id="kpiTotPm" class="text-2xl font-bold font-mono-num text-slate-900 mt-2">0 項</div>
+          <div id="kpiDonePm" class="text-xs font-bold text-sky-700 mt-1 font-mono-num">已完成 0 項 (達成率 0.0%)</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-amber-500 shadow-sm">
+          <div class="text-xs font-bold text-slate-600">⚠️ 定檢待執行 / 進行中</div>
+          <div id="kpiRemPm" class="text-2xl font-bold font-mono-num text-amber-600 mt-2">0 項</div>
+          <div id="kpiRemPmSub" class="text-xs text-slate-500 mt-1 font-mono-num">含 0 項工單 (0 次檢核)</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm">
+          <div class="text-xs font-bold text-slate-600">📂 發包採購進行中</div>
+          <div id="kpiContractCnt" class="text-2xl font-bold font-mono-num text-indigo-700 mt-2">0 案</div>
+          <div id="kpiContractSub" class="text-xs text-slate-500 mt-1 font-mono-num">待送陳 0 案</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm">
+          <div class="text-xs font-bold text-slate-600">🛒 小額採購待辦 / 驗收</div>
+          <div id="kpiSmallCnt" class="text-2xl font-bold font-mono-num text-emerald-700 mt-2">0 件</div>
+          <div id="kpiSmallSub" class="text-xs text-slate-500 mt-1 font-mono-num">待驗收 0 件</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-rose-600 bg-rose-50/30 shadow-sm">
+          <div class="text-xs font-bold text-rose-800">🚨 7日內到期 / 逾期交貨</div>
+          <div id="kpiDueAlertCnt" class="text-2xl font-bold font-mono-num text-rose-600 mt-2">0 件</div>
+          <div class="text-xs text-rose-700 mt-1">小額採購交貨緊迫案件</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-slate-700 shadow-sm">
+          <div class="text-xs font-bold text-slate-600">💰 小額採購未結報總額</div>
+          <div id="kpiUnsettledAmt" class="text-2xl font-bold font-mono-num text-slate-900 mt-2">$0</div>
+          <div class="text-xs text-slate-500 mt-1">預估金額累計 (元)</div>
+        </div>
       </div>
+
+      <!-- 中段：採購交貨預警 (左) + 發包採購各階段統計進度條 (右) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col">
+          <div class="px-5 py-3.5 bg-rose-50 border-b border-rose-200 flex justify-between items-center">
+            <h2 class="text-sm font-bold text-rose-900">🚨 採購交貨緊迫與逾期預警清單（7日內到期或已逾期未到貨）</h2>
+            <button onclick="switchTab('procurement'); setProcTypeFilter('小額')" class="text-xs font-bold text-rose-700 hover:underline shrink-0">前往採購管理 →</button>
+          </div>
+          <div class="table-container flex-1">
+            <table class="w-full text-left min-w-[540px]">
+              <thead>
+                <tr class="text-xs text-slate-500 bg-slate-50/60 border-b border-slate-200">
+                  <th class="py-2.5 px-4 font-bold">採購案名 / 品名</th>
+                  <th class="py-2.5 px-4 font-bold">成交廠商</th>
+                  <th class="py-2.5 px-4 font-bold">預定交貨日</th>
+                  <th class="py-2.5 px-4 font-bold text-right">剩餘天數 / 狀態</th>
+                </tr>
+              </thead>
+              <tbody id="dashAlertBody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col">
+          <div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex justify-between items-center">
+            <h2 class="text-sm font-bold text-sky-950">📊 發包採購各階段案件統計</h2>
+            <span id="dashStageTotalTxt" class="text-xs font-mono-num font-bold text-sky-800">共 0 案</span>
+          </div>
+          <div id="dashStageBars" class="p-5 space-y-4 flex-1 flex flex-col justify-center"></div>
+        </div>
+      </div>
+
+      <!-- 底部：全課 12 人出勤與工作量達標檢核摘要 -->
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-        <div class="px-5 py-3.5 bg-rose-50 border-b border-rose-200 flex justify-between items-center"><h2 class="text-sm font-bold text-rose-900">🚨 採購逾期預警與當年度待辦定檢</h2></div>
+        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
+          <h2 class="text-sm font-bold text-slate-900">👥 全課 12 人出勤與工作量達標檢核摘要（即時連動「⚡ 派工與工作日誌」）</h2>
+          <div class="flex flex-wrap items-center gap-3 text-xs font-mono-num">
+            <span class="text-slate-600">全課出勤：<strong id="dashTotAttend" class="text-slate-900">0 hr</strong></span>
+            <span class="text-slate-600">工作分配：<strong id="dashTotWork" class="text-sky-700">0 hr</strong></span>
+            <span id="dashStaffOkBadge" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold border border-emerald-300">✅ 全員工作量達標</span>
+          </div>
+        </div>
         <div class="table-container">
-          <table class="w-full text-left min-w-[600px]">
-            <thead><tr class="text-xs text-slate-500 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 font-bold">項目類型</th><th class="py-2.5 px-4 font-bold">名稱 / 廠商</th><th class="py-2.5 px-4 font-bold">期限 / 交貨日</th><th class="py-2.5 px-4 font-bold text-right">狀態</th></tr></thead>
-            <tbody id="dashAlertBody" class="divide-y divide-slate-100 text-xs"></tbody>
+          <table class="w-full text-left min-w-[780px]">
+            <thead>
+              <tr class="text-xs text-slate-500 bg-slate-50 border-b border-slate-200">
+                <th class="py-2.5 px-4 font-bold">人員姓名</th>
+                <th class="py-2.5 px-3 font-bold">班別 / 職稱</th>
+                <th class="py-2.5 px-3 font-bold">對應工作項次</th>
+                <th class="py-2.5 px-3 font-bold">上班時間</th>
+                <th class="py-2.5 px-3 font-bold text-center">出勤工時</th>
+                <th class="py-2.5 px-3 font-bold text-center">名下工作時數</th>
+                <th class="py-2.5 px-4 font-bold text-right">工作量檢核</th>
+              </tr>
+            </thead>
+            <tbody id="dashStaffBody" class="divide-y divide-slate-100 text-xs"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: 定檢萬年曆 -->
+    <!-- ==================== TAB 2: 定檢萬年曆 ==================== -->
     <section id="tab-pm" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between">
         <div class="flex flex-wrap gap-2">
@@ -137,7 +220,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: 機組大修 -->
+    <!-- ==================== TAB 3: 機組大修 ==================== -->
     <section id="tab-overhaul" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-4 items-end">
         <div><label class="text-[11px] font-bold text-slate-500 block mb-1">選擇機組</label><select id="ohUnit" onchange="saveOhMeta()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-slate-50"><option value="#1 D/G">#1 D/G</option><option value="#2 D/G">#2 D/G</option><option value="#3 D/G">#3 D/G</option><option value="#4 D/G">#4 D/G</option><option value="#5 D/G">#5 D/G</option><option value="#6 D/G">#6 D/G</option><option value="#7 D/G">#7 D/G</option><option value="#8 D/G">#8 D/G</option><option value="#9 D/G">#9 D/G</option><option value="#10 D/G">#10 D/G</option><option value="#11 D/G">#11 D/G</option><option value="#12 D/G">#12 D/G</option></select></div>
@@ -156,7 +239,7 @@
       </div>
     </section>
 
-    <!-- TAB 4: 採購管理 -->
+    <!-- ==================== TAB 4: 採購管理 ==================== -->
     <section id="tab-procurement" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-2 items-center justify-between">
         <div class="flex gap-2">
@@ -172,14 +255,14 @@
         </div>
         <div class="table-container">
           <table class="w-full text-left min-w-[1050px]">
-            <thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-56">案名 / 品名 / 備註</th><th class="py-2.5 px-4 w-32">廠商</th><th class="py-2.5 px-4 w-28 text-right">預估/決標金額</th><th class="py-2.5 px-4 w-32">相關單號(ERP/SAP)</th><th class="py-2.5 px-4 w-28">核定層級</th><th class="py-2.5 px-4 text-center w-28">預定交貨日</th><th class="py-2.5 px-4 text-center w-32">目前狀態 (點擊)</th><th class="py-2.5 px-4 text-right w-20">操作</th></tr></thead>
+            <thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-56">案名 / 品名 / 備註</th><th class="py-2.5 px-4 w-36">廠商 / 階段</th><th class="py-2.5 px-4 w-28 text-right">預估/決標金額</th><th class="py-2.5 px-4 w-32">相關單號(ERP/SAP)</th><th class="py-2.5 px-4 w-28">核定層級</th><th class="py-2.5 px-4 text-center w-28">預定交貨日</th><th class="py-2.5 px-4 text-center w-32">目前狀態 (點擊)</th><th class="py-2.5 px-4 text-right w-20">操作</th></tr></thead>
             <tbody id="procBody" class="divide-y divide-slate-100 text-xs"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 5: 雙班派工日誌 -->
+    <!-- ==================== TAB 5: 雙班派工日誌 ==================== -->
     <section id="tab-dispatch" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
         <div class="flex justify-between items-center flex-wrap gap-2">
@@ -226,16 +309,47 @@
       </div>
     </section>
 
-    <!-- TAB 6: 設備與圖面庫 -->
+    <!-- ==================== TAB 6: 設備與圖面庫 (含300筆批次匯入) ==================== -->
     <section id="tab-equipment" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <input type="text" id="eqSearch" oninput="renderEq()" placeholder="🔍 搜尋設備名稱、機組或庫位..." class="w-full lg:w-96 bg-slate-50 border border-slate-300 rounded-lg px-4 py-2 text-sm">
-        <button onclick="openEqModal()" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">+ 新增備品與圖面</button>
+        <div class="flex items-center gap-3 flex-1 min-w-[240px]">
+          <input type="text" id="eqSearch" oninput="renderEq()" placeholder="🔍 搜尋設備名稱、機組或庫位..." class="w-full lg:w-96 bg-slate-50 border border-slate-300 rounded-lg px-4 py-2 text-sm">
+          <span id="eqCountBadge" class="text-xs font-mono-num font-bold text-slate-500 shrink-0">共 0 筆</span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openBatchEqModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">📥 批次匯入備品 (Excel貼上)</button>
+          <button onclick="openEqModal()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">+ 新增單筆</button>
+        </div>
       </div>
       <div id="eqGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- TAB 7: 匯出 Excel 與備份 -->
+    <!-- ==================== TAB 7: 管理員帳號權限審核 ==================== -->
+    <section id="tab-users" class="hidden tab-panel space-y-6">
+      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+        <div class="px-5 py-4 bg-indigo-50 border-b border-indigo-200">
+          <h2 class="text-base font-bold text-indigo-950">👑 電機課同仁帳號申請審核與角色權限管理</h2>
+          <p class="text-xs text-indigo-700 mt-0.5">新同仁首次使用 Google 登入填寫資料後會出現在此處，核准並指派角色後即可進入系統</p>
+        </div>
+        <div class="table-container">
+          <table class="w-full text-left min-w-[750px]">
+            <thead>
+              <tr class="text-xs text-slate-600 bg-slate-100 border-b border-slate-200">
+                <th class="py-3 px-4 font-bold">姓名</th>
+                <th class="py-3 px-4 font-bold">職稱 / 班別</th>
+                <th class="py-3 px-4 font-bold">Google 帳號 (Email)</th>
+                <th class="py-3 px-4 font-bold text-center">審核狀態</th>
+                <th class="py-3 px-4 font-bold text-center">角色權限</th>
+                <th class="py-3 px-4 font-bold text-right">審核操作</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 8: 匯出 Excel 與備份 ==================== -->
     <section id="tab-backup" class="hidden tab-panel space-y-6">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
@@ -264,7 +378,7 @@
 
   </main>
 
-  <!-- === 採購全功能編輯 Modal === -->
+  <!-- === 採購全功能編輯 Modal (含發包五階段設定) === -->
   <div id="procModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3">
@@ -275,12 +389,13 @@
       <div class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
           <div><label class="block font-bold mb-1">採購類別</label><select id="nProcType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 font-bold"><option value="小額採購">🛒 小額採購</option><option value="發包採購">📂 發包採購</option></select></div>
-          <div><label class="block font-bold mb-1">請購核定層級</label><input type="text" id="nProcLevel" placeholder="廠長 / 副廠長" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+          <div><label class="block font-bold mb-1">發包階段 (發包案必填)</label><select id="nProcStage" class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/40 font-bold text-indigo-900"><option value="">(小額採購免選)</option><option value="第一階段">第一階段：請購與規範擬定</option><option value="第二階段">第二階段：招標文件審查</option><option value="第三階段">第三階段：底價與公告前準備</option><option value="第四階段">第四階段：開標與開工履約</option><option value="第五階段">第五階段：驗收與付款結案</option></select></div>
         </div>
         <div><label class="block font-bold mb-1 text-sky-800">案名 / 品名 *</label><input type="text" id="nProcTitle" class="w-full border border-sky-300 rounded-lg px-3 py-2"></div>
-        <div class="grid grid-cols-2 gap-3">
-          <div><label class="block font-bold mb-1">廠商名稱</label><input type="text" id="nProcVendor" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
-          <div><label class="block font-bold mb-1 text-emerald-700">預估/決標金額(元)</label><input type="number" id="nProcAmt" class="w-full border border-emerald-300 rounded-lg px-3 py-2 font-mono-num font-bold"></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block font-bold mb-1">廠商名稱</label><input type="text" id="nProcVendor" class="w-full border border-slate-300 rounded-lg px-2 py-2"></div>
+          <div><label class="block font-bold mb-1 text-emerald-700">預估金額(元)</label><input type="number" id="nProcAmt" class="w-full border border-emerald-300 rounded-lg px-2 py-2 font-mono-num font-bold"></div>
+          <div><label class="block font-bold mb-1">核定層級</label><input type="text" id="nProcLevel" placeholder="廠長/副廠長" class="w-full border border-slate-300 rounded-lg px-2 py-2"></div>
         </div>
         <div class="grid grid-cols-3 gap-2 p-2 bg-slate-50 rounded-lg border border-slate-100">
           <div><label class="block font-bold mb-1 text-[10px]">ERP 請購單號</label><input type="text" id="nProcERP" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 font-mono-num"></div>
@@ -289,9 +404,9 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="block font-bold mb-1">預定交貨/完工日</label><input type="date" id="nProcDue" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
-          <div><label class="block font-bold mb-1 text-rose-700">目前狀態</label><select id="nProcStatus" class="w-full border border-rose-300 rounded-lg px-3 py-2 bg-rose-50 text-rose-800 font-bold"><option value="未送陳">未送陳</option><option value="辦理中">辦理中</option><option value="議價/訂購中">議價/訂購中</option><option value="待廠商交貨">待廠商交貨</option><option value="通知採購驗收">通知採購驗收</option><option value="各層級核轉中">各層級核轉中</option><option value="已到貨待驗收">已到貨待驗收</option><option value="已決行">已決行</option><option value="履約中">履約中</option><option value="已結案">已結案</option></select></div>
+          <div><label class="block font-bold mb-1 text-rose-700">目前狀態</label><select id="nProcStatus" class="w-full border border-rose-300 rounded-lg px-3 py-2 bg-rose-50 text-rose-800 font-bold"><option value="未送陳">未送陳</option><option value="辦理中">辦理中</option><option value="議價/訂購中">議價/訂購中</option><option value="待廠商交貨">待廠商交貨</option><option value="通知採購驗收">通知採購驗收</option><option value="採購/供應審查中">採購/供應審查中</option><option value="已到貨待驗收">已到貨待驗收</option><option value="已決行">已決行</option><option value="履約中">履約中</option><option value="已結案">已結案</option></select></div>
         </div>
-        <div><label class="block font-bold mb-1 text-amber-800">📝 採購與陳核備註</label><textarea id="nProcNote" rows="3" class="w-full border border-amber-300 rounded-lg px-3 py-2 bg-amber-50/30"></textarea></div>
+        <div><label class="block font-bold mb-1 text-amber-800">📝 採購與陳核備註</label><textarea id="nProcNote" rows="2" class="w-full border border-amber-300 rounded-lg px-3 py-2 bg-amber-50/30"></textarea></div>
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
         <button onclick="closeProcModal()" class="px-5 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
@@ -300,7 +415,7 @@
     </div>
   </div>
 
-  <!-- === 設備新增/編輯 Modal === -->
+  <!-- === 設備單筆新增/編輯 Modal === -->
   <div id="eqModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3">
@@ -328,6 +443,25 @@
     </div>
   </div>
 
+  <!-- === 300筆備品 Excel 批次匯入 Modal === -->
+  <div id="batchEqModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">📥 批次匯入 SAP 備品與設備清冊 (支援一次貼上 300+ 筆)</h3>
+        <button onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        請在 Excel 或 Google 試算表中，依序選取以下欄位並按 <b>Ctrl + C</b> 複製，直接貼入下方框內：<br>
+        <span class="font-mono bg-slate-100 px-2 py-0.5 rounded text-sky-800 font-bold">設備名稱 [Tab] 所屬機組 [Tab] 設備類型 [Tab] 廠房期別 [Tab] 停電隔離步驟 [Tab] 倉庫庫位 [Tab] 圖面連結</span>
+      </p>
+      <textarea id="batchEqTextarea" rows="8" placeholder="在此貼上從 Excel 複製的多列備品資料..." class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono bg-slate-50"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+        <button onclick="processBatchEq()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md">確認批次匯入</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -340,11 +474,11 @@
       messagingSenderId: "762846643724",
       appId: "1:762846643724:web:c314263ed8056b6161d029"
     };
+    const ROOT_ADMIN_EMAIL = 'rayyyy23@gmail.com';
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
 
-    // 115與116年度維護工作計畫表完整 54 項規則定義
     const PM_DATA = [
       [1,"0301-EH-001","發電機軸承、加熱器、空氣濾網檢查","每月","fixed",116,1,[1,2,3,4,5,6,7,8,9,10,11,12]],
       [2,"0301-EH-002","發電機振動檢查","每月","fixed",116,1,[1,2,3,4,5,6,7,8,9,10,11,12]],
@@ -403,11 +537,7 @@
     ];
 
     function buildDefaultPmItems() {
-      return PM_DATA.map(d => ({
-        seq: d[0], code: d[1], name: d[2], cycle: d[3],
-        rule: d[4], base: d[5], period: d[6], months: d[7],
-        schedulesByYear: {}
-      }));
+      return PM_DATA.map(d => ({ seq: d[0], code: d[1], name: d[2], cycle: d[3], rule: d[4], base: d[5], period: d[6], months: d[7], schedulesByYear: {} }));
     }
 
     let state = {
@@ -422,7 +552,6 @@
     let pmFilter = 'all';
     let procFilter = '發包';
 
-    // 判斷該年度是否納入
     function isPmIncluded(it, yr) {
       if (it.rule === 'harmonic_stop') return yr <= 115;
       if (it.rule === 'parity' || it.rule === 'sf6_rule' || it.rule === 'relay_plan') return true;
@@ -430,7 +559,6 @@
       return true;
     }
 
-    // 取得該年度正確的施作月份
     function getPmMonths(it, yr) {
       if (!isPmIncluded(it, yr)) return [];
       if (it.rule === 'sf6_rule') return yr === 115 ? [3] : [8];
@@ -439,7 +567,6 @@
       return it.months || [];
     }
 
-    // 取得該年度動態名稱（單雙年或外檢/內檢）
     function getPmDisplayName(it, yr) {
       if (it.rule === 'parity') {
         return (yr % 2 === 1)
@@ -456,20 +583,14 @@
       return it.name;
     }
 
-    // 確保目標年份有獨立的排程物件，若首次切換至該年份則自動產生預設 V
     function ensureYearSchedules(yr) {
       const yKey = String(yr);
       let changed = false;
       const defaultMetaMap = {};
       PM_DATA.forEach(d => { defaultMetaMap[d[1]] = { rule: d[4], base: d[5], period: d[6], months: d[7], cycle: d[3] }; });
-
       (state.pmItems || []).forEach(it => {
-        // 同步最新規則參數，確保舊備份也能享受 115/116 跨年度規則
-        if (defaultMetaMap[it.code]) {
-          Object.assign(it, defaultMetaMap[it.code]);
-        }
+        if (defaultMetaMap[it.code]) Object.assign(it, defaultMetaMap[it.code]);
         if (!it.schedulesByYear) it.schedulesByYear = {};
-        // 若是舊版單一 schedule 結構，將其遷移至 115 年以免遺失歷史 O
         if (it.schedule && Object.keys(it.schedule).length > 0 && !it.schedulesByYear['115']) {
           it.schedulesByYear['115'] = { ...it.schedule };
           delete it.schedule;
@@ -487,7 +608,15 @@
 
     auth.onAuthStateChanged(async (user) => {
       if (!user) { window.location.replace('login.html'); return; }
-      document.getElementById('currentUserBadge').textContent = user.email === 'rayyyy23@gmail.com' ? '葉維謹 (管理員)' : user.email;
+      const uSnap = await db.collection('users').doc(user.uid).get();
+      const prof = uSnap.exists ? uSnap.data() : { name: '葉維謹', title: '專員', role: 'admin', status: 'approved', email: user.email };
+      document.getElementById('currentUserBadge').textContent = `${prof.name} (${prof.title})`;
+
+      if (user.email === ROOT_ADMIN_EMAIL || prof.role === 'admin') {
+        document.getElementById('nav-users').classList.remove('hidden');
+        listenUsersCollection();
+      }
+
       db.collection('control_room').doc('main_state').onSnapshot(doc => {
         if (doc.exists) {
           const d = doc.data();
@@ -507,6 +636,32 @@
         document.getElementById('authGuardOverlay').classList.add('hidden');
       });
     });
+
+    function listenUsersCollection() {
+      db.collection('users').onSnapshot(snap => {
+        const list = [];
+        let pending = 0;
+        snap.forEach(d => { const u = d.data(); list.push(u); if (u.status === 'pending') pending++; });
+        const badge = document.getElementById('pendingUsersBadge');
+        if (pending > 0) { badge.textContent = pending; badge.classList.remove('hidden'); }
+        else badge.classList.add('hidden');
+        document.getElementById('usersTableBody').innerHTML = list.map(u => {
+          const isRoot = u.email === ROOT_ADMIN_EMAIL;
+          const st = u.status === 'approved' ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✅ 已核准</span>'
+            : (u.status === 'rejected' ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">⛔ 已停用</span>' : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ 待審核</span>');
+          return `<tr>
+            <td class="py-3 px-4 font-bold text-slate-900">${u.name}</td>
+            <td class="py-3 px-4 text-slate-600">${u.title} · ${u.team}</td>
+            <td class="py-3 px-4 font-mono-num text-slate-600">${u.email}</td>
+            <td class="py-3 px-4 text-center">${st}</td>
+            <td class="py-3 px-4 text-center"><select ${isRoot ? 'disabled' : ''} onchange="changeUserRole('${u.uid}',this.value)" class="border border-slate-300 rounded-lg px-2 py-1 font-bold text-xs"><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 管理員</option><option value="foreman" ${u.role === 'foreman' ? 'selected' : ''}>🛠️ 領班</option><option value="member" ${u.role === 'member' ? 'selected' : ''}>👷 一般同仁</option></select></td>
+            <td class="py-3 px-4 text-right space-x-1">${isRoot ? '<span class="text-slate-400">最高管理員</span>' : `<button onclick="setUserStatus('${u.uid}','approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">核准</button><button onclick="setUserStatus('${u.uid}','rejected')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold">停用</button>`}</td>
+          </tr>`;
+        }).join('');
+      });
+    }
+    function setUserStatus(uid, status) { db.collection('users').doc(uid).update({ status }).then(() => pushState(status === 'approved' ? '✅ 已核准開通' : '⛔ 已停用帳號')); }
+    function changeUserRole(uid, role) { db.collection('users').doc(uid).update({ role }).then(() => pushState('✅ 已更新角色權限')); }
 
     function logout() { auth.signOut().then(() => window.location.href = 'login.html'); }
     function pushState(msg) {
@@ -528,21 +683,19 @@
     }
     function copyEl(id) { const el = document.getElementById(id); el.select(); navigator.clipboard.writeText(el.value); pushState('已複製到剪貼簿'); }
 
-    // 切換目標民國年
     function saveTargetYear() {
       const v = Number(document.getElementById('targetYearInput').value);
       if (v >= 100 && v <= 250) {
         state.targetYear = v;
         ensureYearSchedules(v);
         renderAll();
-        pushState(`🎯 已切換至民國 ${v} 年，萬年曆已獨立載入`);
+        pushState(`🎯 已切換至民國 ${v} 年`);
       }
     }
 
-    // 依該年度計畫重置本年排程
     function resetCurrentYearPm() {
       const yr = state.targetYear;
-      if (!confirm(`確定要依維護工作計畫表規則，重置「民國 ${yr} 年」的定檢排程嗎？（其他年份紀錄不受影響）`)) return;
+      if (!confirm(`確定要依工作計畫表規則重置「民國 ${yr} 年」的定檢排程嗎？`)) return;
       const yKey = String(yr);
       state.pmItems.forEach(it => {
         const gen = {};
@@ -554,13 +707,7 @@
       pushState(`🔄 已重置民國 ${yr} 年定檢排程`);
     }
 
-    function setPmFilter(f) {
-      pmFilter = f;
-      document.querySelectorAll('.pm-filter-btn').forEach(b => b.className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs');
-      document.getElementById('pmFilter-' + f).className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs';
-      renderPm();
-    }
-
+    function setPmFilter(f) { pmFilter = f; document.querySelectorAll('.pm-filter-btn').forEach(b => b.className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs'); document.getElementById('pmFilter-' + f).className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs'; renderPm(); }
     function togglePm(idx, m) {
       const yr = String(state.targetYear);
       const it = state.pmItems[idx];
@@ -573,13 +720,8 @@
       else sch[m] = 'V';
       pushState(`✅ 已更新 ${yr}年 ${it.code} (${m}月)`);
     }
+    function toggleRt(idx) { state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成'; pushState('行政例行作業已更新'); }
 
-    function toggleRt(idx) {
-      state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成';
-      pushState('行政例行作業已更新');
-    }
-
-    // 匯出 CSV 與 JSON 備份還原
     function exportPmCsv() {
       const yr = String(state.targetYear);
       const headers = ['SAP編號', '檢修項目', '週期', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
@@ -591,8 +733,8 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_${yr}年定檢萬年曆.csv`; a.click();
     }
     function exportProcCsv() {
-      const headers = ['類別', '採購案名', '廠商', '金額', 'ERP單號', 'SAP單號', '驗收單號', '交貨日', '狀態', '核定層級', '備註'];
-      const rows = (state.procurements || []).map(p => [p.type, `"${p.title}"`, `"${p.vendor}"`, p.amount, p.erp || '', p.sap || '', p.val || '', p.dueDate || '', p.status, p.level || '', `"${p.note || ''}"`].join(','));
+      const headers = ['類別', '階段', '採購案名', '廠商', '金額', 'ERP單號', 'SAP單號', '驗收單號', '交貨日', '狀態', '核定層級', '備註'];
+      const rows = (state.procurements || []).map(p => [p.type, p.stage || '', `"${p.title}"`, `"${p.vendor}"`, p.amount, p.erp || '', p.sap || '', p.val || '', p.dueDate || '', p.status, p.level || '', `"${p.note || ''}"`].join(','));
       const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_採購清冊_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     }
@@ -611,30 +753,38 @@
       };
       r.readAsText(file);
     }
-    function downloadBackup() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `電機課完整備份_${new Date().toISOString().slice(0, 10)}.json`; a.click();
-    }
+    function downloadBackup() { const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `電機課完整備份_${new Date().toISOString().slice(0, 10)}.json`; a.click(); }
 
-    // 大修、採購、派工、設備操作函式
     function saveOhMeta() { state.overhaul.unit = document.getElementById('ohUnit').value; state.overhaul.days = document.getElementById('ohDays').value; state.overhaul.startDate = document.getElementById('ohStartDate').value; state.overhaul.endDate = document.getElementById('ohEndDate').value; pushState('大修參數已更新'); }
     function updateOh(idx, val) { state.overhaul.tasks[idx].progress = Number(val); pushState('大修進度已更新'); }
+
+    function detectContractStage(p) {
+      const txt = `${p.stage || ''} ${p.vendor || ''} ${p.status || ''}`;
+      if (txt.includes('第一階段') || txt.includes('未送陳')) return '第一階段';
+      if (txt.includes('第二階段') || txt.includes('招標文件') || txt.includes('審查')) return '第二階段';
+      if (txt.includes('第三階段') || txt.includes('底價') || txt.includes('公告')) return '第三階段';
+      if (txt.includes('第四階段') || txt.includes('開標') || txt.includes('決行') || txt.includes('履約')) return '第四階段';
+      if (txt.includes('第五階段') || txt.includes('驗收') || txt.includes('結案')) return '第五階段';
+      return '第一階段';
+    }
 
     function setProcTypeFilter(t) { procFilter = t; document.querySelectorAll('.proc-type-btn').forEach(b => b.className = 'proc-type-btn px-4 py-2 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs'); document.getElementById('procBtn-' + t).className = 'proc-type-btn px-4 py-2 rounded-lg bg-indigo-100 text-indigo-800 font-bold text-xs shadow-sm'; renderProc(); }
     function closeProcModal() { document.getElementById('procModal').classList.add('hidden'); }
     function openProcModal(idx = -1) {
       const isE = idx >= 0; document.getElementById('procModalTitle').textContent = isE ? '✏️ 編輯採購案件' : '➕ 新增採購案件'; document.getElementById('editProcIdx').value = idx;
-      const p = isE ? state.procurements[idx] : { type: procFilter === '發包' ? '發包採購' : '小額採購', title: '', vendor: '', amount: '', erp: '', sap: '', val: '', dueDate: '', status: procFilter === '發包' ? '未送陳' : '議價/訂購中', note: '', level: '' };
-      document.getElementById('nProcType').value = p.type; document.getElementById('nProcTitle').value = p.title; document.getElementById('nProcVendor').value = p.vendor; document.getElementById('nProcAmt').value = p.amount || ''; document.getElementById('nProcERP').value = p.erp || ''; document.getElementById('nProcSAP').value = p.sap || ''; document.getElementById('nProcVal').value = p.val || ''; document.getElementById('nProcDue').value = p.dueDate || ''; document.getElementById('nProcStatus').value = p.status; document.getElementById('nProcNote').value = p.note || ''; document.getElementById('nProcLevel').value = p.level || '';
+      const p = isE ? state.procurements[idx] : { type: procFilter === '發包' ? '發包採購' : '小額採購', stage: procFilter === '發包' ? '第一階段' : '', title: '', vendor: '', amount: '', erp: '', sap: '', val: '', dueDate: '', status: procFilter === '發包' ? '未送陳' : '議價/訂購中', note: '', level: '' };
+      document.getElementById('nProcType').value = p.type;
+      document.getElementById('nProcStage').value = p.type === '發包採購' ? (p.stage || detectContractStage(p)) : '';
+      document.getElementById('nProcTitle').value = p.title; document.getElementById('nProcVendor').value = p.vendor; document.getElementById('nProcAmt').value = p.amount || ''; document.getElementById('nProcERP').value = p.erp || ''; document.getElementById('nProcSAP').value = p.sap || ''; document.getElementById('nProcVal').value = p.val || ''; document.getElementById('nProcDue').value = p.dueDate || ''; document.getElementById('nProcStatus').value = p.status; document.getElementById('nProcNote').value = p.note || ''; document.getElementById('nProcLevel').value = p.level || '';
       document.getElementById('procModal').classList.remove('hidden'); document.getElementById('procModal').classList.add('flex');
     }
     function saveProc() {
       const idx = Number(document.getElementById('editProcIdx').value);
-      const p = { type: document.getElementById('nProcType').value, title: document.getElementById('nProcTitle').value, vendor: document.getElementById('nProcVendor').value, amount: Number(document.getElementById('nProcAmt').value) || 0, erp: document.getElementById('nProcERP').value, sap: document.getElementById('nProcSAP').value, val: document.getElementById('nProcVal').value, dueDate: document.getElementById('nProcDue').value, status: document.getElementById('nProcStatus').value, note: document.getElementById('nProcNote').value, level: document.getElementById('nProcLevel').value };
+      const p = { type: document.getElementById('nProcType').value, stage: document.getElementById('nProcStage').value, title: document.getElementById('nProcTitle').value, vendor: document.getElementById('nProcVendor').value, amount: Number(document.getElementById('nProcAmt').value) || 0, erp: document.getElementById('nProcERP').value, sap: document.getElementById('nProcSAP').value, val: document.getElementById('nProcVal').value, dueDate: document.getElementById('nProcDue').value, status: document.getElementById('nProcStatus').value, note: document.getElementById('nProcNote').value, level: document.getElementById('nProcLevel').value };
       if (idx >= 0) state.procurements[idx] = p; else state.procurements.unshift(p);
       closeProcModal(); pushState('✅ 採購資料已儲存');
     }
-    function cycleProcStatus(idx, e) { if (e) e.stopPropagation(); const p = state.procurements[idx]; const f = p.type === '小額採購' ? ['議價/訂購中', '待廠商交貨', '通知採購驗收', '已到貨待驗收', '已結案'] : ['未送陳', '辦理中', '各層級核轉中', '已決行', '履約中', '已結案']; p.status = f[(f.indexOf(p.status) + 1) % f.length]; pushState('採購狀態已推進'); }
+    function cycleProcStatus(idx, e) { if (e) e.stopPropagation(); const p = state.procurements[idx]; const f = p.type === '小額採購' ? ['議價/訂購中', '待廠商交貨', '通知採購驗收', '已到貨待驗收', '已結案'] : ['未送陳', '辦理中', '採購/供應審查中', '已決行', '履約中', '已結案']; p.status = f[(f.indexOf(p.status) + 1) % f.length]; pushState('採購狀態已推進'); }
     function deleteProc(idx, e) { if (e) e.stopPropagation(); if (confirm('確定刪除此採購案？')) { state.procurements.splice(idx, 1); pushState('已刪除採購'); } }
 
     function closeEqModal() { document.getElementById('eqModal').classList.add('hidden'); }
@@ -651,6 +801,31 @@
       closeEqModal(); pushState('✅ 設備資料已儲存');
     }
     function delEq(idx) { if (confirm('確定刪除此設備？')) { state.equipments.splice(idx, 1); pushState('已刪除設備'); } }
+
+    function openBatchEqModal() { document.getElementById('batchEqTextarea').value = ''; document.getElementById('batchEqModal').classList.remove('hidden'); document.getElementById('batchEqModal').classList.add('flex'); }
+    function processBatchEq() {
+      const raw = document.getElementById('batchEqTextarea').value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/).filter(l => l.trim());
+      let added = 0;
+      lines.forEach(line => {
+        const cols = line.split('\t');
+        const name = (cols[0] || '').trim();
+        if (!name || name === '設備名稱') return;
+        state.equipments.unshift({
+          name,
+          unit: (cols[1] || '公用').trim(),
+          type: (cols[2] || '').trim(),
+          phase: (cols[3] || '').trim(),
+          isolation: (cols[4] || '').trim(),
+          warehouse: (cols[5] || '未登錄庫位').trim(),
+          link: (cols[6] || '').trim()
+        });
+        added++;
+      });
+      document.getElementById('batchEqModal').classList.add('hidden');
+      pushState(`✅ 已批次匯入 ${added} 筆備品與設備資料！`);
+    }
 
     function saveDispDate() { state.dispatch.date = document.getElementById('dispatchDateInput').value; renderDisp(); }
     function smartParseLog() {
@@ -692,7 +867,6 @@
     function toggleDispTask(sIdx, tId) { const p = state.dispatch.staff[sIdx]; if (p.assignedIds.includes(tId)) p.assignedIds = p.assignedIds.filter(x => x !== tId); else p.assignedIds.push(tId); pushState(); }
     function changeDispShift(sIdx, v) { const p = state.dispatch.staff[sIdx]; p.shift = v; const m = { '0800-1630': 8, '0800-1805': 10, '1000-1805': 8, '0800-1330': 5, '0': 0 }; if (m[v] !== undefined) p.attendHours = m[v]; pushState(); }
 
-    // 總渲染
     function renderAll() { renderDashboard(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq(); }
 
     function renderDashboard() {
@@ -701,7 +875,8 @@
       document.getElementById('targetYearInput').value = yr;
       document.getElementById('dashYrTxt').textContent = yr;
 
-      let tPm = 0, dPm = 0, alerts = [];
+      // 1. 定檢 KPI
+      let tPm = 0, dPm = 0, pendingItemSet = new Set();
       (state.pmItems || []).forEach(it => {
         const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
         Object.keys(sch).forEach(m => {
@@ -709,26 +884,107 @@
           if (v === 'V' || v === 'O') {
             tPm++;
             if (v === 'O') dPm++;
-            else alerts.push({ t: '定檢', n: `${it.code} ${it.name}`, d: `${yr}年${m}月`, s: '待辦 (V)' });
+            else pendingItemSet.add(it.code);
           }
         });
       });
-      document.getElementById('dashPmCount').textContent = `完工 ${dPm} / 排程 ${tPm}`;
-      document.getElementById('dashPmRate').textContent = tPm ? ((dPm / tPm) * 100).toFixed(1) + '%' : '0%';
+      const remPm = tPm - dPm;
+      const rate = tPm ? ((dPm / tPm) * 100).toFixed(1) : '0.0';
+      document.getElementById('kpiTotPm').textContent = `${tPm} 項`;
+      document.getElementById('kpiDonePm').textContent = `已完成 ${dPm} 項 (達成率 ${rate}%)`;
+      document.getElementById('kpiRemPm').textContent = `${remPm} 項`;
+      document.getElementById('kpiRemPmSub').textContent = `含 ${pendingItemSet.size} 項工單 (${remPm} 次檢核)`;
 
-      const oht = state.overhaul.tasks || [];
-      document.getElementById('dashOhUnit').textContent = `${state.overhaul.unit} (${state.overhaul.days})`;
-      document.getElementById('dashOhPct').textContent = `整體進度：${oht.length ? Math.round(oht.reduce((a, b) => a + b.progress, 0) / oht.length) : 0}%`;
+      // 2. 採購 KPI 與 5 階段進度條
+      const procs = state.procurements || [];
+      const contracts = procs.filter(p => p.type === '發包採購');
+      const activeContracts = contracts.filter(p => p.status !== '已結案');
+      const unsubmittedContracts = activeContracts.filter(p => p.status === '未送陳').length;
+      document.getElementById('kpiContractCnt').textContent = `${activeContracts.length} 案`;
+      document.getElementById('kpiContractSub').textContent = `待送陳 ${unsubmittedContracts} 案`;
 
-      const acts = (state.procurements || []).filter(p => p.status !== '已結案');
-      document.getElementById('dashProcCount').textContent = `${acts.length} 案`;
-      const pAl = acts.filter(p => p.status !== '通知採購驗收' && p.status !== '已到貨待驗收').map(p => ({ t: '採購', n: p.title, d: p.dueDate || '未定', s: p.status }));
-      document.getElementById('dashProcAlert').textContent = `${pAl.length} 件進行中`;
+      const smalls = procs.filter(p => p.type === '小額採購');
+      const activeSmalls = smalls.filter(p => p.status !== '已結案');
+      const toAcceptSmalls = activeSmalls.filter(p => (p.status || '').includes('驗收')).length;
+      const unsettledAmt = activeSmalls.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      document.getElementById('kpiSmallCnt').textContent = `${activeSmalls.length} 件`;
+      document.getElementById('kpiSmallSub').textContent = `待驗收 ${toAcceptSmalls} 件`;
+      document.getElementById('kpiUnsettledAmt').textContent = `$${unsettledAmt.toLocaleString()}`;
 
-      const totHr = (state.dispatch.staff || []).reduce((a, b) => a + (Number(b.attendHours) || 0), 0);
-      document.getElementById('dashStaffHours').textContent = `總出勤：${totHr} hr`;
+      // 3. 7 日內到期 / 逾期交貨預警清單
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const alerts = activeSmalls.filter(p => p.dueDate).map(p => {
+        const diff = Math.round((new Date(p.dueDate + 'T00:00:00') - today) / 86400000);
+        return { ...p, diff };
+      }).filter(x => x.diff <= 7);
+      document.getElementById('kpiDueAlertCnt').textContent = `${alerts.length} 件`;
+      document.getElementById('dashAlertBody').innerHTML = alerts.length === 0
+        ? `<tr><td colspan="4" class="py-10 text-center text-emerald-700 font-bold text-xs">✅ 目前無 7 日內到期或逾期交貨案件</td></tr>`
+        : alerts.map(a => `<tr>
+            <td class="py-3 px-4 font-bold text-slate-900">${a.title}</td>
+            <td class="py-3 px-4 text-slate-600">${a.vendor || '未定廠商'}</td>
+            <td class="py-3 px-4 font-mono-num text-slate-700">${a.dueDate}</td>
+            <td class="py-3 px-4 text-right"><span class="px-2.5 py-0.5 rounded-full font-bold ${a.diff < 0 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${a.diff < 0 ? `🔴 逾期 ${Math.abs(a.diff)} 天` : `🟡 剩 ${a.diff} 天`}</span></td>
+          </tr>`).join('');
 
-      document.getElementById('dashAlertBody').innerHTML = [...pAl, ...alerts.slice(0, 8)].map(a => `<tr><td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${a.t === '採購' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${a.t}</span></td><td class="py-2.5 px-4 font-bold text-slate-800 truncate max-w-[260px]">${a.n}</td><td class="py-2.5 px-4 font-mono-num">${a.d}</td><td class="py-2.5 px-4 text-right text-rose-600 font-bold">${a.s}</td></tr>`).join('');
+      // 4. 發包採購 5 階段進度條
+      const stageDefs = [
+        { key: '第一階段', label: '第一階段：請購與規範擬定', color: 'bg-sky-500' },
+        { key: '第二階段', label: '第二階段：招標文件審查', color: 'bg-indigo-500' },
+        { key: '第三階段', label: '第三階段：底價與公告前準備', color: 'bg-amber-500' },
+        { key: '第四階段', label: '第四階段：開標與開工履約', color: 'bg-emerald-500' },
+        { key: '第五階段', label: '第五階段：驗收與付款結案', color: 'bg-slate-500' }
+      ];
+      const totC = contracts.length;
+      document.getElementById('dashStageTotalTxt').textContent = `共 ${totC} 案`;
+      document.getElementById('dashStageBars').innerHTML = stageDefs.map(st => {
+        const cnt = contracts.filter(c => detectContractStage(c) === st.key).length;
+        const pct = totC > 0 ? Math.round((cnt / totC) * 100) : 0;
+        return `<div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="font-bold text-slate-700">${st.label}</span>
+            <span class="font-mono-num font-bold text-slate-900">${cnt} 案 (${pct}%)</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${st.color} rounded-full transition-all" style="width: ${pct}%"></div>
+          </div>
+        </div>`;
+      }).join('');
+
+      // 5. 全課 12 人出勤與工作量達標檢核摘要
+      const itms = state.dispatch.items || [];
+      let totAtt = 0, totWork = 0, anyShort = false;
+      document.getElementById('dashStaffBody').innerHTML = (state.dispatch.staff || []).map(p => {
+        const sum = (p.assignedIds || []).reduce((a, id) => { const f = itms.find(w => w.id === id); return a + (f ? Number(f.hours) || 0 : 0); }, 0);
+        const att = Number(p.attendHours) || 0;
+        totAtt += att;
+        totWork += sum;
+        if (att > 0 && sum < att) anyShort = true;
+        const badge = att === 0
+          ? `<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold">⚪ 差假 / 輪休</span>`
+          : (sum >= att
+            ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">🟢 達標 (${sum}≥${att}hr)</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">🔴 不足 (差${att - sum}hr)</span>`);
+        return `<tr>
+          <td class="py-2.5 px-4 font-bold text-slate-900">${p.name}</td>
+          <td class="py-2.5 px-3 text-slate-600">[${p.role || '技術員'}] ${p.team || ''}</td>
+          <td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold">${(p.assignedIds || []).join(',')}</td>
+          <td class="py-2.5 px-3 font-mono-num text-slate-700">${p.shift}</td>
+          <td class="py-2.5 px-3 text-center font-mono-num font-bold">${att}</td>
+          <td class="py-2.5 px-3 text-center font-mono-num font-bold text-sky-700">${sum}</td>
+          <td class="py-2.5 px-4 text-right">${badge}</td>
+        </tr>`;
+      }).join('');
+      document.getElementById('dashTotAttend').textContent = `${totAtt} hr`;
+      document.getElementById('dashTotWork').textContent = `${totWork} hr`;
+      const okEl = document.getElementById('dashStaffOkBadge');
+      if (anyShort) {
+        okEl.className = 'px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold border border-rose-300';
+        okEl.textContent = '⚠️ 尚有人員工作時數不足';
+      } else {
+        okEl.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold border border-emerald-300';
+        okEl.textContent = '✅ 全員工作量達標';
+      }
     }
 
     function renderPm() {
@@ -797,7 +1053,17 @@
         if (p.erp && p.erp !== '非經') refNos.push(`<span class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">ERP: ${p.erp}</span>`);
         if (p.sap) refNos.push(`<span class="bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded">SAP: ${p.sap}</span>`);
         if (p.val) refNos.push(`<span class="bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">驗收: ${p.val}</span>`);
-        return `<tr class="cursor-pointer hover:bg-slate-50" onclick="openProcModal(${trueIdx})"><td class="py-3 px-4"><div class="font-bold text-slate-900">${p.title}</div>${p.note ? `<div class="text-[11px] text-amber-700 mt-1 truncate max-w-[200px]">📝 ${p.note}</div>` : ''}</td><td class="py-3 px-4 text-slate-600">${p.vendor || '未定廠商'}</td><td class="py-3 px-4 text-right font-mono-num font-bold text-emerald-700">$${Number(p.amount).toLocaleString()}</td><td class="py-3 px-4 font-mono-num text-[10px]">${refNos.join('<br>')}</td><td class="py-3 px-4 text-xs font-bold text-slate-600">${p.level || '-'}</td><td class="py-3 px-4 text-center font-mono-num text-slate-500">${p.dueDate || '-'}</td><td class="py-3 px-4 text-center"><button onclick="cycleProcStatus(${trueIdx}, event)" class="px-3 py-1 rounded-full text-[11px] font-bold border ${p.status === '已結案' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-white border-slate-300 text-slate-700'}">${p.status} ➔</button></td><td class="py-3 px-4 text-right"><button onclick="deleteProc(${trueIdx}, event)" class="text-rose-600 font-bold">刪除</button></td></tr>`;
+        const stageTag = p.type === '發包採購' ? `<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px] mb-1">${detectContractStage(p)}</span><br>` : '';
+        return `<tr class="cursor-pointer hover:bg-slate-50" onclick="openProcModal(${trueIdx})">
+          <td class="py-3 px-4"><div class="font-bold text-slate-900">${p.title}</div>${p.note ? `<div class="text-[11px] text-amber-700 mt-1 truncate max-w-[220px]">📝 ${p.note}</div>` : ''}</td>
+          <td class="py-3 px-4 text-slate-600">${stageTag}${p.vendor || '未定廠商'}</td>
+          <td class="py-3 px-4 text-right font-mono-num font-bold text-emerald-700">$${Number(p.amount).toLocaleString()}</td>
+          <td class="py-3 px-4 font-mono-num text-[10px]">${refNos.join('<br>')}</td>
+          <td class="py-3 px-4 text-xs font-bold text-slate-600">${p.level || '-'}</td>
+          <td class="py-3 px-4 text-center font-mono-num text-slate-500">${p.dueDate || '-'}</td>
+          <td class="py-3 px-4 text-center"><button onclick="cycleProcStatus(${trueIdx}, event)" class="px-3 py-1 rounded-full text-[11px] font-bold border ${p.status === '已結案' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-white border-slate-300 text-slate-700'}">${p.status} ➔</button></td>
+          <td class="py-3 px-4 text-right"><button onclick="deleteProc(${trueIdx}, event)" class="text-rose-600 font-bold">刪除</button></td>
+        </tr>`;
       }).join('');
     }
 
@@ -820,7 +1086,26 @@
 
     function renderEq() {
       const kw = document.getElementById('eqSearch').value.toLowerCase();
-      document.getElementById('eqGrid').innerHTML = (state.equipments || []).filter(e => !kw || e.name.toLowerCase().includes(kw) || e.isolation.toLowerCase().includes(kw) || e.warehouse.toLowerCase().includes(kw)).map((eq, i) => `<div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between"><div class="mb-4"><div class="flex justify-between items-start"><span class="px-2.5 py-1 rounded bg-sky-100 text-sky-800 font-mono-num text-[11px] font-bold">${eq.unit} · ${eq.phase || '公用'}</span>${eq.link ? `<a href="${eq.link}" target="_blank" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px]">🔗 圖面</a>` : ''}</div><h3 class="text-base font-bold text-slate-900 mt-3">${eq.name}</h3><div class="text-[11px] text-slate-500 mt-1">${eq.type || '電氣設備'}</div><div class="mt-3 p-3.5 rounded-xl bg-rose-50 text-[11px] text-slate-800 whitespace-pre-wrap border border-rose-100">${eq.isolation}</div></div><div class="pt-3 border-t border-slate-100 flex justify-between items-center text-xs text-slate-500"><span>📦 庫房：<span class="font-mono-num font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">${eq.warehouse}</span></span><div class="flex gap-2"><button onclick="openEqModal(${i})" class="text-sky-600 font-bold">編輯</button><button onclick="delEq(${i})" class="text-rose-600 font-bold">刪除</button></div></div></div>`).join('');
+      const filtered = (state.equipments || []).filter(e => !kw || (e.name || '').toLowerCase().includes(kw) || (e.isolation || '').toLowerCase().includes(kw) || (e.warehouse || '').toLowerCase().includes(kw) || (e.unit || '').toLowerCase().includes(kw));
+      document.getElementById('eqCountBadge').textContent = `顯示 ${filtered.length} / 共 ${(state.equipments || []).length} 筆`;
+      document.getElementById('eqGrid').innerHTML = filtered.slice(0, 90).map(eq => {
+        const trueIdx = state.equipments.indexOf(eq);
+        return `<div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="mb-4">
+            <div class="flex justify-between items-start">
+              <span class="px-2.5 py-1 rounded bg-sky-100 text-sky-800 font-mono-num text-[11px] font-bold">${eq.unit} · ${eq.phase || '公用'}</span>
+              ${eq.link ? `<a href="${eq.link}" target="_blank" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px]">🔗 圖面</a>` : ''}
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mt-3">${eq.name}</h3>
+            <div class="text-[11px] text-slate-500 mt-1">${eq.type || '電氣設備'}</div>
+            <div class="mt-3 p-3.5 rounded-xl bg-rose-50 text-[11px] text-slate-800 whitespace-pre-wrap border border-rose-100">${eq.isolation}</div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-between items-center text-xs text-slate-500">
+            <span>📦 庫房：<span class="font-mono-num font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">${eq.warehouse}</span></span>
+            <div class="flex gap-2"><button onclick="openEqModal(${trueIdx})" class="text-sky-600 font-bold">編輯</button><button onclick="delEq(${trueIdx})" class="text-rose-600 font-bold">刪除</button></div>
+          </div>
+        </div>`;
+      }).join('');
     }
   </script>
 </body>
