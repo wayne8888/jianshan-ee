@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Git pre-push hook for wayne8888/jianshan-ee
+set -euo pipefail
+
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec "${HOOK_DIR}/pre-push-secret-scan.sh" "$@"
