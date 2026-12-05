@@ -141,7 +141,7 @@ if (cardHeaderWrapCount >= 6) {
   fail('RWD', 'CARD_HEADERS_WRAP', `卡片標題列套用 flex-wrap gap-2 不足（目前僅 ${cardHeaderWrapCount} 處）`);
 }
 
-for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'eqModal', 'batchEqModal', 'pmModal', 'rtModal']) {
+for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'rtModal']) {
   const modalRe = new RegExp(`id="${modalId}"[^>]*>[\\s\\S]{0,240}max-h-\\[90vh\\][^>]*overflow-y-auto`);
   if (modalRe.test(indexHtml)) {
     pass('RWD', `MODAL_${modalId}`, `${modalId} 已加入 max-h-[90vh] overflow-y-auto`);
@@ -228,6 +228,20 @@ if (/openRtModal/.test(indexHtml) && /saveRtItem/.test(indexHtml) && /delRtItem/
   pass('RULE', 'RULE_06_EDITABLE_ROUTINES', '每月固定行政例行作業已支援動態新增／編輯／刪除');
 } else {
   fail('RULE', 'RULE_06_EDITABLE_ROUTINES', '每月固定行政例行作業缺少動態增減與編輯功能');
+}
+
+const gasText = readFileSafe(path.join(ROOT, 'gas', '程式碼.gs'));
+const hasEqGallery = /equipments-data\.js/.test(indexHtml)
+  && /主變壓器與高壓盤/.test(indexHtml)
+  && /openImgLightbox/.test(indexHtml)
+  && /extractEqImages/.test(indexHtml)
+  && /function linkDriveImages\s*\(/.test(gasText)
+  && /尖山電機課備品圖庫/.test(gasText)
+  && /drive\.google\.com\/thumbnail\?id=/.test(gasText);
+if (hasEqGallery) {
+  pass('RULE', 'RULE_07_EQ_GALLERY_AND_DRIVE_LINK', '設備圖面及庫位已支援 5 大設備系統分類篩選、縮圖與點擊放大檢視，且 gas/程式碼.gs 已內建 linkDriveImages()');
+} else {
+  fail('RULE', 'RULE_07_EQ_GALLERY_AND_DRIVE_LINK', '設備圖面及庫位縮圖／放大檢視或 gas/程式碼.gs linkDriveImages() 不完整');
 }
 
 if (/出勤工時\s*>=\s*工作時數/.test(ruleMd) && /1635~1805/.test(ruleMd) && /1700/.test(ruleMd) && /危險津貼人資預報/.test(ruleMd)) {
