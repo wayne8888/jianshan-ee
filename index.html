@@ -41,7 +41,7 @@
           <div class="text-base font-bold text-slate-900">電機課控制室 7.0</div>
         </div>
       </div>
-      <div id="targetYearBox" data-admin-only="true" class="hidden">
+      <div id="targetYearBox" class="hidden">
         <label class="text-xs font-bold text-rose-700 block mb-1.5">🎯 目標民國年</label>
         <div class="flex items-center gap-1.5">
           <div class="flex-1 flex items-center bg-rose-50 border border-rose-300 rounded-lg px-2 py-1.5 shadow-inner">
@@ -60,7 +60,7 @@
       <!-- 管理員全功能導航（一般同仁登入後完全移除不渲染） -->
       <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" data-admin-only="true" class="hidden nav-btn nav-active w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 shrink-0"><span>📊</span><span>維運總覽儀表板</span></button>
       <button type="button" onclick="switchTab('memo')" id="nav-memo" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 text-left"><span>📝</span><span>長期追蹤與設備備忘錄看板</span></button>
-      <button type="button" onclick="switchTab('pm')" id="nav-pm" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📅</span><span>PM定檢萬年曆與雜事</span></button>
+      <button type="button" onclick="switchTab('pm')" id="nav-pm" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📅</span><span>PM定檢萬年曆</span></button>
       <button type="button" onclick="switchTab('overhaul')" id="nav-overhaul" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🔧</span><span>機組大修 (自訂日期)</span></button>
       <button type="button" onclick="switchTab('procurement')" id="nav-procurement" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>採購與發包看板</span></button>
       <button type="button" onclick="switchTab('dispatch')" id="nav-dispatch" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>👥</span><span>日誌與派工 (AI拆解)</span></button>
@@ -133,11 +133,15 @@
 
           <div id="memoTaskList" class="space-y-3 max-h-[560px] overflow-y-auto pr-1"></div>
 
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1.5">
-            <div class="font-bold text-slate-900">📌 課內固定技術參數速查</div>
-            <div>• 門禁與系統帳密已移出公開靜態網頁，請由右側「跨系統快速連結與帳密庫」（雲端 Firestore 權限控管）維護與查閱</div>
-            <div>• 修理工廠 HCB1：一次側 11.95kV 分接頭 3 (二次側 467V) ｜ 行政大樓 HCB2：分接頭 3 (二次側 485V)</div>
-            <div>• 高壓熔絲 24kV 2A 63kA (料號 1012020004) 12支：放置於控制室三樓西側備品室</div>
+          <div class="p-4 rounded-xl bg-amber-50/40 border border-amber-200/80 text-xs text-slate-700 space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-amber-200/60 pb-2.5">
+              <div>
+                <div class="font-bold text-slate-900 text-sm">📌 備忘錄</div>
+                <div class="text-[11px] text-slate-500">純文字備忘筆記（技術參數、備品位置、交接提醒，支援新增與修改，非待辦勾選清單）</div>
+              </div>
+              <button type="button" onclick="openQuickMemoModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-xs shrink-0">+ 新增備忘錄</button>
+            </div>
+            <div id="quickMemoList" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
           </div>
         </div>
 
@@ -168,11 +172,11 @@
       </div>
     </section>
 
-    <!-- TAB 2: PM定檢萬年曆 -->
-    <section id="tab-pm" data-admin-only="true" class="hidden tab-panel space-y-6">
+    <!-- TAB 2: PM定檢萬年曆 (管理員與已核准同仁皆可檢視與編輯) -->
+    <section id="tab-pm" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between"><div class="flex flex-wrap gap-2"><button type="button" onclick="setPmFilter('all')" id="pmFilter-all" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs">全部項目 (<span id="pmTotalCount">0</span>項)</button><button type="button" onclick="setPmFilter('included')" id="pmFilter-included" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">本年度應檢 (Y)</button><button type="button" onclick="setPmFilter('pending')" id="pmFilter-pending" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">尚有未完成 (V)</button></div><input type="text" id="pmSearch" oninput="renderPm()" placeholder="🔍 搜尋 PM 編號或項目名稱..." class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 lg:w-64 focus:outline-none focus:border-sky-500"></div>
-      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-amber-50 border-b border-amber-200"><h2 class="text-sm font-bold text-amber-950">📋 每月固定行政例行作業</h2></div><div class="table-container"><table class="w-full text-left min-w-[800px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-12">項次</th><th class="py-2.5 px-4 w-28">期限</th><th class="py-2.5 px-4">作業名稱</th><th class="py-2.5 px-4 text-center w-28">狀態</th><th class="py-2.5 px-4">備註與路徑</th></tr></thead><tbody id="rtBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
-      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-1">支援 Google 試算表動態同步與管理員新增／修改週期／刪除；點擊月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工＋自動記錄 MM/DD HH:mm)</span>，再點一次取消 O 切回 V 並清除時間</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" onclick="openPmModal()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" onclick="syncPmFromSheet(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">☁️ 同步試算表</button><button type="button" onclick="configureAppsScriptUrl()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button><button type="button" onclick="resetCurrentYearPm()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th class="py-2.5 px-1 text-center w-14">1</th><th class="py-2.5 px-1 text-center w-14">2</th><th class="py-2.5 px-1 text-center w-14">3</th><th class="py-2.5 px-1 text-center w-14">4</th><th class="py-2.5 px-1 text-center w-14">5</th><th class="py-2.5 px-1 text-center w-14">6</th><th class="py-2.5 px-1 text-center w-14">7</th><th class="py-2.5 px-1 text-center w-14">8</th><th class="py-2.5 px-1 text-center w-14">9</th><th class="py-2.5 px-1 text-center w-14">10</th><th class="py-2.5 px-1 text-center w-14">11</th><th class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
+      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-amber-50 border-b border-amber-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-amber-950">📋 每月固定行政例行作業</h2><button type="button" onclick="openRtModal()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs shrink-0">+ 新增例行作業</button></div><div class="table-container"><table class="w-full text-left min-w-[840px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-12">項次</th><th class="py-2.5 px-4 w-28">期限</th><th class="py-2.5 px-4">作業名稱</th><th class="py-2.5 px-4 text-center w-28">狀態</th><th class="py-2.5 px-4">備註與路徑</th><th class="py-2.5 px-4 text-right w-24">管理</th></tr></thead><tbody id="rtBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
+      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-1">支援 Google 試算表動態同步及同仁新增／修改週期／刪除；點擊月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工＋自動記錄 MM/DD HH:mm)</span>，再點一次取消 O 切回 V 並清除時間</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" onclick="openPmModal()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" onclick="syncPmFromSheet(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">☁️ 同步試算表</button><button type="button" onclick="configureAppsScriptUrl()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button><button type="button" onclick="resetCurrentYearPm()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th class="py-2.5 px-1 text-center w-14">1</th><th class="py-2.5 px-1 text-center w-14">2</th><th class="py-2.5 px-1 text-center w-14">3</th><th class="py-2.5 px-1 text-center w-14">4</th><th class="py-2.5 px-1 text-center w-14">5</th><th class="py-2.5 px-1 text-center w-14">6</th><th class="py-2.5 px-1 text-center w-14">7</th><th class="py-2.5 px-1 text-center w-14">8</th><th class="py-2.5 px-1 text-center w-14">9</th><th class="py-2.5 px-1 text-center w-14">10</th><th class="py-2.5 px-1 text-center w-14">11</th><th class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
     </section>
 
     <!-- TAB 3: 機組大修 -->
@@ -404,6 +408,25 @@
     </div>
   </div>
 
+  <!-- === 純文字備忘錄 Modal (新增/編輯) === -->
+  <div id="quickMemoModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900" id="quickMemoModalTitle">📌 新增備忘錄</h3>
+        <button type="button" onclick="closeQuickMemoModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="editQuickMemoIdx" value="-1">
+      <div class="space-y-3 text-xs">
+        <div><label class="block font-bold mb-1 text-sky-800">備忘標題 *</label><input type="text" id="nQuickMemoTitle" placeholder="如：變壓器分接頭參數、高壓熔絲備品位置" class="w-full border border-sky-300 rounded-lg px-3 py-2 font-bold"></div>
+        <div><label class="block font-bold mb-1 text-slate-700">備忘內容 *</label><textarea id="nQuickMemoContent" rows="6" placeholder="輸入純文字備忘內容（支援多行紀錄，無勾選與結案狀態）..." class="w-full border border-slate-300 rounded-lg px-3 py-2 leading-relaxed"></textarea></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeQuickMemoModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+        <button type="button" onclick="saveQuickMemo()" class="px-6 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">儲存備忘錄</button>
+      </div>
+    </div>
+  </div>
+
   <!-- === 外部系統連結與帳密 Modal (新增/編輯) === -->
   <div id="linkModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
@@ -492,8 +515,8 @@
   <div id="eqModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200"><div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="text-base font-bold text-slate-900">🔩 新增/編輯設備與圖面</h3><button type="button" onclick="closeEqModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button></div><input type="hidden" id="editEqIdx" value="-1"><div class="space-y-3.5 text-xs"><div><label class="block font-bold mb-1 text-sky-800">設備 / 備品名稱 *</label><input type="text" id="nEqName" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-sky-50/30"></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-slate-700 mb-1">所屬機組</label><input type="text" id="nEqUnit" placeholder="如：#1、海淡室" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div><div><label class="block font-bold text-slate-700 mb-1">廠房期別</label><input type="text" id="nEqPhase" placeholder="如：一期機組" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-slate-700 mb-1">設備分類</label><select id="nEqType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold"><option value="輔機馬達/泵浦">輔機馬達/泵浦</option><option value="發電機/勵磁機">發電機/勵磁機</option><option value="變壓器/比流器">變壓器/比流器</option><option value="高低壓配電盤/斷路器">高低壓配電盤/斷路器</option><option value="GIS/開關場設備">GIS/開關場設備</option><option value="充電機/蓄電池/UPS">充電機/蓄電池/UPS</option><option value="電動閥/天車/鐵捲門">電動閥/天車/鐵捲門</option><option value="常用耗材/電驛/保險絲">常用耗材/電驛/保險絲</option></select></div><div><label class="block font-bold mb-1 text-emerald-700">材料庫房庫位</label><input type="text" id="nEqWare" placeholder="如：A架-02層" class="w-full border border-emerald-300 rounded-lg px-3 py-2 bg-emerald-50/50"></div></div><div><label class="block font-bold mb-1 text-rose-700">🛑 停電隔離範圍與步驟 / 備品規格</label><textarea id="nEqIso" rows="3" class="w-full border border-rose-300 rounded-lg px-3 py-2 bg-rose-50/50 leading-relaxed"></textarea></div><div><label class="block font-bold mb-1 text-indigo-700">🔗 單線圖 / 位置圖 Google Drive 連結</label><input type="text" id="nEqLink" placeholder="https://drive.google.com/..." class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/50"></div></div><div class="flex justify-end gap-2 pt-3 border-t border-slate-100"><button type="button" onclick="closeEqModal()" class="px-5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">取消</button><button type="button" onclick="saveEq()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md transition-colors">儲存設備</button></div></div></div>
   <div id="batchEqModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200"><div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="text-base font-bold text-slate-900">📥 批次匯入 SAP 備品與設備清冊 (支援一次貼上 300+ 筆)</h3><button type="button" onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button></div><p class="text-xs text-slate-600 leading-relaxed">請在 Excel 依序選取以下欄位並按 <b>Ctrl + C</b> 複製，直接貼入下方框內：<br><span class="font-mono bg-slate-100 px-2 py-0.5 rounded text-sky-800 font-bold">設備名稱 [Tab] 所屬機組 [Tab] 設備分類 [Tab] 廠房期別 [Tab] 停電隔離步驟 [Tab] 倉庫庫位 [Tab] 圖面連結</span></p><textarea id="batchEqTextarea" rows="8" placeholder="在此貼上從 Excel 複製的多列備品資料..." class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono bg-slate-50"></textarea><div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button><button type="button" onclick="processBatchEq()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md">確認批次匯入</button></div></div></div>
 
-  <!-- === PM定檢萬年曆 項目新增/編輯 Modal（僅管理員） === -->
-  <div id="pmModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+  <!-- === PM定檢萬年曆 項目新增/編輯 Modal（管理員與已核准同仁皆可使用） === -->
+  <div id="pmModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3">
         <h3 class="text-base font-bold text-slate-900" id="pmModalTitle">🔧 新增 / 編輯 PM定檢項目</h3>
@@ -548,6 +571,30 @@
     </div>
   </div>
 
+  <!-- === 每月固定行政例行作業 Modal (新增/編輯) === -->
+  <div id="rtModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900" id="rtModalTitle">📋 新增每月行政例行作業</h3>
+        <button type="button" onclick="closeRtModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="editRtIdx" value="-1">
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block font-bold mb-1 text-slate-700">項次</label><input type="text" id="nRtSeq" placeholder="如：1 或 R1" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
+          <div><label class="block font-bold mb-1 text-amber-800">期限 *</label><input type="text" id="nRtDueDay" placeholder="如：每月5日前、月底前" class="w-full border border-amber-300 rounded-lg px-3 py-2 font-bold"></div>
+        </div>
+        <div><label class="block font-bold mb-1 text-sky-800">作業名稱 *</label><input type="text" id="nRtName" placeholder="請輸入每月行政例行作業名稱" class="w-full border border-sky-300 rounded-lg px-3 py-2 font-bold"></div>
+        <div><label class="block font-bold mb-1 text-slate-700">目前狀態</label><select id="nRtStatus" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 font-bold"><option value="待辦">待辦</option><option value="完成">完成</option></select></div>
+        <div><label class="block font-bold mb-1 text-slate-700">備註與路徑</label><textarea id="nRtPath" rows="3" placeholder="填寫表單路徑、申報窗口或備註..." class="w-full border border-slate-300 rounded-lg px-3 py-2 leading-relaxed"></textarea></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="closeRtModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+        <button type="button" onclick="saveRtItem()" class="px-6 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm">儲存例行作業</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -585,6 +632,12 @@
       { cat: '技術備忘', unit: '直流系統', title: '直流電源諧波分析七月 (綜研所已停止執行)', detail: '綜研所於114年起不再施作此項目。', checked: true }
     ];
 
+    const DEFAULT_QUICK_MEMOS = [
+      { title: '變壓器分接頭與電壓參數', content: '修理工廠 HCB1：一次側 11.95kV 分接頭 3（二次側 467V）\n行政大樓 HCB2：分接頭 3（二次側 485V）', updatedAt: '' },
+      { title: '高壓熔絲備品位置', content: '高壓熔絲 24kV 2A 63kA（料號 1012020004）12支：放置於控制室三樓西側備品室', updatedAt: '' },
+      { title: '系統帳密維護說明', content: '門禁與系統帳密已移出公開靜態網頁，請由右側「跨系統快速連結與帳密庫」（雲端 Firestore 權限控管）維護與查閱。', updatedAt: '' }
+    ];
+
     let state = {
       targetYear: 116,
       appsScriptUrl: '',
@@ -595,7 +648,8 @@
       procurements: [],
       equipments: [],
       sysLinks: DEFAULT_SYS_LINKS,
-      memoTasks: DEFAULT_MEMO_TASKS
+      memoTasks: DEFAULT_MEMO_TASKS,
+      quickMemos: DEFAULT_QUICK_MEMOS
     };
     let pmFilter = 'all';
     let procFilter = '發包';
@@ -609,6 +663,15 @@
     let initialSheetSynced = false;
 
     function isAdminUser() { return currentUserRole === 'admin'; }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function formatPmTimestamp(d = new Date()) {
       const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -770,7 +833,7 @@
       window._tt = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 2400);
     }
 
-    // 嚴格角色權限隔離：一般電機課同仁（role != 'admin'）僅保留採購追蹤與長期追蹤與設備備忘錄看板，其餘分頁 DOM 與路由完全移除
+    // 嚴格角色權限隔離：一般電機課同仁（role != 'admin'）僅保留採購追蹤、長期追蹤與設備備忘錄看板與 PM定檢萬年曆，其餘管理分頁 DOM 與路由完全移除
     function applyRoleAccess(isAdmin) {
       if (roleAccessApplied) return;
       roleAccessApplied = true;
@@ -779,13 +842,17 @@
         const navC = document.getElementById('nav-proc-contract');
         const navS = document.getElementById('nav-proc-small');
         const navM = document.getElementById('nav-memo');
+        const navP = document.getElementById('nav-pm');
+        const yrBox = document.getElementById('targetYearBox');
         if (navC) navC.classList.remove('hidden');
         if (navS) navS.classList.remove('hidden');
         if (navM) navM.classList.remove('hidden');
+        if (navP) navP.classList.remove('hidden');
+        if (yrBox) yrBox.classList.remove('hidden');
         const heroTitle = document.getElementById('heroTitle');
         const heroSub = document.getElementById('heroSubtitle');
-        if (heroTitle) heroTitle.textContent = '採購追蹤與設備備忘錄看板';
-        if (heroSub) heroSub.textContent = '電機課同仁專屬發包採購、小額驗收與長期追蹤備忘錄看板';
+        if (heroTitle) heroTitle.textContent = '採購、備忘錄與 PM定檢萬年曆';
+        if (heroSub) heroSub.textContent = '電機課同仁專屬採購追蹤、長期備忘錄與 PM定檢萬年曆看板';
         const params = new URLSearchParams(window.location.search);
         const reqTab = (params.get('tab') || '').trim();
         const hash = window.location.hash;
@@ -793,14 +860,18 @@
           switchTab('memo');
           return;
         }
+        if (reqTab === 'pm' || hash === '#pm') {
+          switchTab('pm');
+          return;
+        }
         const initSub = (params.get('sub') === 'small' || params.get('type') === '小額' || hash === '#small') ? '小額' : '發包';
         // 清除任何試圖透過網址參數進入未授權頁面的參數
-        if ((params.has('tab') && reqTab !== 'procurement' && reqTab !== 'memo') || (hash && hash !== '#small' && hash !== '#contract' && hash !== '#memo')) {
+        if ((params.has('tab') && !['procurement', 'memo', 'pm'].includes(reqTab)) || (hash && !['#small', '#contract', '#memo', '#pm'].includes(hash))) {
           try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
         }
         openProcurementView(initSub);
       } else {
-        document.querySelectorAll('nav [data-admin-only="true"], #nav-memo, #targetYearBox').forEach(el => el.classList.remove('hidden'));
+        document.querySelectorAll('nav [data-admin-only="true"], #nav-memo, #nav-pm, #targetYearBox').forEach(el => el.classList.remove('hidden'));
         const navC = document.getElementById('nav-proc-contract');
         const navS = document.getElementById('nav-proc-small');
         if (navC) navC.remove();
@@ -830,6 +901,10 @@
           switchTab('memo');
           return;
         }
+        if (hash === '#pm') {
+          switchTab('pm');
+          return;
+        }
         if (hash && hash !== '#contract' && hash !== '#small') {
           try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
         }
@@ -847,24 +922,25 @@
             const d = doc.data(); state = { ...state, ...d };
             if (!state.targetYear) state.targetYear = 116;
             if (!state.pmItems) state.pmItems = buildDefaultPmItems();
+            if (!state.routines) state.routines = [];
             if (!state.overhaul) state.overhaul = { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] };
             if (!state.procurements) state.procurements = [];
             if (!state.equipments) state.equipments = [];
             if (!state.sysLinks) state.sysLinks = DEFAULT_SYS_LINKS;
             if (!state.memoTasks) state.memoTasks = DEFAULT_MEMO_TASKS;
-            if (isAdminUser()) {
-              const migrated = ensureYearSchedules(state.targetYear);
-              if (migrated) db.collection('control_room').doc('main_state').set(state);
-              if (state.appsScriptUrl && !initialSheetSynced) {
-                initialSheetSynced = true;
-                syncPmFromSheet(false);
-              }
+            if (!Array.isArray(state.quickMemos)) state.quickMemos = DEFAULT_QUICK_MEMOS.map(x => ({ ...x }));
+            const migrated = ensureYearSchedules(state.targetYear);
+            if (migrated && isAdminUser()) db.collection('control_room').doc('main_state').set(state);
+            if (state.appsScriptUrl && !initialSheetSynced) {
+              initialSheetSynced = true;
+              syncPmFromSheet(false);
             }
             renderAll();
           } else if (isAdminUser()) {
             ensureYearSchedules(state.targetYear);
             db.collection('control_room').doc('main_state').set(state);
           } else {
+            ensureYearSchedules(state.targetYear);
             renderAll();
           }
         } catch (err) {
@@ -930,7 +1006,7 @@
     function logout() { cleanupListeners(); clearRedirectGuard(); auth.signOut().then(() => safeRedirect('login.html?t=' + Date.now())); }
     function pushState(msg) { db.collection('control_room').doc('main_state').set(state).then(() => { if (msg) showToast(msg); }); }
     function switchTab(id) {
-      const allowedMemberTabs = ['procurement', 'memo'];
+      const allowedMemberTabs = ['procurement', 'memo', 'pm'];
       if (!isAdminUser() && !allowedMemberTabs.includes(id)) {
         openProcurementView(procFilter);
         return;
@@ -944,11 +1020,11 @@
       if (navEl) navEl.classList.add('nav-active');
       if (id === 'procurement') renderProc();
       if (id === 'memo') renderMemo();
+      if (id === 'pm') renderPm();
     }
     function copyEl(id) { const el = document.getElementById(id); el.select(); navigator.clipboard.writeText(el.value); showToast('已複製到剪貼簿'); }
     function copyText(txt) { navigator.clipboard.writeText(txt); showToast('已複製：' + txt); }
     function saveTargetYear() {
-      if (!isAdminUser()) return;
       const v = Number(document.getElementById('targetYearInput').value);
       if (v >= 100 && v <= 250) {
         state.targetYear = v;
@@ -959,7 +1035,6 @@
       }
     }
     function resetCurrentYearPm() {
-      if (!isAdminUser()) return;
       const yr = state.targetYear;
       if (!confirm(`確定要重置「民國 ${yr} 年」的 PM定檢萬年曆排程並清除本年完工時間嗎？`)) return;
       const yKey = String(yr);
@@ -975,7 +1050,6 @@
       pushState(`🔄 已重置民國 ${yr} 年 PM定檢排程`);
     }
     function setPmFilter(f) {
-      if (!isAdminUser()) return;
       pmFilter = f;
       document.querySelectorAll('.pm-filter-btn').forEach(b => b.className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs');
       document.getElementById('pmFilter-' + f).className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs';
@@ -984,7 +1058,6 @@
 
     // --- PM定檢萬年曆：點選 O 自動記錄完工時間 (MM/DD HH:mm)，取消 O 切回 V 清除時間 ---
     function togglePm(idx, m, evt) {
-      if (!isAdminUser()) return;
       const yr = String(state.targetYear);
       const mKey = String(m);
       const it = state.pmItems[idx];
@@ -1030,13 +1103,12 @@
       syncPmToSheet('togglePmCell', { code: it.code, name: it.name, year: Number(yr), month: Number(m), status: nextStatus, completedAt: nextTs });
     }
 
-    // --- PM定檢萬年曆：管理員動態新增 / 編輯週期 / 刪除 + Google 試算表雙向同步 ---
+    // --- PM定檢萬年曆：動態新增 / 編輯週期 / 刪除 + Google 試算表雙向同步（已核准同仁與管理員皆可使用） ---
     function isValidAppsScriptUrl(url) {
       return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(url || '').trim());
     }
 
     function configureAppsScriptUrl() {
-      if (!isAdminUser()) return;
       const cur = state.appsScriptUrl || '';
       const input = prompt('請輸入已部署的 Google Apps Script Web App 網址（格式：https://script.google.com/macros/s/.../exec；留空可清除）：', cur);
       if (input === null) return;
@@ -1051,7 +1123,6 @@
     }
 
     async function syncPmFromSheet(showAlertIfMissing = false) {
-      if (!isAdminUser()) return;
       const url = (state.appsScriptUrl || '').trim();
       if (!isValidAppsScriptUrl(url)) {
         if (showAlertIfMissing) {
@@ -1099,7 +1170,6 @@
     }
 
     async function syncPmToSheet(action, payload) {
-      if (!isAdminUser()) return;
       const url = (state.appsScriptUrl || '').trim();
       if (!isValidAppsScriptUrl(url)) return;
       try {
@@ -1140,7 +1210,6 @@
     }
 
     function openPmModal(idx = -1) {
-      if (!isAdminUser()) return;
       const isEdit = idx >= 0;
       document.getElementById('pmModalTitle').textContent = isEdit ? '✏️ 編輯 PM定檢項目與週期規則' : '➕ 新增 PM定檢項目';
       document.getElementById('editPmIdx').value = idx;
@@ -1161,7 +1230,6 @@
     }
 
     function savePmItem() {
-      if (!isAdminUser()) return;
       const idx = Number(document.getElementById('editPmIdx').value);
       const code = document.getElementById('nPmCode').value.trim();
       const name = document.getElementById('nPmName').value.trim();
@@ -1213,7 +1281,6 @@
     }
 
     function delPmItem(idx) {
-      if (!isAdminUser()) return;
       const it = state.pmItems[idx];
       if (!it) return;
       if (!confirm(`確定要刪除 PM定檢項目「${it.code} ${it.name}」嗎？（將同步從 Google 試算表移除）`)) return;
@@ -1224,7 +1291,68 @@
       syncPmToSheet('deletePmItem', { code: it.code });
     }
 
-    function toggleRt(idx) { if (!isAdminUser()) return; state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成'; pushState('行政例行作業已更新'); }
+    function toggleRt(idx) {
+      if (!state.routines || !state.routines[idx]) return;
+      state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成';
+      renderPm();
+      pushState('行政例行作業已更新');
+    }
+
+    function closeRtModal() {
+      const modal = document.getElementById('rtModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function openRtModal(idx = -1) {
+      const isEdit = idx >= 0;
+      const list = state.routines || [];
+      document.getElementById('rtModalTitle').textContent = isEdit ? '✏️ 編輯每月行政例行作業' : '📋 新增每月行政例行作業';
+      document.getElementById('editRtIdx').value = idx;
+      const r = isEdit
+        ? list[idx]
+        : { seq: String(list.length + 1), dueDay: '', name: '', status: '待辦', path: '' };
+      document.getElementById('nRtSeq').value = r.seq != null ? r.seq : '';
+      document.getElementById('nRtDueDay').value = r.dueDay || '';
+      document.getElementById('nRtName').value = r.name || '';
+      document.getElementById('nRtStatus').value = r.status === '完成' ? '完成' : '待辦';
+      document.getElementById('nRtPath').value = r.path || '';
+      const modal = document.getElementById('rtModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function saveRtItem() {
+      const idx = Number(document.getElementById('editRtIdx').value);
+      const dueDay = document.getElementById('nRtDueDay').value.trim();
+      const name = document.getElementById('nRtName').value.trim();
+      if (!dueDay || !name) { alert('請填寫期限與作業名稱！'); return; }
+      if (!Array.isArray(state.routines)) state.routines = [];
+      const seqRaw = document.getElementById('nRtSeq').value.trim();
+      const item = {
+        seq: seqRaw || String(idx >= 0 ? (idx + 1) : (state.routines.length + 1)),
+        dueDay,
+        name,
+        status: document.getElementById('nRtStatus').value === '完成' ? '完成' : '待辦',
+        path: document.getElementById('nRtPath').value.trim()
+      };
+      if (idx >= 0) state.routines[idx] = item;
+      else state.routines.push(item);
+      closeRtModal();
+      renderPm();
+      pushState(idx >= 0 ? '✅ 已更新每月行政例行作業' : '✅ 已新增每月行政例行作業');
+    }
+
+    function delRtItem(idx) {
+      if (!Array.isArray(state.routines) || !state.routines[idx]) return;
+      const r = state.routines[idx];
+      const msg = String(r.name || '').includes('危險津貼')
+        ? `⚠️ 此項目涉及「${r.name}」（危險津貼人資預報相關作業），確定要刪除嗎？`
+        : `確定要刪除例行作業「${r.name}」嗎？`;
+      if (!confirm(msg)) return;
+      state.routines.splice(idx, 1);
+      renderPm();
+      pushState('🗑️ 已刪除每月行政例行作業');
+    }
 
     function saveOhMeta() { if (!isAdminUser()) return; state.overhaul.unit = document.getElementById('ohUnit').value; state.overhaul.days = document.getElementById('ohDays').value; state.overhaul.startDate = document.getElementById('ohStartDate').value; state.overhaul.endDate = document.getElementById('ohEndDate').value; pushState('大修參數已更新'); }
     function updateOh(idx, val) { if (!isAdminUser()) return; state.overhaul.tasks[idx].progress = Number(val); pushState('大修進度已更新'); }
@@ -1289,6 +1417,44 @@
     }
     function toggleMemo(idx) { state.memoTasks[idx].checked = !state.memoTasks[idx].checked; pushState('追蹤狀態已更新'); }
     function delMemo(idx) { if (confirm('確定刪除此追蹤事項？')) { state.memoTasks.splice(idx, 1); pushState('已刪除追蹤事項'); } }
+
+    // --- 純文字備忘錄 CRUD（無待辦勾選，可自由新增、修改與刪除） ---
+    function closeQuickMemoModal() {
+      const modal = document.getElementById('quickMemoModal');
+      if (modal) modal.classList.add('hidden');
+    }
+    function openQuickMemoModal(idx = -1) {
+      const isEdit = idx >= 0;
+      const list = Array.isArray(state.quickMemos) ? state.quickMemos : [];
+      document.getElementById('quickMemoModalTitle').textContent = isEdit ? '✏️ 編輯備忘錄' : '📌 新增備忘錄';
+      document.getElementById('editQuickMemoIdx').value = idx;
+      const m = isEdit ? list[idx] : { title: '', content: '' };
+      document.getElementById('nQuickMemoTitle').value = m.title || '';
+      document.getElementById('nQuickMemoContent').value = m.content || '';
+      const modal = document.getElementById('quickMemoModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function saveQuickMemo() {
+      const idx = Number(document.getElementById('editQuickMemoIdx').value);
+      const title = document.getElementById('nQuickMemoTitle').value.trim();
+      const content = document.getElementById('nQuickMemoContent').value.trim();
+      if (!title || !content) { alert('請填寫備忘標題與備忘內容！'); return; }
+      if (!Array.isArray(state.quickMemos)) state.quickMemos = [];
+      const item = { title, content, updatedAt: formatPmTimestamp() };
+      if (idx >= 0) state.quickMemos[idx] = item;
+      else state.quickMemos.unshift(item);
+      closeQuickMemoModal();
+      renderMemo();
+      pushState(idx >= 0 ? '✅ 備忘錄已更新' : '✅ 備忘錄已新增');
+    }
+    function delQuickMemo(idx) {
+      if (!Array.isArray(state.quickMemos) || !state.quickMemos[idx]) return;
+      if (!confirm(`確定刪除備忘錄「${state.quickMemos[idx].title}」？`)) return;
+      state.quickMemos.splice(idx, 1);
+      renderMemo();
+      pushState('🗑️ 已刪除備忘錄');
+    }
 
     function closeLinkModal() { document.getElementById('linkModal').classList.add('hidden'); }
     function openLinkModal(idx = -1) {
@@ -1618,6 +1784,7 @@
       if (!isAdminUser()) {
         renderProc();
         renderMemo();
+        renderPm();
         return;
       }
       renderDashboard(); renderMemo(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq();
@@ -1727,6 +1894,28 @@
             </div>`;
           }).join('');
 
+      const quickMemos = Array.isArray(state.quickMemos) ? state.quickMemos : [];
+      const qmEl = document.getElementById('quickMemoList');
+      if (qmEl) {
+        qmEl.innerHTML = quickMemos.length === 0
+          ? `<div class="py-5 text-center text-xs text-slate-400">尚無備忘錄，點選右上角「+ 新增備忘錄」開始紀錄</div>`
+          : quickMemos.map((q, idx) => `
+              <div class="p-3 rounded-xl bg-white border border-amber-200/80 hover:border-amber-400 transition-colors flex items-start justify-between gap-3 shadow-2xs">
+                <div class="flex-1 min-w-0 cursor-pointer" onclick="openQuickMemoModal(${idx})">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-slate-900 text-xs">${escapeHtml(q.title)}</span>
+                    ${q.updatedAt ? `<span class="text-[10px] font-mono-num text-slate-400">更新 ${escapeHtml(q.updatedAt)}</span>` : ''}
+                  </div>
+                  <div class="text-xs text-slate-700 mt-1 whitespace-pre-wrap leading-relaxed">${escapeHtml(q.content)}</div>
+                </div>
+                <div class="flex flex-col gap-1 shrink-0 text-[11px]">
+                  <button type="button" onclick="openQuickMemoModal(${idx})" class="text-sky-600 font-bold hover:underline">編輯</button>
+                  <button type="button" onclick="delQuickMemo(${idx})" class="text-rose-600 font-bold hover:underline">刪除</button>
+                </div>
+              </div>
+            `).join('');
+      }
+
       const links = state.sysLinks || [];
       document.getElementById('sysLinksList').innerHTML = links.map((l, i) => `
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-sky-300 transition-colors space-y-1.5">
@@ -1747,15 +1936,19 @@
     }
 
     function renderPm() {
-      if (!isAdminUser()) return;
       const yr = state.targetYear; const yKey = String(yr);
+      const yrInput = document.getElementById('targetYearInput');
+      if (yrInput) yrInput.value = yr;
       const pmItems = state.pmItems || [];
       const totalEl = document.getElementById('pmTotalCount');
       if (totalEl) totalEl.textContent = pmItems.length;
       document.getElementById('pmYearDisplay').textContent = yr;
       document.getElementById('pmParityDisplay').textContent = (yr % 2 === 1) ? '單數年' : '雙數年';
       const kw = document.getElementById('pmSearch').value.toLowerCase();
-      document.getElementById('rtBody').innerHTML = (state.routines || []).map((r, i) => `<tr><td class="py-2.5 px-4 text-slate-500">${r.seq}</td><td class="py-2.5 px-4 font-mono-num font-bold text-amber-700">${r.dueDay}</td><td class="py-2.5 px-4 font-bold text-slate-800">${r.name}</td><td class="py-2.5 px-4 text-center"><button type="button" onclick="toggleRt(${i})" class="px-3 py-1 rounded-full font-bold text-[11px] ${r.status === '完成' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm' : 'bg-slate-100 text-slate-600 border border-slate-300'}">${r.status}</button></td><td class="py-2.5 px-4 text-xs text-slate-500 truncate max-w-[250px]" title="${r.path}">${r.path}</td></tr>`).join('');
+      const rtList = state.routines || [];
+      document.getElementById('rtBody').innerHTML = rtList.length === 0
+        ? `<tr><td colspan="6" class="py-5 text-center text-xs text-slate-400">尚無每月固定行政例行作業，請點選右上角「+ 新增例行作業」建立</td></tr>`
+        : rtList.map((r, i) => `<tr><td class="py-2.5 px-4 text-slate-500 font-mono-num">${escapeHtml(r.seq != null ? r.seq : (i + 1))}</td><td class="py-2.5 px-4 font-mono-num font-bold text-amber-700">${escapeHtml(r.dueDay || '')}</td><td class="py-2.5 px-4 font-bold text-slate-800">${escapeHtml(r.name || '')}</td><td class="py-2.5 px-4 text-center"><button type="button" onclick="toggleRt(${i})" class="px-3 py-1 rounded-full font-bold text-[11px] ${r.status === '完成' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm' : 'bg-slate-100 text-slate-600 border border-slate-300'}">${escapeHtml(r.status || '待辦')}</button></td><td class="py-2.5 px-4 text-xs text-slate-500 truncate max-w-[250px]" title="${escapeHtml(r.path || '')}">${escapeHtml(r.path || '')}</td><td class="py-2.5 px-4 text-right whitespace-nowrap space-x-2 text-[11px]"><button type="button" onclick="openRtModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delRtItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`).join('');
       const rows = [];
       pmItems.forEach((it, i) => {
         const inc = isPmIncluded(it, yr);
