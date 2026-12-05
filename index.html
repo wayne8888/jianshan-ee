@@ -38,7 +38,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow shrink-0">⚡</div>
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.2</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.3</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -176,7 +176,7 @@
     <section id="tab-pm" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between"><div class="flex flex-wrap gap-2"><button type="button" onclick="setPmFilter('all')" id="pmFilter-all" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs">全部項目 (<span id="pmTotalCount">0</span>項)</button><button type="button" onclick="setPmFilter('included')" id="pmFilter-included" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">本年度應檢 (Y)</button><button type="button" onclick="setPmFilter('pending')" id="pmFilter-pending" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">尚有未完成 (V)</button></div><input type="text" id="pmSearch" oninput="renderPm()" placeholder="🔍 搜尋 PM 編號或項目名稱..." class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 lg:w-64 focus:outline-none focus:border-sky-500"></div>
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-amber-50 border-b border-amber-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-amber-950">📋 每月固定行政例行作業</h2><button type="button" onclick="openRtModal()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs shrink-0">+ 新增例行作業</button></div><div class="table-container"><table class="w-full text-left min-w-[840px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-12">項次</th><th class="py-2.5 px-4 w-28">期限</th><th class="py-2.5 px-4">作業名稱</th><th class="py-2.5 px-4 text-center w-28">狀態</th><th class="py-2.5 px-4">備註與路徑</th><th class="py-2.5 px-4 text-right w-24">管理</th></tr></thead><tbody id="rtBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
-      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-1">支援動態新增／修改週期／刪除（管理員專享試算表雙向同步）；點擊月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工＋自動記錄 MM/DD HH:mm)</span>，再點一次取消 O 切回 V 並清除時間</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" onclick="openPmModal()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" id="btnPmSyncSheet" data-admin-only="true" onclick="syncPmFromSheet(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">☁️ 同步試算表</button><button type="button" id="btnPmApiConfig" data-admin-only="true" onclick="configureAppsScriptUrl()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button><button type="button" onclick="resetCurrentYearPm()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th class="py-2.5 px-1 text-center w-14">1</th><th class="py-2.5 px-1 text-center w-14">2</th><th class="py-2.5 px-1 text-center w-14">3</th><th class="py-2.5 px-1 text-center w-14">4</th><th class="py-2.5 px-1 text-center w-14">5</th><th class="py-2.5 px-1 text-center w-14">6</th><th class="py-2.5 px-1 text-center w-14">7</th><th class="py-2.5 px-1 text-center w-14">8</th><th class="py-2.5 px-1 text-center w-14">9</th><th class="py-2.5 px-1 text-center w-14">10</th><th class="py-2.5 px-1 text-center w-14">11</th><th class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
+      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><div class="flex flex-wrap items-center gap-2"><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><span id="pmSheetStatusBadge" data-admin-only="true" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">🟢 已連動原試算表</span></div><p class="text-[11px] text-sky-700 mt-1">支援動態新增／修改週期／刪除（管理員專享試算表連動與雙向同步）；點擊月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工＋自動記錄 MM/DD HH:mm)</span>，再點一次取消 O 切回 V 並清除時間</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" onclick="openPmModal()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" id="btnPmSyncSheet" data-admin-only="true" onclick="syncPmFromSheet(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">☁️ 同步試算表</button><button type="button" id="btnPmApiConfig" data-admin-only="true" onclick="configureAppsScriptUrl()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button><a id="btnOpenPmSheet" data-admin-only="true" href="https://docs.google.com/spreadsheets/d/1OpuxsDLuUo17h80Qhv5zITl-9ZgQnRhvArj6rFY_Shk/edit#gid=116202702" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-bold shadow-xs">📊 原試算表</a><button type="button" onclick="resetCurrentYearPm()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th class="py-2.5 px-1 text-center w-14">1</th><th class="py-2.5 px-1 text-center w-14">2</th><th class="py-2.5 px-1 text-center w-14">3</th><th class="py-2.5 px-1 text-center w-14">4</th><th class="py-2.5 px-1 text-center w-14">5</th><th class="py-2.5 px-1 text-center w-14">6</th><th class="py-2.5 px-1 text-center w-14">7</th><th class="py-2.5 px-1 text-center w-14">8</th><th class="py-2.5 px-1 text-center w-14">9</th><th class="py-2.5 px-1 text-center w-14">10</th><th class="py-2.5 px-1 text-center w-14">11</th><th class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
     </section>
 
     <!-- TAB 3: 機組大修 -->
@@ -1070,7 +1070,7 @@
             if (!Array.isArray(state.quickMemos)) state.quickMemos = DEFAULT_QUICK_MEMOS.map(x => ({ ...x }));
             const migrated = ensureYearSchedules(state.targetYear);
             if (migrated && isAdminUser()) db.collection('control_room').doc('main_state').set(state);
-            if (isAdminUser() && state.appsScriptUrl && !initialSheetSynced) {
+            if (isAdminUser() && !initialSheetSynced && (isValidAppsScriptUrl(state.appsScriptUrl) || !state.pmSheetSyncedOnce || !state.routines.length)) {
               initialSheetSynced = true;
               syncPmFromSheet(false);
             }
@@ -1242,15 +1242,202 @@
       syncPmToSheet('togglePmCell', { code: it.code, name: it.name, year: Number(yr), month: Number(m), status: nextStatus, completedAt: nextTs });
     }
 
-    // --- PM定檢萬年曆：Google 試算表同步與 API 設定（僅管理員可使用，禁止一般同仁呼叫） ---
+    // --- PM定檢萬年曆：原 Google 試算表直接連動（即時 GViz 讀取＋Apps Script 雙向寫回，僅管理員可使用） ---
+    const LINKED_SPREADSHEET_ID = '1OpuxsDLuUo17h80Qhv5zITl-9ZgQnRhvArj6rFY_Shk';
+    const LINKED_PM_SHEET_NAME = '📅 定檢與例行作業追蹤';
+    const LINKED_EQ_SHEET_NAME = '設備圖面及庫位';
+    const LINKED_SHEET_GIDS = {
+      pmMain: '116202702',
+      eq: '1000701075',
+      archives: { '115': '253257086', '116': '1026784002' }
+    };
+
     function isValidAppsScriptUrl(url) {
       return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(url || '').trim());
+    }
+
+    function updatePmSheetStatusBadge() {
+      const el = document.getElementById('pmSheetStatusBadge');
+      if (!el) return;
+      if (isValidAppsScriptUrl(state.appsScriptUrl)) {
+        el.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+        el.textContent = '🟢 試算表雙向連動中 (API)';
+      } else {
+        el.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300';
+        el.textContent = '🟢 已連動原試算表 (即時讀取｜設API可雙向寫回)';
+      }
+    }
+
+    async function fetchGvizRows(sheetName, gid = '') {
+      const targetParam = gid ? `gid=${encodeURIComponent(gid)}` : `sheet=${encodeURIComponent(sheetName)}`;
+      const url = `https://docs.google.com/spreadsheets/d/${LINKED_SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=0&${targetParam}&t=${Date.now()}`;
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const txt = await resp.text();
+      const s = txt.indexOf('{');
+      const e = txt.lastIndexOf('}');
+      if (s < 0 || e < 0) throw new Error('試算表回應格式異常');
+      const json = JSON.parse(txt.slice(s, e + 1));
+      if (json.status === 'error') {
+        throw new Error((json.errors && json.errors[0] && json.errors[0].detailed_message) || '試算表查詢失敗');
+      }
+      const rows = (json.table && json.table.rows) || [];
+      return rows.map(r => (r.c || []).map(cell => {
+        if (!cell) return '';
+        if (cell.f != null && String(cell.f).trim() !== '') return String(cell.f).trim();
+        if (cell.v != null) return String(cell.v).trim();
+        return '';
+      }));
+    }
+
+    function parsePmRuleFromSheet(cycleText, metaText) {
+      const joined = `${cycleText || ''} ${metaText || ''}`;
+      if (joined.includes('停辦')) return { rule: 'harmonic_stop', base: 115, period: 2 };
+      if (joined.includes('單雙年輪替')) return { rule: 'parity', base: 116, period: 1 };
+      if (joined.includes('單數年')) return { rule: 'odd', base: 115, period: 2 };
+      if (joined.includes('雙數年')) return { rule: 'even', base: 116, period: 2 };
+      if (joined.includes('12年內') || joined.includes('6年外')) {
+        const bm = joined.match(/基準\s*(\d{3})|\((\d{3})\)/);
+        return { rule: 'cgis6', base: bm ? Number(bm[1] || bm[2]) : 116, period: 6 };
+      }
+      if (joined.includes('年度計畫') || joined.includes('校驗計畫')) return { rule: 'relay_plan', base: 116, period: 1 };
+      if (joined.includes('SF6')) return { rule: 'sf6_rule', base: 116, period: 1 };
+      const modMatch = joined.match(/基準\s*(\d{3})\s*\/\s*週期\s*(\d+)/);
+      if (modMatch) return { rule: 'mod', base: Number(modMatch[1]), period: Number(modMatch[2]) };
+      return { rule: 'fixed', base: 116, period: 1 };
+    }
+
+    function parsePmSheetGvizRows(rows, fallbackYear) {
+      let sheetYear = Number(fallbackYear) || 115;
+      let pmHeaderIdx = -1;
+      let routineHeaderIdx = -1;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (String(r[1] || '').includes('目標民國年') && Number(r[2])) {
+          sheetYear = Number(r[2]);
+        }
+        if (pmHeaderIdx < 0 && (String(r[1] || '').includes('定檢編號') || String(r[1] || '').includes('保養編號') || String(r[3] || '').includes('檢修項目'))) {
+          pmHeaderIdx = i;
+        }
+        if (routineHeaderIdx < 0 && (String(r[1] || '').includes('每月期限') || String(r[3] || '').includes('例行作業名稱'))) {
+          routineHeaderIdx = i;
+        }
+      }
+      // 防止 GViz 查詢不存在的分頁時靜默回傳第 1 分頁（📊 控制室總覽）
+      if (pmHeaderIdx < 0) {
+        return { sheetYear, items: [], routines: [] };
+      }
+      const pmEnd = routineHeaderIdx > pmHeaderIdx ? routineHeaderIdx : rows.length;
+      const items = [];
+      for (let i = pmHeaderIdx + 1; i < pmEnd; i++) {
+        const r = rows[i];
+        const code = String(r[1] || '').trim();
+        const name = String(r[3] || '').trim();
+        if (!code || (!code.includes('-') && !/^\d/.test(code))) continue;
+        const cycle = String(r[4] || '每年').trim();
+        const meta = parsePmRuleFromSheet(cycle, r[5]);
+        const schedule = {};
+        const completedAt = {};
+        const months = [];
+        for (let m = 1; m <= 12; m++) {
+          const raw = String(r[8 + m] || '').trim();
+          if (!raw) continue;
+          const head = raw.split(/\r?\n/)[0].trim().toUpperCase();
+          const st = head.charAt(0);
+          if (st === 'O' || st === 'V') {
+            schedule[String(m)] = st;
+            months.push(m);
+            if (st === 'O') {
+              const tsM = raw.match(/(\d{2}\/\d{2}\s+\d{2}:\d{2})/);
+              if (tsM) completedAt[String(m)] = tsM[1];
+            }
+          }
+        }
+        items.push({
+          seq: Number(r[0]) || (items.length + 1),
+          code,
+          name,
+          cycle,
+          rule: meta.rule,
+          base: meta.base,
+          period: meta.period,
+          months,
+          schedule,
+          completedAt
+        });
+      }
+      const routines = [];
+      if (routineHeaderIdx >= 0) {
+        for (let i = routineHeaderIdx + 1; i < rows.length; i++) {
+          const r = rows[i];
+          const dueDay = String(r[1] || '').trim();
+          const name = String(r[3] || '').trim();
+          if (!dueDay && !name) continue;
+          routines.push({
+            seq: String(r[0] || (routines.length + 1)).trim(),
+            dueDay,
+            name,
+            status: String(r[6] || '').trim() === '完成' ? '完成' : '待辦',
+            path: String(r[15] || '').trim()
+          });
+        }
+      }
+      return { sheetYear, items, routines };
+    }
+
+    function applySyncedPmPayload(yKey, syncedItems, syncedRoutines, syncSourceLabel) {
+      const existingByCode = {};
+      (state.pmItems || []).forEach(it => { existingByCode[it.code] = it; });
+      const existingDefaultsByCode = {};
+      buildDefaultPmItems().forEach(it => { existingDefaultsByCode[it.code] = it; });
+
+      state.pmItems = syncedItems.map((row, idx) => {
+        const prev = existingByCode[row.code] || existingDefaultsByCode[row.code] || {};
+        const mergedSchedules = { ...(prev.schedulesByYear || {}), ...(row.schedulesByYear || {}) };
+        const mergedCompleted = { ...(prev.completedAtByYear || {}), ...(row.completedAtByYear || {}) };
+        if (row.schedule) mergedSchedules[yKey] = row.schedule;
+        if (row.completedAt) {
+          // 若試算表該格為純 O（未帶時間戳），保留原本網頁已記錄的 MM/DD HH:mm 時間戳
+          const prevComp = mergedCompleted[yKey] || {};
+          const nextComp = {};
+          Object.keys(row.schedule || {}).forEach(m => {
+            if (row.schedule[m] === 'O') {
+              if (row.completedAt[m]) nextComp[m] = row.completedAt[m];
+              else if (prevComp[m]) nextComp[m] = prevComp[m];
+            }
+          });
+          mergedCompleted[yKey] = nextComp;
+        }
+        const months = (Array.isArray(row.months) && row.months.length > 0)
+          ? row.months
+          : (Array.isArray(prev.months) ? prev.months : []);
+        return {
+          seq: row.seq || (idx + 1),
+          code: row.code,
+          name: row.name,
+          cycle: row.cycle || prev.cycle || '每年',
+          rule: row.rule || prev.rule || 'fixed',
+          base: Number(row.base) || prev.base || Number(yKey),
+          period: Number(row.period) || prev.period || 1,
+          months,
+          customEdited: true,
+          schedulesByYear: mergedSchedules,
+          completedAtByYear: mergedCompleted
+        };
+      });
+      if (Array.isArray(syncedRoutines) && syncedRoutines.length > 0) {
+        state.routines = syncedRoutines;
+      }
+      state.pmSheetSyncedOnce = true;
+      ensureYearSchedules(state.targetYear);
+      renderAll();
+      pushState(`☁️ 已從原試算表同步民國 ${yKey} 年 ${state.pmItems.length} 項定檢${syncedRoutines && syncedRoutines.length ? `＋${syncedRoutines.length} 項例行作業` : ''}（${syncSourceLabel}）`);
     }
 
     function configureAppsScriptUrl() {
       if (!isAdminUser()) return;
       const cur = state.appsScriptUrl || '';
-      const input = prompt('請輸入已部署的 Google Apps Script Web App 網址（格式：https://script.google.com/macros/s/.../exec；留空可清除）：', cur);
+      const input = prompt('請輸入已部署的 Google Apps Script Web App 網址（格式：https://script.google.com/macros/s/.../exec；留空則使用原試算表即時讀取模式）：', cur);
       if (input === null) return;
       const trimmed = input.trim();
       if (trimmed && !isValidAppsScriptUrl(trimmed)) {
@@ -1258,55 +1445,88 @@
         return;
       }
       state.appsScriptUrl = trimmed;
-      pushState(trimmed ? '✅ 已綁定 Google 試算表 Apps Script 端點' : '已清除 Apps Script 端點');
-      if (trimmed) syncPmFromSheet(true);
+      updatePmSheetStatusBadge();
+      pushState(trimmed ? '✅ 已綁定試算表雙向同步 API 端點' : '已切回原試算表即時讀取模式');
+      syncPmFromSheet(true);
     }
 
     async function syncPmFromSheet(showAlertIfMissing = false) {
       if (!isAdminUser()) return;
       const url = (state.appsScriptUrl || '').trim();
-      if (!isValidAppsScriptUrl(url)) {
-        if (showAlertIfMissing) {
-          alert('尚未綁定 Google Apps Script /exec 網址。請先點選「⚙️ 試算表API」設定您的程式碼.gs 部署網址。');
+      const targetYr = Number(state.targetYear) || 115;
+      const yKey = String(targetYr);
+
+      // 模式 1：已綁定 Apps Script /exec（支援雙向讀寫）
+      if (isValidAppsScriptUrl(url)) {
+        try {
+          showToast('☁️ 正在透過試算表 API 同步 PM定檢萬年曆...');
+          const resp = await fetch(`${url}?action=getPmItems&year=${encodeURIComponent(targetYr)}&t=${Date.now()}`);
+          const data = await resp.json();
+          if (!data || !data.ok || !Array.isArray(data.items)) {
+            throw new Error((data && data.error) || '試算表 API 回傳格式異常');
+          }
+          applySyncedPmPayload(yKey, data.items, data.routines, 'Apps Script 雙向');
+          return;
+        } catch (err) {
+          console.warn('Apps Script 同步失敗，自動改用原試算表直連讀取:', err);
         }
-        return;
       }
+
+      // 模式 2：直接即時讀取原 Google 試算表（免設定 API 金鑰即可連動）
       try {
-        showToast('☁️ 正在從 Google 試算表同步 PM定檢萬年曆...');
-        const resp = await fetch(`${url}?action=getPmItems&year=${encodeURIComponent(state.targetYear)}&t=${Date.now()}`);
-        const data = await resp.json();
-        if (!data || !data.ok || !Array.isArray(data.items)) {
-          throw new Error((data && data.error) || '試算表回傳格式異常');
+        showToast(`☁️ 正在即時讀取原試算表（民國 ${targetYr} 年）...`);
+        const mainRows = await fetchGvizRows(LINKED_PM_SHEET_NAME, LINKED_SHEET_GIDS.pmMain);
+        const mainParsed = parsePmSheetGvizRows(mainRows, targetYr);
+
+        // 先把主分頁（例如 115 年）的實績同步進對應年度
+        if (mainParsed.items.length > 0 && mainParsed.sheetYear !== targetYr) {
+          const mainYKey = String(mainParsed.sheetYear);
+          const curByCode = {};
+          (state.pmItems || []).forEach(it => { curByCode[it.code] = it; });
+          mainParsed.items.forEach(row => {
+            const target = curByCode[row.code];
+            if (target) {
+              if (!target.schedulesByYear) target.schedulesByYear = {};
+              target.schedulesByYear[mainYKey] = row.schedule;
+            }
+          });
         }
-        const yKey = String(state.targetYear);
-        const existingByCode = {};
-        (state.pmItems || []).forEach(it => { existingByCode[it.code] = it; });
-        state.pmItems = data.items.map((row, idx) => {
-          const prev = existingByCode[row.code] || {};
-          const mergedSchedules = { ...(prev.schedulesByYear || {}), ...(row.schedulesByYear || {}) };
-          const mergedCompleted = { ...(prev.completedAtByYear || {}), ...(row.completedAtByYear || {}) };
-          if (row.schedule) mergedSchedules[yKey] = row.schedule;
-          if (row.completedAt) mergedCompleted[yKey] = row.completedAt;
-          return {
-            seq: row.seq || (idx + 1),
-            code: row.code,
-            name: row.name,
-            cycle: row.cycle || '每年',
-            rule: row.rule || 'fixed',
-            base: Number(row.base) || state.targetYear,
-            period: Number(row.period) || 1,
-            months: Array.isArray(row.months) ? row.months : [],
-            customEdited: true,
-            schedulesByYear: mergedSchedules,
-            completedAtByYear: mergedCompleted
-          };
-        });
-        ensureYearSchedules(state.targetYear);
-        renderAll();
-        pushState(`☁️ 已從試算表同步 ${state.pmItems.length} 項 PM定檢項目`);
+
+        let targetParsed = mainParsed;
+        let usedSheetLabel = LINKED_PM_SHEET_NAME;
+
+        if (mainParsed.sheetYear !== targetYr) {
+          const archiveName = `📁 ${targetYr}年定檢存查`;
+          const archiveGid = LINKED_SHEET_GIDS.archives[yKey] || '';
+          let foundArchive = false;
+          try {
+            const archRows = await fetchGvizRows(archiveName, archiveGid);
+            const archParsed = parsePmSheetGvizRows(archRows, targetYr);
+            if (archParsed.items.length > 0 && archParsed.sheetYear === targetYr) {
+              targetParsed = { sheetYear: targetYr, items: archParsed.items, routines: mainParsed.routines };
+              usedSheetLabel = archiveName;
+              foundArchive = true;
+            }
+          } catch (archErr) {
+            console.info(`讀取「${archiveName}」略過:`, archErr.message);
+          }
+          if (!foundArchive) {
+            targetParsed = {
+              sheetYear: targetYr,
+              items: mainParsed.items.map(it => ({ ...it, schedule: null, completedAt: null })),
+              routines: mainParsed.routines
+            };
+            usedSheetLabel = `${LINKED_PM_SHEET_NAME}（自動推算 ${targetYr} 年）`;
+          }
+        }
+
+        if (!targetParsed.items.length) {
+          throw new Error('試算表未讀取到 PM定檢項目');
+        }
+        applySyncedPmPayload(yKey, targetParsed.items, targetParsed.routines, usedSheetLabel);
       } catch (err) {
-        console.error('試算表同步失敗:', err);
-        if (showAlertIfMissing) alert('從 Google 試算表同步失敗：' + err.message);
+        console.error('試算表直連同步失敗:', err);
+        if (showAlertIfMissing) alert('從原 Google 試算表同步失敗：' + err.message);
       }
     }
 
@@ -1831,22 +2051,50 @@
     async function syncEquipmentsFromSheet(showAlert = true) {
       if (!isAdminUser()) return;
       const url = (state.appsScriptUrl || '').trim();
-      if (!isValidAppsScriptUrl(url)) {
-        if (showAlert) alert('尚未綁定 Google Apps Script /exec 網址。請先於「PM定檢萬年曆」點選「⚙️ 試算表API」設定您的程式碼.gs 部署網址。');
-        return;
+      if (isValidAppsScriptUrl(url)) {
+        try {
+          showToast('☁️ 正在透過試算表 API 同步「設備圖面及庫位」...');
+          const resp = await fetch(`${url}?action=getEquipments&t=${Date.now()}`);
+          const data = await resp.json();
+          if (data && data.ok && Array.isArray(data.items)) {
+            const legacyManual = (state.equipments || []).filter(e => !e.sapNo && e.isolation);
+            state.equipments = [...legacyManual, ...data.items];
+            renderEq();
+            pushState(`☁️ 已從試算表同步 ${data.items.length} 筆設備圖面及庫位`);
+            return;
+          }
+        } catch (err) {
+          console.warn('Apps Script 圖庫同步失敗，改用試算表直連:', err);
+        }
       }
       try {
-        showToast('☁️ 正在從 Google 試算表同步「設備圖面及庫位」...');
-        const resp = await fetch(`${url}?action=getEquipments&t=${Date.now()}`);
-        const data = await resp.json();
-        if (!data || !data.ok || !Array.isArray(data.items)) {
-          throw new Error((data && data.error) || '試算表回傳格式異常');
-        }
-        // 保留既有含停電隔離步驟且無 SAP 料號的手動紀錄，其餘以試算表最新 7 欄清單更新
+        showToast('☁️ 正在即時讀取原試算表「設備圖面及庫位」...');
+        const rows = await fetchGvizRows(LINKED_EQ_SHEET_NAME, LINKED_SHEET_GIDS.eq);
+        const items = [];
+        rows.forEach((r, idx) => {
+          const type = String(r[0] || '').trim();
+          const sapNo = String(r[1] || '').trim();
+          const name = String(r[2] || '').trim();
+          if (idx === 0 && (type === '設備系統分類' || sapNo === 'SAP物料編號')) return;
+          if (!type && !sapNo && !name) return;
+          const link = String(r[6] || '').trim();
+          items.push({
+            type: type || '其他電機專用配件',
+            sapNo,
+            name,
+            maker: String(r[3] || '').trim(),
+            warehouse: String(r[4] || '').trim(),
+            stock: String(r[5] || '').trim(),
+            link,
+            images: extractEqImages({ link }),
+            unit: '', phase: '', isolation: ''
+          });
+        });
+        if (!items.length) throw new Error('試算表無資料列');
         const legacyManual = (state.equipments || []).filter(e => !e.sapNo && e.isolation);
-        state.equipments = [...legacyManual, ...data.items];
+        state.equipments = [...legacyManual, ...items];
         renderEq();
-        pushState(`☁️ 已從試算表同步 ${data.items.length} 筆設備圖面及庫位`);
+        pushState(`☁️ 已從原試算表同步 ${items.length} 筆設備圖面及庫位`);
       } catch (err) {
         console.error('同步設備圖庫失敗:', err);
         if (showAlert) alert('從 Google 試算表同步失敗：' + err.message);
@@ -2236,6 +2484,7 @@
       const yr = state.targetYear; const yKey = String(yr);
       const yrInput = document.getElementById('targetYearInput');
       if (yrInput) yrInput.value = yr;
+      updatePmSheetStatusBadge();
       const pmItems = state.pmItems || [];
       const totalEl = document.getElementById('pmTotalCount');
       if (totalEl) totalEl.textContent = pmItems.length;

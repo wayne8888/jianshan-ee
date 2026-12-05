@@ -145,19 +145,67 @@ function assertAdmin_(payload) {
   }
 }
 
+function getPmSheetForYear_(targetYear) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const mainSheet = getPmSheet_();
+  const mainYear = Number(mainSheet.getRange('C3').getValue() || 115);
+  const yr = Number(targetYear || mainYear);
+  if (yr === mainYear) return mainSheet;
+  const archive = ss.getSheetByName('📁 ' + yr + '年定檢存查');
+  return archive || mainSheet;
+}
+
+function readRoutinesFromSheet_(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < PM_DATA_START_ROW) return [];
+  const colA = sheet.getRange(1, 1, lastRow, 1).getDisplayValues();
+  let markerRow = -1;
+  for (let i = 0; i < colA.length; i++) {
+    if (String(colA[i][0] || '').indexOf(ROUTINE_SECTION_MARKER) !== -1) {
+      markerRow = i + 1;
+      break;
+    }
+  }
+  if (markerRow < 0 || markerRow + 2 > lastRow) return [];
+  const startRow = markerRow + 2; // markerRow+1 為表頭列
+  const vals = sheet.getRange(startRow, 1, lastRow - startRow + 1, 24).getDisplayValues();
+  const routines = [];
+  for (let i = 0; i < vals.length; i++) {
+    const r = vals[i];
+    const seq = String(r[0] || '').trim();
+    const dueDay = String(r[1] || '').trim();
+    const name = String(r[3] || '').trim();
+    const status = String(r[6] || '待辦').trim();
+    const path = String(r[15] || '').trim();
+    if (!name && !dueDay) continue;
+    routines.push({
+      seq: seq || String(routines.length + 1),
+      dueDay: dueDay,
+      name: name,
+      status: status === '完成' ? '完成' : '待辦',
+      path: path
+    });
+  }
+  return routines;
+}
+
 function doGet(e) {
   try {
     const params = (e && e.parameter) || {};
     const action = String(params.action || 'getPmItems');
     if (action === 'ping') {
-      return jsonOut_({ ok: true, title: 'PM定檢萬年曆 API', sheet: PM_SHEET_NAME, version: '2.2' });
+      return jsonOut_({ ok: true, title: 'PM定檢萬年曆 API', sheet: PM_SHEET_NAME, version: '2.3' });
     }
     if (action === 'getPmItems') {
-      const sheet = getPmSheet_();
-      const targetYear = Number(params.year || sheet.getRange('C3').getValue() || 116);
+      const mainSheet = getPmSheet_();
+      const mainYear = Number(mainSheet.getRange('C3').getValue() || 115);
+      const targetYear = Number(params.year || mainYear);
+      const sheet = getPmSheetForYear_(targetYear);
+      const sheetYear = Number(sheet.getRange('C3').getValue() || targetYear);
       const endRow = findPmSectionEndRow_(sheet);
+      const routines = readRoutinesFromSheet_(mainSheet);
       if (endRow < PM_DATA_START_ROW) {
-        return jsonOut_({ ok: true, year: targetYear, items: [] });
+        return jsonOut_({ ok: true, year: targetYear, sheetYear: sheetYear, sheetName: sheet.getName(), items: [], routines: routines });
       }
       const rowCount = endRow - PM_DATA_START_ROW + 1;
       const values = sheet.getRange(PM_DATA_START_ROW, 1, rowCount, COL_NOTE).getDisplayValues();
@@ -197,7 +245,7 @@ function doGet(e) {
           completedAt: completedAt
         });
       }
-      return jsonOut_({ ok: true, year: targetYear, count: items.length, items: items });
+      return jsonOut_({ ok: true, year: targetYear, sheetYear: sheetYear, sheetName: sheet.getName(), count: items.length, items: items, routines: routines });
     }
     if (action === 'getEquipments') {
       return jsonOut_(handleGetEquipments_());
@@ -215,7 +263,7 @@ function doPost(e) {
     const action = String(body.action || '');
     assertAdmin_(body);
 
-    const sheet = getPmSheet_();
+    const sheet = getPmSheetForYear_(body.year);
     if (action === 'togglePmCell') {
       return jsonOut_(handleTogglePmCell_(sheet, body));
     }
@@ -249,22 +297,18 @@ function findRowByCode_(sheet, code) {
 
 function refreshRowSummary_(sheet, rowIdx) {
   const vals = sheet.getRange(rowIdx, COL_MONTH_START, 1, 12).getDisplayValues()[0];
-  let reqCnt = 0;
   let doneCnt = 0;
   let latestTs = '';
   for (let m = 0; m < 12; m++) {
     const parsed = parseMonthCell_(vals[m], '');
-    if (parsed.status === 'V' || parsed.status === 'O') reqCnt++;
     if (parsed.status === 'O') {
       doneCnt++;
       if (parsed.completedAt) latestTs = parsed.completedAt;
     }
   }
-  sheet.getRange(rowIdx, COL_REQ_CNT).setValue(reqCnt);
-  sheet.getRange(rowIdx, COL_DONE_CNT).setValue(doneCnt);
-  sheet.getRange(rowIdx, COL_YEAR_STATUS).setValue(
-    reqCnt === 0 ? '⚪ 免檢' : (doneCnt >= reqCnt ? '✅ 完工' : '⏳ 進行中')
-  );
+  sheet.getRange(rowIdx, COL_REQ_CNT).setFormula('=COUNTIF(J' + rowIdx + ':U' + rowIdx + ',"V")+COUNTIF(J' + rowIdx + ':U' + rowIdx + ',"O*")');
+  sheet.getRange(rowIdx, COL_DONE_CNT).setFormula('=COUNTIF(J' + rowIdx + ':U' + rowIdx + ',"O*")');
+  sheet.getRange(rowIdx, COL_YEAR_STATUS).setFormula('=IF(H' + rowIdx + '=0,"⚪ 非本年度/免施作",IF(I' + rowIdx + '>=H' + rowIdx + ',"✅ 已完成",IF(I' + rowIdx + '>0,"⏳ 進行中","🔵 待執行")))');
   sheet.getRange(rowIdx, COL_COMPLETED_DATE).setValue(doneCnt > 0 ? latestTs : '');
 }
 

@@ -244,6 +244,16 @@ if (hasEqGallery) {
   fail('RULE', 'RULE_07_EQ_GALLERY_AND_DRIVE_LINK', '設備圖面及庫位縮圖／放大檢視或 gas/程式碼.gs linkDriveImages() 不完整');
 }
 
+const hasPmSheetLiveLink = /LINKED_SPREADSHEET_ID\s*=\s*['"]1OpuxsDLuUo17h80Qhv5zITl-9ZgQnRhvArj6rFY_Shk['"]/.test(indexHtml)
+  && /function fetchGvizRows/.test(indexHtml)
+  && /function parsePmSheetGvizRows/.test(indexHtml)
+  && /id="btnOpenPmSheet"[^>]*data-admin-only="true"/.test(indexHtml);
+if (hasPmSheetLiveLink) {
+  pass('RULE', 'RULE_07_PM_SHEET_LIVE_LINK', 'PM定檢萬年曆已直接串聯原 Google 試算表即時讀取（並支援 Apps Script 雙向寫回）');
+} else {
+  fail('RULE', 'RULE_07_PM_SHEET_LIVE_LINK', 'PM定檢萬年曆缺少原 Google 試算表直接串聯邏輯');
+}
+
 if (/出勤工時\s*>=\s*工作時數/.test(ruleMd) && /1635~1805/.test(ruleMd) && /1700/.test(ruleMd) && /危險津貼人資預報/.test(ruleMd)) {
   pass('RULE', 'CONTROL_ROOM_MD', '.agents/rules/control-room.md 內容完整');
 } else {
