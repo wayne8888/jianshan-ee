@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ops Workbench｜尖山電廠電機課即時互動側欄</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --ink-muted: #475569;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --accent: #0369a1;
+      --accent-bg: #e0f2fe;
+      --ok: #047857;
+      --ok-bg: #d1fae5;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .shell { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .topbar {
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 800;
+    }
+    .brand-title { font-size: 14px; font-weight: 800; }
+    .brand-sub { font-size: 11px; color: var(--ink-muted); font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      border: 1.5px solid var(--border-strong); background: var(--surface-muted); color: var(--ink);
+    }
+    .chip.ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+    .chip.accent { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 4px;
+    }
+    .tab-btn {
+      border: 1.5px solid transparent; border-radius: 8px; padding: 8px 10px;
+      background: transparent; color: var(--ink-secondary); font-weight: 800; font-size: 12px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .panel { display: none; flex-direction: column; gap: 10px; }
+    .panel.active { display: flex; }
+    .card {
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-hd {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--surface-muted); padding-bottom: 8px;
+    }
+    .card-title { font-weight: 800; font-size: 13px; margin: 0; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi-box {
+      padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .kpi-lbl { font-size: 11px; color: var(--ink-muted); font-weight: 700; }
+    .kpi-val { font-size: 15px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+    .meter-row { display: flex; flex-direction: column; gap: 4px; }
+    .meter-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; gap: 6px; }
+    .bar-track { height: 10px; background: var(--surface-muted); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+    .bar-fill.ok { background: var(--ok); }
+    .bar-fill.warn { background: var(--warn); }
+    .countdown-box {
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
+      border-radius: 10px; background: var(--accent-bg); border: 1.5px solid var(--accent);
+    }
+    .countdown-val { font-size: 17px; font-weight: 800; color: var(--accent); }
+    .btn {
+      padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--ink);
+      background: var(--surface); color: var(--ink); font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .btn:hover { background: var(--surface-muted); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn.sm { padding: 4px 8px; font-size: 11px; }
+    .sched-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 9px 10px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--bg);
+    }
+    .sched-meta { font-size: 11px; color: var(--ink-muted); }
+    .switch {
+      min-width: 72px; padding: 5px 10px; border-radius: 999px;
+      border: 1.5px solid var(--border-strong); font-weight: 800; font-size: 11px; cursor: pointer;
+    }
+    .switch.on { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+    .switch.off { background: var(--surface-muted); border-color: var(--border-strong); color: var(--ink-muted); }
+    .switch:disabled { opacity: 0.65; cursor: not-allowed; }
+    .review-item {
+      border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; background: var(--bg);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .review-hd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800;
+      border: 1px solid var(--border-strong); background: var(--surface);
+    }
+    .badge.pending { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+    .badge.approved { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+    .badge.rejected { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+    .form-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    input, select {
+      border: 1.5px solid var(--border-strong); border-radius: 8px; padding: 6px 8px;
+      font-size: 12px; color: var(--ink); background: var(--surface);
+    }
+    .grow { flex: 1; min-width: 140px; }
+    .status-bar {
+      font-size: 11px; font-weight: 700; color: var(--ink-secondary);
+      padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <div class="brand-title">Ops Workbench v1.1</div>
+          <div class="brand-sub">gh api ＋ gsheets 即時連動側欄</div>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip ok">Context Mode ON</span>
+        <span class="chip accent">Cospan 規則繼承</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" id="tabBtn01" onclick="switchPanel('01')">Panel 01｜GitHub 額度</button>
+      <button type="button" class="tab-btn" id="tabBtn02" onclick="switchPanel('02')">Panel 02｜排程與同步</button>
+    </nav>
+
+    <!-- PANEL 01 -->
+    <section id="panel01" class="panel active" aria-label="Panel 01">
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">📊 GitHub Actions / Pages 真實額度監控</h2>
+          <button type="button" class="btn sm" onclick="refreshQuota()">🔄 同步 gh api</button>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-label">
+            <span>本月 Actions 分鐘數（基準 2,000 分）</span>
+            <span id="actionsMinTxt" class="mono">-- / 2,000 min</span>
+          </div>
+          <div class="bar-track"><div id="actionsBar" class="bar-fill ok" style="width: 1%"></div></div>
+          <div id="actionsPolicyNote" style="font-size:11px; color:var(--ink-muted);">讀取中...</div>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-label">
+            <span>GitHub REST API 每小時額度</span>
+            <span id="rateLimitTxt" class="mono">5,000 / 5,000</span>
+          </div>
+          <div class="bar-track"><div id="rateBar" class="bar-fill" style="width: 0%"></div></div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-lbl">Pages 建置狀態</div>
+            <div id="pagesStatusVal" class="kpi-val mono">built</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">空間配額（上限 1 GB）</div>
+            <div id="pagesSizeVal" class="kpi-val mono">430 KB</div>
+          </div>
+        </div>
+
+        <div class="countdown-box">
+          <div>
+            <div style="font-size: 11px; font-weight: 800;">⏱️ 每日重置倒數（台北）</div>
+            <div id="monthlyResetTxt" style="font-size: 11px; color: var(--ink-muted);">月度帳單重置：-- 天後</div>
+          </div>
+          <div id="countdownTxt" class="countdown-val mono">--:--:--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 02 -->
+    <section id="panel02" class="panel" aria-label="Panel 02">
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">⚙️ jianshan-ee GitHub Actions 排程開關</h2>
+          <span class="chip">gh api 實時啟停</span>
+        </div>
+        <div id="scheduleList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">📋 控制室資料同步（gsheets / Apps Script）</h2>
+          <button type="button" class="btn sm primary" onclick="syncControlRoom()">🔄 同步試算表</button>
+        </div>
+        <div id="syncSourceNote" style="font-size:11px; color:var(--ink-muted);"></div>
+        <div class="kpi-grid" id="sheetKpiGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">✅ 公告與工項標題審核（control-room.md）</h2>
+          <span id="pendingReviewCnt" class="badge pending">待審 0 件</span>
+        </div>
+        <div class="form-row">
+          <select id="newRevKind">
+            <option value="工項標題">工項標題</option>
+            <option value="公告">公告</option>
+          </select>
+          <input id="newRevHours" type="number" min="0" step="1" value="2" style="width:64px;" title="工時(小時)" />
+          <input id="newRevTitle" class="grow" type="text" placeholder="輸入待審公告或工項標題..." />
+          <button type="button" class="btn primary sm" onclick="submitReviewDraft()">送審</button>
+        </div>
+        <div id="reviewList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <div id="statusBar" class="status-bar">就緒｜Ops Workbench v1.1（gh api ＋ gsheets 雙通道）</div>
+  </div>
+
+  <script>
+    let rpcSeq = 1;
+    const pendingRpc = new Map();
+    const state = {
+      quota: {
+        visibility: 'public',
+        actions: { includedMinutesMonthly: 2000, usedMinutesMonthly: 23, runsThisMonth: 23, billingNote: 'Public 儲存庫免費標準 Runner 無上限' },
+        pages: { status: 'built', repoSizeKB: 430, repoSizeLimitKB: 1048576, buildsLastHour: 0, buildsPerHourSoftLimit: 10 },
+        apiRateLimit: { coreLimit: 5000, coreRemaining: 5000, coreUsed: 0 },
+        countdown: { monthlyResetDaysRemaining: 27 }
+      },
+      schedules: [
+        { id: 'check-deploy.yml', name: 'Control Room Pre-Deploy Check', path: '.github/workflows/check-deploy.yml', cron: '週一~五 08:00', enabled: true, manageable: true },
+        { id: 'nightly-secret-audit.yml', name: 'Nightly Secret & Compliance Audit', path: '.github/workflows/nightly-secret-audit.yml', cron: '每日 22:30', enabled: true, manageable: true },
+        { id: 'pages-build-deployment', name: 'GitHub Pages 自動建置發佈', path: 'dynamic/pages/pages-build-deployment', cron: 'on push: main', enabled: true, manageable: false }
+      ],
+      controlRoom: {
+        appsScript: { found: false, note: 'index.html 未嵌入 Apps Script /exec；已由 gsheets 插件直連同步。' },
+        kpis: { pmTotal: '159 項', pmDoneRate: '已完成 144 項 (90.6%)', contractsActive: '5 案', smallActive: '5 件', unsettledAmount: '$339,467' },
+        reviewQueue: []
+      }
+    };
+
+    function setStatus(msg) { document.getElementById('statusBar').textContent = msg; }
+
+    function callMcpTool(name, args) {
+      if (window.parent === window) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        const id = rpcSeq++;
+        const timer = setTimeout(() => { pendingRpc.delete(id); resolve(null); }, 10000);
+        pendingRpc.set(id, (res) => { clearTimeout(timer); resolve(res); });
+        window.parent.postMessage({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args || {} } }, '*');
+      });
+    }
+
+    window.addEventListener('message', (evt) => {
+      const msg = evt.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.id && pendingRpc.has(msg.id)) {
+        const cb = pendingRpc.get(msg.id);
+        pendingRpc.delete(msg.id);
+        cb(msg.result || null);
+      }
+      if (msg.method === 'ui/notifications/tool-result' && msg.params?.structuredContent) {
+        applySnapshot(msg.params.structuredContent);
+      }
+    });
+
+    function applySnapshot(data) {
+      if (!data || typeof data !== 'object') return;
+      if (data.quota) state.quota = data.quota;
+      if (Array.isArray(data.schedules)) state.schedules = data.schedules;
+      if (data.controlRoom) state.controlRoom = data.controlRoom;
+      if (Array.isArray(data.reviewQueue)) state.controlRoom.reviewQueue = data.reviewQueue;
+      renderAll();
+    }
+
+    function switchPanel(id) {
+      document.getElementById('panel01').classList.toggle('active', id === '01');
+      document.getElementById('panel02').classList.toggle('active', id === '02');
+      document.getElementById('tabBtn01').classList.toggle('active', id === '01');
+      document.getElementById('tabBtn02').classList.toggle('active', id === '02');
+    }
+
+    function renderQuota() {
+      const q = state.quota;
+      const a = q.actions || {};
+      const r = q.apiRateLimit || {};
+      const p = q.pages || {};
+      const pct = Math.min(100, ((a.usedMinutesMonthly || 0) / Math.max(1, a.includedMinutesMonthly || 2000)) * 100);
+      document.getElementById('actionsMinTxt').textContent = `${a.usedMinutesMonthly || 0} / ${a.includedMinutesMonthly || 2000} min (${a.runsThisMonth || 0} runs)`;
+      document.getElementById('actionsBar').style.width = `${Math.max(2, pct)}%`;
+      document.getElementById('actionsPolicyNote').textContent = a.billingNote || '';
+      const ratePct = Math.min(100, ((r.coreUsed || 0) / Math.max(1, r.coreLimit || 5000)) * 100);
+      document.getElementById('rateLimitTxt').textContent = `剩餘 ${(r.coreRemaining ?? 5000).toLocaleString()} / ${(r.coreLimit ?? 5000).toLocaleString()}`;
+      document.getElementById('rateBar').style.width = `${ratePct}%`;
+      document.getElementById('pagesStatusVal').textContent = `${p.status || 'built'} (${p.buildsLastHour || 0}/${p.buildsPerHourSoftLimit || 10}/hr)`;
+      document.getElementById('pagesSizeVal').textContent = `${p.repoSizeKB || 0} KB`;
+      document.getElementById('monthlyResetTxt').textContent = `月度週期重置：約 ${q.countdown?.monthlyResetDaysRemaining ?? '--'} 天後`;
+    }
+
+    function updateCountdown() {
+      const now = new Date();
+      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+      const tpe = new Date(utcMs + 8 * 3600000);
+      const nextMid = new Date(tpe);
+      nextMid.setHours(24, 0, 0, 0);
+      const sec = Math.max(0, Math.floor((nextMid - tpe) / 1000));
+      const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      document.getElementById('countdownTxt').textContent = `${hh}:${mm}:${ss}`;
+    }
+
+    function renderSchedules() {
+      document.getElementById('scheduleList').innerHTML = state.schedules.map(s => `
+        <div class="sched-row">
+          <div>
+            <div style="font-weight:800; font-size:12px;">${escapeHtml(s.name)}</div>
+            <div class="sched-meta mono">${escapeHtml(s.path || '')} · ${escapeHtml(s.cron || '')}</div>
+          </div>
+          <button type="button" class="switch ${s.enabled ? 'on' : 'off'}" ${s.manageable === false ? 'disabled' : ''} onclick="toggleSchedule('${escapeAttr(s.id)}', ${!s.enabled})">
+            ${s.manageable === false ? '🔒 內建' : (s.enabled ? '● 開啟' : '○ 停用')}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderControlRoom() {
+      const cr = state.controlRoom || {};
+      const apps = cr.appsScript || {};
+      document.getElementById('syncSourceNote').textContent = apps.found
+        ? `🔗 已自動綁定 Apps Script：${apps.url} ＋ gsheets 試算表同步`
+        : `📊 ${apps.note || '已由 gsheets 插件直連控制室試算表同步'}`;
+      const k = cr.kpis || {};
+      document.getElementById('sheetKpiGrid').innerHTML = [
+        ['定檢應檢數', k.pmTotal || '-'],
+        ['發包進行中', k.contractsActive || '-'],
+        ['小額待辦', k.smallActive || '-'],
+        ['小額未結報', k.unsettledAmount || '$0']
+      ].map(([lbl, val]) => `<div class="kpi-box"><div class="kpi-lbl">${lbl}</div><div class="kpi-val mono">${escapeHtml(val)}</div></div>`).join('');
+
+      const list = cr.reviewQueue || [];
+      const pending = list.filter(r => r.status === 'pending').length;
+      document.getElementById('pendingReviewCnt').textContent = `待審 ${pending} 件`;
+      document.getElementById('reviewList').innerHTML = list.length === 0
+        ? '<div style="font-size:12px; color:var(--ink-muted); text-align:center; padding:8px;">點選「同步試算表」以載入控制室最新工項與異動紀錄</div>'
+        : list.map(r => {
+            const hrsText = r.hours === null || r.hours === undefined ? '' : ` · ${r.hours}h`;
+            const stLabel = r.status === 'approved' ? '已核准' : r.status === 'rejected' ? '退回' : '待審核';
+            return `
+              <div class="review-item">
+                <div class="review-hd">
+                  <span class="badge">${escapeHtml(r.kind)}${hrsText}</span>
+                  <span class="badge ${r.status}">${stLabel}</span>
+                </div>
+                <div style="font-weight:700; font-size:12px;">${escapeHtml(r.title)}</div>
+                <div style="font-size:11px; color:var(--ink-muted);">${escapeHtml(r.notes || '')}</div>
+                <div style="display:flex; gap:6px; justify-content:flex-end;">
+                  <button type="button" class="btn sm ok" onclick="reviewAction('${escapeAttr(r.id)}', 'approved')">核准</button>
+                  <button type="button" class="btn sm danger" onclick="reviewAction('${escapeAttr(r.id)}', 'rejected')">退回</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+    }
+
+    async function refreshQuota() {
+      setStatus('正在透過 gh api 同步 GitHub Actions / Pages 額度...');
+      const res = await callMcpTool('ops_get_quota_status', {});
+      if (res?.structuredContent) applySnapshot(res.structuredContent);
+      setStatus('已同步最新 GitHub Actions / Pages 額度');
+    }
+
+    async function toggleSchedule(id, next) {
+      setStatus(`正在透過 gh api ${next ? '啟用' : '停用'}排程 ${id}...`);
+      const res = await callMcpTool('ops_toggle_schedule', { scheduleId: id, enabled: next });
+      if (res?.structuredContent) applySnapshot(res.structuredContent);
+      else {
+        const s = state.schedules.find(x => x.id === id);
+        if (s) s.enabled = next;
+        renderSchedules();
+      }
+      setStatus(res?.isError ? '排程切換回傳提示（請確認 Workflow 已合併至 main）' : `排程 ${id} 已${next ? '啟用' : '停用'}`);
+    }
+
+    async function syncControlRoom() {
+      setStatus('正在透過 gsheets 插件同步尖山電廠電機課控制室試算表...');
+      const res = await callMcpTool('ops_sync_control_room', {});
+      if (res?.structuredContent) applySnapshot({ controlRoom: res.structuredContent });
+      setStatus('已完成控制室試算表即時同步');
+    }
+
+    async function reviewAction(id, decision) {
+      const item = (state.controlRoom.reviewQueue || []).find(r => r.id === id);
+      if (item) item.status = decision;
+      renderControlRoom();
+      const res = await callMcpTool('ops_review_item', { action: 'decide', itemId: id, decision });
+      if (res?.structuredContent) applySnapshot(res.structuredContent);
+      setStatus(`審核項目 ${id} 已標記為「${decision === 'approved' ? '核准' : '退回'}」`);
+    }
+
+    async function submitReviewDraft() {
+      const kind = document.getElementById('newRevKind').value;
+      const title = document.getElementById('newRevTitle').value.trim();
+      const hoursVal = kind === '工項標題' ? Number(document.getElementById('newRevHours').value) : null;
+      if (!title) return;
+      document.getElementById('newRevTitle').value = '';
+      const res = await callMcpTool('ops_review_item', { action: 'submit', kind, title, hours: hoursVal });
+      if (res?.structuredContent) applySnapshot(res.structuredContent);
+      else {
+        state.controlRoom.reviewQueue.unshift({ id: 'REV-' + (state.controlRoom.reviewQueue.length + 1), kind, title, hours: hoursVal, status: 'pending', notes: '已送審' });
+        renderControlRoom();
+      }
+      setStatus(`已送審：${title}`);
+    }
+
+    function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function escapeAttr(s) { return escapeHtml(s).replace(/`/g, '&#96;'); }
+
+    function renderAll() { renderQuota(); renderSchedules(); renderControlRoom(); updateCountdown(); }
+
+    if (window.parent !== window) {
+      window.parent.postMessage({ jsonrpc: '2.0', id: rpcSeq++, method: 'ui/initialize', params: { appInfo: { name: 'ops-workbench-sidebar', version: '1.1.0' } } }, '*');
+    }
+    renderAll();
+    setInterval(updateCountdown, 1000);
+  </script>
+</body>
+</html>
