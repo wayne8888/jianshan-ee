@@ -41,29 +41,35 @@
           <div class="text-base font-bold text-slate-900">電機課控制室 7.0</div>
         </div>
       </div>
-      <label class="text-xs font-bold text-rose-700 block mb-1.5">🎯 目標民國年</label>
-      <div class="flex items-center gap-1.5">
-        <div class="flex-1 flex items-center bg-rose-50 border border-rose-300 rounded-lg px-2 py-1.5 shadow-inner">
-          <span class="text-xs text-rose-800 pl-1 font-bold">民國</span>
-          <input type="number" id="targetYearInput" onchange="saveTargetYear()" onkeydown="if(event.key==='Enter') saveTargetYear()" class="w-full bg-transparent text-rose-800 font-mono-num font-bold text-base text-center focus:outline-none">
-          <span class="text-xs text-rose-800 pr-1 font-bold">年</span>
+      <div id="targetYearBox" data-admin-only="true" class="hidden">
+        <label class="text-xs font-bold text-rose-700 block mb-1.5">🎯 目標民國年</label>
+        <div class="flex items-center gap-1.5">
+          <div class="flex-1 flex items-center bg-rose-50 border border-rose-300 rounded-lg px-2 py-1.5 shadow-inner">
+            <span class="text-xs text-rose-800 pl-1 font-bold">民國</span>
+            <input type="number" id="targetYearInput" onchange="saveTargetYear()" onkeydown="if(event.key==='Enter') saveTargetYear()" class="w-full bg-transparent text-rose-800 font-mono-num font-bold text-base text-center focus:outline-none">
+            <span class="text-xs text-rose-800 pr-1 font-bold">年</span>
+          </div>
+          <button type="button" onclick="saveTargetYear()" class="px-2.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">切換</button>
         </div>
-        <button type="button" onclick="saveTargetYear()" class="px-2.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">切換</button>
       </div>
     </div>
     <nav class="p-3 flex gap-1.5 lg:gap-0 lg:block lg:space-y-1 overflow-x-auto whitespace-nowrap lg:whitespace-normal">
-      <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn nav-active w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 shrink-0"><span>📊</span><span>維運總覽儀表板</span></button>
-      <button type="button" onclick="switchTab('memo')" id="nav-memo" class="nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📝</span><span>系統連結與異常追蹤</span></button>
-      <button type="button" onclick="switchTab('pm')" id="nav-pm" class="nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📅</span><span>定檢萬年曆與雜事</span></button>
-      <button type="button" onclick="switchTab('overhaul')" id="nav-overhaul" class="nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🔧</span><span>機組大修 (自訂日期)</span></button>
-      <button type="button" onclick="switchTab('procurement')" id="nav-procurement" class="nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>採購與發包看板</span></button>
-      <button type="button" onclick="switchTab('dispatch')" id="nav-dispatch" class="nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>👥</span><span>日誌與派工 (AI拆解)</span></button>
-      <button type="button" onclick="switchTab('equipment')" id="nav-equipment" class="nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🔩</span><span>設備圖面與庫位</span></button>
-      <button type="button" onclick="switchTab('users')" id="nav-users" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0">
+      <!-- 一般同仁專用採購導航（僅 role != 'admin' 顯示） -->
+      <button type="button" onclick="openProcurementView('發包')" id="nav-proc-contract" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📂</span><span>發包採購追蹤</span></button>
+      <button type="button" onclick="openProcurementView('小額')" id="nav-proc-small" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>小額採購及驗收追蹤</span></button>
+      <!-- 管理員全功能導航（一般同仁登入後完全移除不渲染） -->
+      <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" data-admin-only="true" class="hidden nav-btn nav-active w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 shrink-0"><span>📊</span><span>維運總覽儀表板</span></button>
+      <button type="button" onclick="switchTab('memo')" id="nav-memo" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 text-left"><span>📝</span><span>長期追蹤與設備備忘錄看板</span></button>
+      <button type="button" onclick="switchTab('pm')" id="nav-pm" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📅</span><span>PM定檢萬年曆與雜事</span></button>
+      <button type="button" onclick="switchTab('overhaul')" id="nav-overhaul" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🔧</span><span>機組大修 (自訂日期)</span></button>
+      <button type="button" onclick="switchTab('procurement')" id="nav-procurement" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>採購與發包看板</span></button>
+      <button type="button" onclick="switchTab('dispatch')" id="nav-dispatch" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>👥</span><span>日誌與派工 (AI拆解)</span></button>
+      <button type="button" onclick="switchTab('equipment')" id="nav-equipment" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🔩</span><span>設備圖面與庫位</span></button>
+      <button type="button" onclick="switchTab('users')" id="nav-users" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0">
         <span class="flex items-center gap-2.5"><span>👑</span><span>帳號權限審核</span></span>
         <span id="pendingUsersBadge" class="hidden font-mono-num text-xs px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold">0</span>
       </button>
-      <button type="button" onclick="switchTab('backup')" id="nav-backup" class="nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 mt-0 lg:mt-4 border border-slate-200 lg:border-none"><span>💾</span><span class="font-bold">匯出Excel與備份</span></button>
+      <button type="button" onclick="switchTab('backup')" id="nav-backup" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 mt-0 lg:mt-4 border border-slate-200 lg:border-none"><span>💾</span><span class="font-bold">匯出Excel與備份</span></button>
     </nav>
   </aside>
 
@@ -72,8 +78,8 @@
     <div class="hero-banner rounded-2xl p-5 lg:px-7 text-white flex flex-wrap items-center justify-between gap-3 shadow-md">
       <div>
         <div class="text-[11px] font-bold text-sky-200 tracking-wider uppercase">JIANSHAN POWER PLANT · ELECTRICAL MAINTENANCE CONTROL ROOM</div>
-        <h1 class="text-xl lg:text-2xl font-bold tracking-tight mt-0.5">控制室設備定檢與採購總覽儀表板</h1>
-        <p class="text-xs text-sky-100 mt-1 opacity-95">數據即時連動 Google Firebase 雲端資料庫</p>
+        <h1 id="heroTitle" class="text-xl lg:text-2xl font-bold tracking-tight mt-0.5">控制室設備定檢與採購總覽儀表板</h1>
+        <p id="heroSubtitle" class="text-xs text-sky-100 mt-1 opacity-95">數據即時連動 Google Firebase 雲端資料庫</p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <div id="currentUserBadge" class="text-[13px] font-bold text-sky-100 bg-sky-900/30 px-3 py-1.5 rounded-lg border border-sky-400/20"></div>
@@ -83,7 +89,7 @@
     </div>
 
     <!-- TAB 1: 總覽 -->
-    <section id="tab-dashboard" class="tab-panel space-y-6">
+    <section id="tab-dashboard" data-admin-only="true" class="hidden tab-panel space-y-6">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-sky-600 shadow-sm"><div class="text-xs font-bold text-slate-600">🛠️ <span id="dashYrTxt">116</span>年定檢總應檢數</div><div id="kpiTotPm" class="text-2xl font-bold font-mono-num text-slate-900 mt-2">0 項</div><div id="kpiDonePm" class="text-xs font-bold text-sky-700 mt-1 font-mono-num">已完成 0 項 (達成率 0.0%)</div></div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-amber-500 shadow-sm"><div class="text-xs font-bold text-slate-600">⚠️ 定檢待執行 / 進行中</div><div id="kpiRemPm" class="text-2xl font-bold font-mono-num text-amber-600 mt-2">0 項</div><div id="kpiRemPmSub" class="text-xs text-slate-500 mt-1 font-mono-num">含 0 項工單 (0 次檢核)</div></div>
@@ -102,17 +108,17 @@
       </div>
     </section>
 
-    <!-- TAB 1.5: 系統連結與長期異常追蹤 (7.0 版全面強化：大型異常追蹤看板 + 可編輯網站帳密與連結) -->
+    <!-- TAB 1.5: 長期追蹤與設備備忘錄看板 (管理員與一般同仁皆可檢視與維護) -->
     <section id="tab-memo" class="hidden tab-panel space-y-6">
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
         
-        <!-- 左側 (佔 7 欄)：長期異常追蹤與設備備忘錄看板 (加寬加高，支援分類、機組標籤與狀態切換) -->
+        <!-- 左側 (佔 7 欄)：長期追蹤與設備備忘錄看板 (加寬加高，支援分類、機組標籤與狀態切換) -->
         <div class="xl:col-span-7 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col space-y-4">
           <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
             <div class="flex items-center gap-2">
               <span class="text-xl">⚠️</span>
               <div>
-                <h2 class="text-base font-bold text-slate-900">長期異常追蹤與設備備忘錄看板</h2>
+                <h2 class="text-base font-bold text-slate-900">長期追蹤與設備備忘錄看板</h2>
                 <p class="text-[11px] text-slate-500">記錄跨月待修設備、待料追蹤、變壓器分接頭與重要檢修提醒</p>
               </div>
             </div>
@@ -162,15 +168,15 @@
       </div>
     </section>
 
-    <!-- TAB 2: 定檢萬年曆 -->
-    <section id="tab-pm" class="hidden tab-panel space-y-6">
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between"><div class="flex flex-wrap gap-2"><button type="button" onclick="setPmFilter('all')" id="pmFilter-all" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs">全部項目 (54項)</button><button type="button" onclick="setPmFilter('included')" id="pmFilter-included" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">本年度應檢 (Y)</button><button type="button" onclick="setPmFilter('pending')" id="pmFilter-pending" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">尚有未完成 (V)</button></div><input type="text" id="pmSearch" oninput="renderPm()" placeholder="🔍 搜尋 SAP 編號或名稱..." class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 lg:w-64 focus:outline-none focus:border-sky-500"></div>
+    <!-- TAB 2: PM定檢萬年曆 -->
+    <section id="tab-pm" data-admin-only="true" class="hidden tab-panel space-y-6">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between"><div class="flex flex-wrap gap-2"><button type="button" onclick="setPmFilter('all')" id="pmFilter-all" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs">全部項目 (<span id="pmTotalCount">0</span>項)</button><button type="button" onclick="setPmFilter('included')" id="pmFilter-included" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">本年度應檢 (Y)</button><button type="button" onclick="setPmFilter('pending')" id="pmFilter-pending" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">尚有未完成 (V)</button></div><input type="text" id="pmSearch" oninput="renderPm()" placeholder="🔍 搜尋 PM 編號或項目名稱..." class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 lg:w-64 focus:outline-none focus:border-sky-500"></div>
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-amber-50 border-b border-amber-200"><h2 class="text-sm font-bold text-amber-950">📋 每月固定行政例行作業</h2></div><div class="table-container"><table class="w-full text-left min-w-[800px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-12">項次</th><th class="py-2.5 px-4 w-28">期限</th><th class="py-2.5 px-4">作業名稱</th><th class="py-2.5 px-4 text-center w-28">狀態</th><th class="py-2.5 px-4">備註與路徑</th></tr></thead><tbody id="rtBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
-      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 SAP 預防保養定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-1">各年份紀錄獨立儲存互不干擾；點擊任意月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工)</span></p></div><button type="button" onclick="resetCurrentYearPm()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div><div class="table-container"><table class="w-full text-left min-w-[1200px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th class="py-2.5 px-1 text-center w-8">1</th><th class="py-2.5 px-1 text-center w-8">2</th><th class="py-2.5 px-1 text-center w-8">3</th><th class="py-2.5 px-1 text-center w-8">4</th><th class="py-2.5 px-1 text-center w-8">5</th><th class="py-2.5 px-1 text-center w-8">6</th><th class="py-2.5 px-1 text-center w-8">7</th><th class="py-2.5 px-1 text-center w-8">8</th><th class="py-2.5 px-1 text-center w-8">9</th><th class="py-2.5 px-1 text-center w-8">10</th><th class="py-2.5 px-1 text-center w-8">11</th><th class="py-2.5 px-1 text-center w-8">12</th><th class="py-2.5 px-3 text-center">本年狀態</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
+      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-1">支援 Google 試算表動態同步與管理員新增／修改週期／刪除；點擊月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工＋自動記錄 MM/DD HH:mm)</span>，再點一次取消 O 切回 V 並清除時間</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" onclick="openPmModal()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" onclick="syncPmFromSheet(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">☁️ 同步試算表</button><button type="button" onclick="configureAppsScriptUrl()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button><button type="button" onclick="resetCurrentYearPm()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th class="py-2.5 px-1 text-center w-14">1</th><th class="py-2.5 px-1 text-center w-14">2</th><th class="py-2.5 px-1 text-center w-14">3</th><th class="py-2.5 px-1 text-center w-14">4</th><th class="py-2.5 px-1 text-center w-14">5</th><th class="py-2.5 px-1 text-center w-14">6</th><th class="py-2.5 px-1 text-center w-14">7</th><th class="py-2.5 px-1 text-center w-14">8</th><th class="py-2.5 px-1 text-center w-14">9</th><th class="py-2.5 px-1 text-center w-14">10</th><th class="py-2.5 px-1 text-center w-14">11</th><th class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
     </section>
 
     <!-- TAB 3: 機組大修 -->
-    <section id="tab-overhaul" class="hidden tab-panel space-y-6">
+    <section id="tab-overhaul" data-admin-only="true" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-4 items-end">
         <div><label class="text-[11px] font-bold text-slate-500 block mb-1">選擇機組</label><select id="ohUnit" onchange="saveOhMeta()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-slate-50"><option value="#1 D/G">#1 D/G</option><option value="#2 D/G">#2 D/G</option><option value="#3 D/G">#3 D/G</option><option value="#4 D/G">#4 D/G</option><option value="#5 D/G">#5 D/G</option><option value="#6 D/G">#6 D/G</option><option value="#7 D/G">#7 D/G</option><option value="#8 D/G">#8 D/G</option><option value="#9 D/G">#9 D/G</option><option value="#10 D/G">#10 D/G</option><option value="#11 D/G">#11 D/G</option><option value="#12 D/G">#12 D/G</option></select></div>
         <div><label class="text-[11px] font-bold text-slate-500 block mb-1">工期天數</label><select id="ohDays" onchange="saveOhMeta()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-slate-50 text-sky-800"><option value="48天">48天標準</option><option value="53天">53天擴大</option></select></div>
@@ -260,7 +266,7 @@
     </section>
 
     <!-- TAB 5: 雙班派工日誌 -->
-    <section id="tab-dispatch" class="hidden tab-panel space-y-6">
+    <section id="tab-dispatch" data-admin-only="true" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div class="flex items-center gap-2"><h2 class="text-base font-bold text-slate-900">🤖 貼上今日工作日誌 AI 自動拆解</h2><span class="text-xs text-slate-500">(支援台電格式對位輸出)</span></div>
@@ -288,7 +294,7 @@
     </section>
 
     <!-- TAB 6: 設備圖面與庫位 (7.0 版全面強化：分類篩選按鈕 + 機組篩選 + 表格/卡片雙檢視) -->
-    <section id="tab-equipment" class="hidden tab-panel space-y-5">
+    <section id="tab-equipment" data-admin-only="true" class="hidden tab-panel space-y-5">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
@@ -340,7 +346,7 @@
     </section>
 
     <!-- TAB 7: 帳號權限審核 -->
-    <section id="tab-users" class="hidden tab-panel space-y-6">
+    <section id="tab-users" data-admin-only="true" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
         <div class="px-5 py-4 bg-indigo-50 border-b border-indigo-200"><h2 class="text-base font-bold text-indigo-950">👑 電機課同仁帳號申請審核與角色權限管理</h2></div>
         <div class="table-container">
@@ -353,7 +359,7 @@
     </section>
 
     <!-- TAB 8: 匯出 Excel 與備份 -->
-    <section id="tab-backup" class="hidden tab-panel space-y-6">
+    <section id="tab-backup" data-admin-only="true" class="hidden tab-panel space-y-6">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
           <div class="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center text-2xl">📊</div>
@@ -375,7 +381,7 @@
     </section>
   </main>
 
-  <!-- === 長期異常追蹤 Modal (新增/編輯) === -->
+  <!-- === 長期追蹤與設備備忘錄 Modal (新增/編輯) === -->
   <div id="memoModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3">
@@ -483,8 +489,64 @@
   </div>
 
   <!-- === 設備與 Excel 匯入 Modal === -->
-  <div id="eqModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200"><div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="text-base font-bold text-slate-900">🔩 新增/編輯設備與圖面</h3><button type="button" onclick="closeEqModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button></div><input type="hidden" id="editEqIdx" value="-1"><div class="space-y-3.5 text-xs"><div><label class="block font-bold mb-1 text-sky-800">設備 / 備品名稱 *</label><input type="text" id="nEqName" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-sky-50/30"></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-slate-700 mb-1">所屬機組</label><input type="text" id="nEqUnit" placeholder="如：#1、海淡室" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div><div><label class="block font-bold text-slate-700 mb-1">廠房期別</label><input type="text" id="nEqPhase" placeholder="如：一期機組" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-slate-700 mb-1">設備分類</label><select id="nEqType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold"><option value="輔機馬達/泵浦">輔機馬達/泵浦</option><option value="發電機/勵磁機">發電機/勵磁機</option><option value="變壓器/比流器">變壓器/比流器</option><option value="高低壓配電盤/斷路器">高低壓配電盤/斷路器</option><option value="GIS/開關場設備">GIS/開關場設備</option><option value="充電機/蓄電池/UPS">充電機/蓄電池/UPS</option><option value="電動閥/天車/鐵捲門">電動閥/天車/鐵捲門</option><option value="常用耗材/電驛/保險絲">常用耗材/電驛/保險絲</option></select></div><div><label class="block font-bold mb-1 text-emerald-700">材料庫房庫位</label><input type="text" id="nEqWare" placeholder="如：A架-02層" class="w-full border border-emerald-300 rounded-lg px-3 py-2 bg-emerald-50/50"></div></div><div><label class="block font-bold mb-1 text-rose-700">🛑 停電隔離範圍與步驟 / 備品規格</label><textarea id="nEqIso" rows="3" class="w-full border border-rose-300 rounded-lg px-3 py-2 bg-rose-50/50 leading-relaxed"></textarea></div><div><label class="block font-bold mb-1 text-indigo-700">🔗 單線圖 / 位置圖 Google Drive 連結</label><input type="text" id="nEqLink" placeholder="https://drive.google.com/..." class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/50"></div></div><div class="flex justify-end gap-2 pt-3 border-t border-slate-100"><button type="button" onclick="closeEqModal()" class="px-5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">取消</button><button type="button" onclick="saveEq()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md transition-colors">儲存設備</button></div></div></div>
-  <div id="batchEqModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200"><div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="text-base font-bold text-slate-900">📥 批次匯入 SAP 備品與設備清冊 (支援一次貼上 300+ 筆)</h3><button type="button" onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button></div><p class="text-xs text-slate-600 leading-relaxed">請在 Excel 依序選取以下欄位並按 <b>Ctrl + C</b> 複製，直接貼入下方框內：<br><span class="font-mono bg-slate-100 px-2 py-0.5 rounded text-sky-800 font-bold">設備名稱 [Tab] 所屬機組 [Tab] 設備分類 [Tab] 廠房期別 [Tab] 停電隔離步驟 [Tab] 倉庫庫位 [Tab] 圖面連結</span></p><textarea id="batchEqTextarea" rows="8" placeholder="在此貼上從 Excel 複製的多列備品資料..." class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono bg-slate-50"></textarea><div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button><button type="button" onclick="processBatchEq()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md">確認批次匯入</button></div></div></div>
+  <div id="eqModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200"><div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="text-base font-bold text-slate-900">🔩 新增/編輯設備與圖面</h3><button type="button" onclick="closeEqModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button></div><input type="hidden" id="editEqIdx" value="-1"><div class="space-y-3.5 text-xs"><div><label class="block font-bold mb-1 text-sky-800">設備 / 備品名稱 *</label><input type="text" id="nEqName" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-sky-50/30"></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-slate-700 mb-1">所屬機組</label><input type="text" id="nEqUnit" placeholder="如：#1、海淡室" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div><div><label class="block font-bold text-slate-700 mb-1">廠房期別</label><input type="text" id="nEqPhase" placeholder="如：一期機組" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-slate-700 mb-1">設備分類</label><select id="nEqType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold"><option value="輔機馬達/泵浦">輔機馬達/泵浦</option><option value="發電機/勵磁機">發電機/勵磁機</option><option value="變壓器/比流器">變壓器/比流器</option><option value="高低壓配電盤/斷路器">高低壓配電盤/斷路器</option><option value="GIS/開關場設備">GIS/開關場設備</option><option value="充電機/蓄電池/UPS">充電機/蓄電池/UPS</option><option value="電動閥/天車/鐵捲門">電動閥/天車/鐵捲門</option><option value="常用耗材/電驛/保險絲">常用耗材/電驛/保險絲</option></select></div><div><label class="block font-bold mb-1 text-emerald-700">材料庫房庫位</label><input type="text" id="nEqWare" placeholder="如：A架-02層" class="w-full border border-emerald-300 rounded-lg px-3 py-2 bg-emerald-50/50"></div></div><div><label class="block font-bold mb-1 text-rose-700">🛑 停電隔離範圍與步驟 / 備品規格</label><textarea id="nEqIso" rows="3" class="w-full border border-rose-300 rounded-lg px-3 py-2 bg-rose-50/50 leading-relaxed"></textarea></div><div><label class="block font-bold mb-1 text-indigo-700">🔗 單線圖 / 位置圖 Google Drive 連結</label><input type="text" id="nEqLink" placeholder="https://drive.google.com/..." class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/50"></div></div><div class="flex justify-end gap-2 pt-3 border-t border-slate-100"><button type="button" onclick="closeEqModal()" class="px-5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">取消</button><button type="button" onclick="saveEq()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md transition-colors">儲存設備</button></div></div></div>
+  <div id="batchEqModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200"><div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="text-base font-bold text-slate-900">📥 批次匯入 SAP 備品與設備清冊 (支援一次貼上 300+ 筆)</h3><button type="button" onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button></div><p class="text-xs text-slate-600 leading-relaxed">請在 Excel 依序選取以下欄位並按 <b>Ctrl + C</b> 複製，直接貼入下方框內：<br><span class="font-mono bg-slate-100 px-2 py-0.5 rounded text-sky-800 font-bold">設備名稱 [Tab] 所屬機組 [Tab] 設備分類 [Tab] 廠房期別 [Tab] 停電隔離步驟 [Tab] 倉庫庫位 [Tab] 圖面連結</span></p><textarea id="batchEqTextarea" rows="8" placeholder="在此貼上從 Excel 複製的多列備品資料..." class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono bg-slate-50"></textarea><div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button><button type="button" onclick="processBatchEq()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md">確認批次匯入</button></div></div></div>
+
+  <!-- === PM定檢萬年曆 項目新增/編輯 Modal（僅管理員） === -->
+  <div id="pmModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900" id="pmModalTitle">🔧 新增 / 編輯 PM定檢項目</h3>
+        <button type="button" onclick="closePmModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="editPmIdx" value="-1">
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block font-bold mb-1 text-sky-800">PM 編號 *</label><input type="text" id="nPmCode" placeholder="如：0301-EH-299" class="w-full border border-sky-300 rounded-lg px-3 py-2 font-mono-num font-bold"></div>
+          <div><label class="block font-bold mb-1">週期規則 *</label>
+            <select id="nPmRule" onchange="onPmRuleChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 font-bold">
+              <option value="fixed">每年（固定每年施作）</option>
+              <option value="odd">單數年（如 115、117、119）</option>
+              <option value="even">雙數年（如 116、118、120）</option>
+              <option value="parity">單雙年輪替（單年變壓器／雙年發電機）</option>
+              <option value="mod">多年週期（依基準年＋間隔年數）</option>
+              <option value="cgis6">6年外檢 / 12年內檢（依基準年）</option>
+              <option value="relay_plan">依年度計畫</option>
+              <option value="sf6_rule">SF6 年度規則</option>
+              <option value="harmonic_stop">停辦 / 備查</option>
+            </select>
+          </div>
+        </div>
+        <div><label class="block font-bold mb-1 text-sky-800">定檢項目名稱 *</label><input type="text" id="nPmName" placeholder="請輸入定檢項目內容" class="w-full border border-sky-300 rounded-lg px-3 py-2 font-bold"></div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div><label class="block font-bold mb-1">週期說明文字</label><input type="text" id="nPmCycle" placeholder="如：每年、單數年" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+          <div><label class="block font-bold mb-1">基準民國年</label><input type="number" id="nPmBase" value="116" min="100" max="250" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
+          <div><label class="block font-bold mb-1">間隔年數</label><input type="number" id="nPmPeriod" value="1" min="1" max="20" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1.5 text-slate-700">預設應檢月份（勾選欲排定月份）</label>
+          <div id="nPmMonthsGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="1"> 1月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="2"> 2月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="3"> 3月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="4"> 4月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="5"> 5月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="6"> 6月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="7"> 7月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="8"> 8月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="9"> 9月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="10"> 10月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="11"> 11月</label>
+            <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="12"> 12月</label>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="closePmModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+        <button type="button" onclick="savePmItem()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">儲存並同步試算表</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -525,6 +587,7 @@
 
     let state = {
       targetYear: 116,
+      appsScriptUrl: '',
       pmItems: buildDefaultPmItems(),
       routines: [],
       overhaul: { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] },
@@ -540,11 +603,68 @@
     let memoFilter = 'all';
     let eqCatFilter = 'all';
     let eqViewMode = 'card';
+    let currentUserRole = null;
+    let currentUserEmail = '';
+    let roleAccessApplied = false;
+    let initialSheetSynced = false;
 
-    function isPmIncluded(it, yr) { if (it.rule === 'harmonic_stop') return yr <= 115; if (it.rule === 'parity' || it.rule === 'sf6_rule' || it.rule === 'relay_plan') return true; if (it.rule === 'mod' || it.rule === 'cgis6') return yr >= it.base && ((yr - it.base) % it.period === 0); return true; }
-    function getPmMonths(it, yr) { if (!isPmIncluded(it, yr)) return []; if (it.rule === 'sf6_rule') return yr === 115 ? [3] : [8]; if (it.rule === 'parity') return (yr % 2 === 1) ? [5] : [6]; if (it.rule === 'relay_plan') return yr === 115 ? [10] : [4]; return it.months || []; }
-    function getPmDisplayName(it, yr) { if (it.rule === 'parity') { return (yr % 2 === 1) ? '主配變壓器絕緣試驗 <span class="text-[10px] text-amber-700 font-bold">(單數年)</span>' : '發電機絕緣試驗 <span class="text-[10px] text-sky-700 font-bold">(雙數年)</span>'; } if (it.rule === 'cgis6' && isPmIncluded(it, yr)) { const isInner = ((yr - it.base) % 12 === 0) && (yr > it.base); return `${it.name} <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">${isInner ? '12年內檢' : '6年外檢'}</span>`; } if (it.rule === 'harmonic_stop' && yr > 115) { return `${it.name} <span class="text-[10px] text-slate-400">(綜研所不再施作)</span>`; } return it.name; }
-    function ensureYearSchedules(yr) { const yKey = String(yr); let changed = false; const defaultMetaMap = {}; PM_DATA.forEach(d => { defaultMetaMap[d[1]] = { rule: d[4], base: d[5], period: d[6], months: d[7], cycle: d[3] }; }); (state.pmItems || []).forEach(it => { if (defaultMetaMap[it.code]) Object.assign(it, defaultMetaMap[it.code]); if (!it.schedulesByYear) it.schedulesByYear = {}; if (it.schedule && Object.keys(it.schedule).length > 0 && !it.schedulesByYear['115']) { it.schedulesByYear['115'] = { ...it.schedule }; delete it.schedule; changed = true; } if (!it.schedulesByYear[yKey]) { const gen = {}; getPmMonths(it, yr).forEach(m => { gen[String(m)] = 'V'; }); it.schedulesByYear[yKey] = gen; changed = true; } }); return changed; }
+    function isAdminUser() { return currentUserRole === 'admin'; }
+
+    function formatPmTimestamp(d = new Date()) {
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${mm}/${dd} ${hh}:${mi}`;
+    }
+
+    function isPmIncluded(it, yr) {
+      if (it.rule === 'harmonic_stop') return yr <= 115;
+      if (it.rule === 'odd') return yr % 2 === 1;
+      if (it.rule === 'even') return yr % 2 === 0;
+      if (it.rule === 'parity' || it.rule === 'sf6_rule' || it.rule === 'relay_plan') return true;
+      if (it.rule === 'mod' || it.rule === 'cgis6') return yr >= Number(it.base || 116) && ((yr - Number(it.base || 116)) % Math.max(1, Number(it.period || 1)) === 0);
+      return true;
+    }
+    function getPmMonths(it, yr) {
+      if (!isPmIncluded(it, yr)) return [];
+      if (it.rule === 'sf6_rule') return yr === 115 ? [3] : [8];
+      if (it.rule === 'parity') return (yr % 2 === 1) ? [5] : [6];
+      if (it.rule === 'relay_plan') return yr === 115 ? [10] : [4];
+      return Array.isArray(it.months) ? it.months : [];
+    }
+    function getPmDisplayName(it, yr) {
+      if (it.rule === 'parity') { return (yr % 2 === 1) ? '主配變壓器絕緣試驗 <span class="text-[10px] text-amber-700 font-bold">(單數年)</span>' : '發電機絕緣試驗 <span class="text-[10px] text-sky-700 font-bold">(雙數年)</span>'; }
+      if (it.rule === 'odd') { return `${it.name} <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">單數年</span>`; }
+      if (it.rule === 'even') { return `${it.name} <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">雙數年</span>`; }
+      if (it.rule === 'cgis6' && isPmIncluded(it, yr)) { const isInner = ((yr - Number(it.base || 116)) % 12 === 0) && (yr > Number(it.base || 116)); return `${it.name} <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">${isInner ? '12年內檢' : '6年外檢'}</span>`; }
+      if (it.rule === 'harmonic_stop' && yr > 115) { return `${it.name} <span class="text-[10px] text-slate-400">(綜研所不再施作)</span>`; }
+      return it.name;
+    }
+    function ensureYearSchedules(yr) {
+      const yKey = String(yr);
+      let changed = false;
+      const defaultMetaMap = {};
+      PM_DATA.forEach(d => { defaultMetaMap[d[1]] = { rule: d[4], base: d[5], period: d[6], months: d[7], cycle: d[3] }; });
+      (state.pmItems || []).forEach(it => {
+        if (!it.customEdited && !it.rule && defaultMetaMap[it.code]) Object.assign(it, defaultMetaMap[it.code]);
+        if (!it.schedulesByYear) it.schedulesByYear = {};
+        if (!it.completedAtByYear) it.completedAtByYear = {};
+        if (!it.completedAtByYear[yKey]) it.completedAtByYear[yKey] = {};
+        if (it.schedule && Object.keys(it.schedule).length > 0 && !it.schedulesByYear['115']) {
+          it.schedulesByYear['115'] = { ...it.schedule };
+          delete it.schedule;
+          changed = true;
+        }
+        if (!it.schedulesByYear[yKey]) {
+          const gen = {};
+          getPmMonths(it, yr).forEach(m => { gen[String(m)] = 'V'; });
+          it.schedulesByYear[yKey] = gen;
+          changed = true;
+        }
+      });
+      return changed;
+    }
 
     function detectContractStage(p) {
       if (p.stage && ['第一階段', '第二階段', '第三階段', '第四階段', '第五階段', '全案廢標作廢'].includes(p.stage)) return p.stage;
@@ -638,6 +758,87 @@
       if (usersUnsub) { usersUnsub(); usersUnsub = null; }
     }
 
+    function showToast(msg) {
+      if (!msg) return;
+      const msgEl = document.getElementById('toastMsg');
+      const el = document.getElementById('toastBox');
+      if (!msgEl || !el) return;
+      msgEl.textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 2400);
+    }
+
+    // 嚴格角色權限隔離：一般電機課同仁（role != 'admin'）僅保留採購追蹤與長期追蹤與設備備忘錄看板，其餘分頁 DOM 與路由完全移除
+    function applyRoleAccess(isAdmin) {
+      if (roleAccessApplied) return;
+      roleAccessApplied = true;
+      if (!isAdmin) {
+        document.querySelectorAll('[data-admin-only="true"]').forEach(el => el.remove());
+        const navC = document.getElementById('nav-proc-contract');
+        const navS = document.getElementById('nav-proc-small');
+        const navM = document.getElementById('nav-memo');
+        if (navC) navC.classList.remove('hidden');
+        if (navS) navS.classList.remove('hidden');
+        if (navM) navM.classList.remove('hidden');
+        const heroTitle = document.getElementById('heroTitle');
+        const heroSub = document.getElementById('heroSubtitle');
+        if (heroTitle) heroTitle.textContent = '採購追蹤與設備備忘錄看板';
+        if (heroSub) heroSub.textContent = '電機課同仁專屬發包採購、小額驗收與長期追蹤備忘錄看板';
+        const params = new URLSearchParams(window.location.search);
+        const reqTab = (params.get('tab') || '').trim();
+        const hash = window.location.hash;
+        if (reqTab === 'memo' || hash === '#memo') {
+          switchTab('memo');
+          return;
+        }
+        const initSub = (params.get('sub') === 'small' || params.get('type') === '小額' || hash === '#small') ? '小額' : '發包';
+        // 清除任何試圖透過網址參數進入未授權頁面的參數
+        if ((params.has('tab') && reqTab !== 'procurement' && reqTab !== 'memo') || (hash && hash !== '#small' && hash !== '#contract' && hash !== '#memo')) {
+          try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+        }
+        openProcurementView(initSub);
+      } else {
+        document.querySelectorAll('nav [data-admin-only="true"], #nav-memo, #targetYearBox').forEach(el => el.classList.remove('hidden'));
+        const navC = document.getElementById('nav-proc-contract');
+        const navS = document.getElementById('nav-proc-small');
+        if (navC) navC.remove();
+        if (navS) navS.remove();
+        const params = new URLSearchParams(window.location.search);
+        const reqTab = (params.get('tab') || window.location.hash.replace(/^#/, '') || 'dashboard').trim();
+        const validAdminTabs = ['dashboard', 'memo', 'pm', 'overhaul', 'procurement', 'dispatch', 'equipment', 'users', 'backup'];
+        switchTab(validAdminTabs.includes(reqTab) ? reqTab : 'dashboard');
+      }
+    }
+
+    function openProcurementView(type) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const procPanel = document.getElementById('tab-procurement');
+      if (procPanel) procPanel.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => { b.classList.remove('nav-active'); b.classList.add('bg-transparent'); });
+      const activeBtn = document.getElementById(type === '小額' ? 'nav-proc-small' : 'nav-proc-contract');
+      if (activeBtn) activeBtn.classList.add('nav-active');
+      setProcTypeFilter(type === '小額' ? '小額' : '發包');
+    }
+
+    function enforceRouteGuard() {
+      if (!roleAccessApplied) return;
+      if (!isAdminUser()) {
+        const hash = window.location.hash;
+        if (hash === '#memo') {
+          switchTab('memo');
+          return;
+        }
+        if (hash && hash !== '#contract' && hash !== '#small') {
+          try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+        }
+        openProcurementView(hash === '#small' ? '小額' : procFilter);
+      }
+    }
+    window.addEventListener('hashchange', enforceRouteGuard);
+    window.addEventListener('popstate', enforceRouteGuard);
+
     function subscribeMainState() {
       if (mainStateUnsub) return;
       mainStateUnsub = db.collection('control_room').doc('main_state').onSnapshot(doc => {
@@ -645,18 +846,26 @@
           if (doc.exists) {
             const d = doc.data(); state = { ...state, ...d };
             if (!state.targetYear) state.targetYear = 116;
-            if (!state.pmItems || state.pmItems.length === 0) state.pmItems = buildDefaultPmItems();
+            if (!state.pmItems) state.pmItems = buildDefaultPmItems();
             if (!state.overhaul) state.overhaul = { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] };
             if (!state.procurements) state.procurements = [];
             if (!state.equipments) state.equipments = [];
             if (!state.sysLinks) state.sysLinks = DEFAULT_SYS_LINKS;
             if (!state.memoTasks) state.memoTasks = DEFAULT_MEMO_TASKS;
-            const migrated = ensureYearSchedules(state.targetYear);
-            if (migrated) db.collection('control_room').doc('main_state').set(state);
+            if (isAdminUser()) {
+              const migrated = ensureYearSchedules(state.targetYear);
+              if (migrated) db.collection('control_room').doc('main_state').set(state);
+              if (state.appsScriptUrl && !initialSheetSynced) {
+                initialSheetSynced = true;
+                syncPmFromSheet(false);
+              }
+            }
             renderAll();
-          } else {
+          } else if (isAdminUser()) {
             ensureYearSchedules(state.targetYear);
             db.collection('control_room').doc('main_state').set(state);
+          } else {
+            renderAll();
           }
         } catch (err) {
           console.error('Render error:', err);
@@ -683,15 +892,20 @@
           return;
         }
 
+        currentUserEmail = user.email || '';
+        const isAdmin = isRoot || (prof && prof.role === 'admin');
+        currentUserRole = isAdmin ? 'admin' : (prof && prof.role ? prof.role : 'member');
+
         if (prof && prof.name) {
-          document.getElementById('currentUserBadge').textContent = `${prof.name} (${prof.title || (isRoot ? '管理員' : '同仁')})`;
+          document.getElementById('currentUserBadge').textContent = `${prof.name} (${prof.title || (isAdmin ? '管理員' : '同仁')})`;
         } else {
           document.getElementById('currentUserBadge').textContent = isRoot ? '葉維謹 (管理員)' : (user.displayName || user.email);
         }
 
-        const isAdmin = isRoot || (prof && prof.role === 'admin');
+        // 先依角色嚴格隔離介面與路由（一般同仁不渲染任何非採購頁面）
+        applyRoleAccess(isAdmin);
+
         if (isAdmin) {
-          document.getElementById('nav-users').classList.remove('hidden');
           listenUsersCollection();
         }
 
@@ -707,29 +921,334 @@
 
     function listenUsersCollection() {
       if (usersUnsub) return;
-      usersUnsub = db.collection('users').onSnapshot(snap => { const list = []; let pending = 0; snap.forEach(d => { const u = d.data(); list.push(u); if (u.status === 'pending') pending++; }); const badge = document.getElementById('pendingUsersBadge'); if (pending > 0) { badge.textContent = pending; badge.classList.remove('hidden'); } else badge.classList.add('hidden'); document.getElementById('usersTableBody').innerHTML = list.map(u => { const isRoot = u.email === ROOT_ADMIN_EMAIL; const st = u.status === 'approved' ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✅ 已核准</span>' : (u.status === 'rejected' ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">⛔ 已停用</span>' : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ 待審核</span>'); return `<tr><td class="py-3 px-4 font-bold text-slate-900">${u.name}</td><td class="py-3 px-4 text-slate-600">${u.title} · ${u.team}</td><td class="py-3 px-4 font-mono-num text-slate-600">${u.email}</td><td class="py-3 px-4 text-center">${st}</td><td class="py-3 px-4 text-center"><select ${isRoot ? 'disabled' : ''} onchange="changeUserRole('${u.uid}',this.value)" class="border border-slate-300 rounded-lg px-2 py-1 font-bold text-xs"><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 管理員</option><option value="foreman" ${u.role === 'foreman' ? 'selected' : ''}>🛠️ 領班</option><option value="member" ${u.role === 'member' ? 'selected' : ''}>👷 一般同仁</option></select></td><td class="py-3 px-4 text-right space-x-1">${isRoot ? '<span class="text-slate-400">最高管理員</span>' : `<button type="button" onclick="setUserStatus('${u.uid}','approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">核准</button><button type="button" onclick="setUserStatus('${u.uid}','rejected')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold">停用</button>`}</td></tr>`; }).join(''); }, err => console.error('Users 監聽錯誤:', err));
+      if (!isAdminUser()) return;
+      usersUnsub = db.collection('users').onSnapshot(snap => { const list = []; let pending = 0; snap.forEach(d => { const u = d.data(); list.push(u); if (u.status === 'pending') pending++; }); const badge = document.getElementById('pendingUsersBadge'); if (badge) { if (pending > 0) { badge.textContent = pending; badge.classList.remove('hidden'); } else badge.classList.add('hidden'); } const body = document.getElementById('usersTableBody'); if (!body) return; body.innerHTML = list.map(u => { const isRoot = u.email === ROOT_ADMIN_EMAIL; const st = u.status === 'approved' ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✅ 已核准</span>' : (u.status === 'rejected' ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">⛔ 已停用</span>' : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ 待審核</span>'); return `<tr><td class="py-3 px-4 font-bold text-slate-900">${u.name}</td><td class="py-3 px-4 text-slate-600">${u.title} · ${u.team}</td><td class="py-3 px-4 font-mono-num text-slate-600">${u.email}</td><td class="py-3 px-4 text-center">${st}</td><td class="py-3 px-4 text-center"><select ${isRoot ? 'disabled' : ''} onchange="changeUserRole('${u.uid}',this.value)" class="border border-slate-300 rounded-lg px-2 py-1 font-bold text-xs"><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 管理員</option><option value="foreman" ${u.role === 'foreman' ? 'selected' : ''}>🛠️ 領班</option><option value="member" ${u.role === 'member' ? 'selected' : ''}>👷 一般同仁</option></select></td><td class="py-3 px-4 text-right space-x-1">${isRoot ? '<span class="text-slate-400">最高管理員</span>' : `<button type="button" onclick="setUserStatus('${u.uid}','approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">核准</button><button type="button" onclick="setUserStatus('${u.uid}','rejected')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold">停用</button>`}</td></tr>`; }).join(''); }, err => console.error('Users 監聽錯誤:', err));
     }
-    function setUserStatus(uid, status) { db.collection('users').doc(uid).update({ status }).then(() => pushState(status === 'approved' ? '✅ 已核准開通' : '⛔ 已停用帳號')); }
-    function changeUserRole(uid, role) { db.collection('users').doc(uid).update({ role }).then(() => pushState('✅ 已更新角色權限')); }
+    function setUserStatus(uid, status) { if (!isAdminUser()) return; db.collection('users').doc(uid).update({ status }).then(() => pushState(status === 'approved' ? '✅ 已核准開通' : '⛔ 已停用帳號')); }
+    function changeUserRole(uid, role) { if (!isAdminUser()) return; db.collection('users').doc(uid).update({ role }).then(() => pushState('✅ 已更新角色權限')); }
 
     function logout() { cleanupListeners(); clearRedirectGuard(); auth.signOut().then(() => safeRedirect('login.html?t=' + Date.now())); }
-    function pushState(msg) { db.collection('control_room').doc('main_state').set(state).then(() => { if(msg) { document.getElementById('toastMsg').textContent=msg; const el = document.getElementById('toastBox'); el.classList.remove('hidden'); el.classList.add('flex'); clearTimeout(window._tt); window._tt = setTimeout(()=> {el.classList.add('hidden');el.classList.remove('flex');}, 2200); } }); }
-    function switchTab(id) { document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden')); document.getElementById('tab-' + id).classList.remove('hidden'); document.querySelectorAll('.nav-btn').forEach(b => { b.classList.remove('nav-active'); b.classList.add('bg-transparent'); }); document.getElementById('nav-' + id).classList.add('nav-active'); if(id==='procurement') renderProc(); }
-    function copyEl(id) { const el = document.getElementById(id); el.select(); navigator.clipboard.writeText(el.value); pushState('已複製到剪貼簿'); }
-    function copyText(txt) { navigator.clipboard.writeText(txt); pushState('已複製：' + txt); }
-    function saveTargetYear() { const v = Number(document.getElementById('targetYearInput').value); if (v >= 100 && v <= 250) { state.targetYear = v; ensureYearSchedules(v); renderAll(); pushState(`🎯 已切換至民國 ${v} 年`); } }
-    function resetCurrentYearPm() { const yr = state.targetYear; if (!confirm(`確定要重置「民國 ${yr} 年」的定檢排程嗎？`)) return; const yKey = String(yr); state.pmItems.forEach(it => { const gen = {}; getPmMonths(it, yr).forEach(m => { gen[String(m)] = 'V'; }); if (!it.schedulesByYear) it.schedulesByYear = {}; it.schedulesByYear[yKey] = gen; }); renderAll(); pushState(`🔄 已重置民國 ${yr} 年定檢排程`); }
-    function setPmFilter(f) { pmFilter = f; document.querySelectorAll('.pm-filter-btn').forEach(b => b.className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs'); document.getElementById('pmFilter-' + f).className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs'; renderPm(); }
-    function togglePm(idx, m) { const yr = String(state.targetYear); const it = state.pmItems[idx]; if (!it.schedulesByYear) it.schedulesByYear = {}; if (!it.schedulesByYear[yr]) it.schedulesByYear[yr] = {}; const sch = it.schedulesByYear[yr]; const cur = sch[m] || ''; if (cur === 'V') sch[m] = 'O'; else if (cur === 'O') delete sch[m]; else sch[m] = 'V'; pushState(`✅ 已更新 ${yr}年 ${it.code} (${m}月)`); }
-    function toggleRt(idx) { state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成'; pushState('行政例行作業已更新'); }
+    function pushState(msg) { db.collection('control_room').doc('main_state').set(state).then(() => { if (msg) showToast(msg); }); }
+    function switchTab(id) {
+      const allowedMemberTabs = ['procurement', 'memo'];
+      if (!isAdminUser() && !allowedMemberTabs.includes(id)) {
+        openProcurementView(procFilter);
+        return;
+      }
+      const targetPanel = document.getElementById('tab-' + id);
+      if (!targetPanel) return;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      targetPanel.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => { b.classList.remove('nav-active'); b.classList.add('bg-transparent'); });
+      const navEl = document.getElementById('nav-' + id);
+      if (navEl) navEl.classList.add('nav-active');
+      if (id === 'procurement') renderProc();
+      if (id === 'memo') renderMemo();
+    }
+    function copyEl(id) { const el = document.getElementById(id); el.select(); navigator.clipboard.writeText(el.value); showToast('已複製到剪貼簿'); }
+    function copyText(txt) { navigator.clipboard.writeText(txt); showToast('已複製：' + txt); }
+    function saveTargetYear() {
+      if (!isAdminUser()) return;
+      const v = Number(document.getElementById('targetYearInput').value);
+      if (v >= 100 && v <= 250) {
+        state.targetYear = v;
+        ensureYearSchedules(v);
+        renderAll();
+        pushState(`🎯 已切換至民國 ${v} 年`);
+        if (state.appsScriptUrl) syncPmFromSheet(false);
+      }
+    }
+    function resetCurrentYearPm() {
+      if (!isAdminUser()) return;
+      const yr = state.targetYear;
+      if (!confirm(`確定要重置「民國 ${yr} 年」的 PM定檢萬年曆排程並清除本年完工時間嗎？`)) return;
+      const yKey = String(yr);
+      state.pmItems.forEach(it => {
+        const gen = {};
+        getPmMonths(it, yr).forEach(m => { gen[String(m)] = 'V'; });
+        if (!it.schedulesByYear) it.schedulesByYear = {};
+        if (!it.completedAtByYear) it.completedAtByYear = {};
+        it.schedulesByYear[yKey] = gen;
+        it.completedAtByYear[yKey] = {};
+      });
+      renderAll();
+      pushState(`🔄 已重置民國 ${yr} 年 PM定檢排程`);
+    }
+    function setPmFilter(f) {
+      if (!isAdminUser()) return;
+      pmFilter = f;
+      document.querySelectorAll('.pm-filter-btn').forEach(b => b.className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs');
+      document.getElementById('pmFilter-' + f).className = 'pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs';
+      renderPm();
+    }
 
-    function saveOhMeta() { state.overhaul.unit = document.getElementById('ohUnit').value; state.overhaul.days = document.getElementById('ohDays').value; state.overhaul.startDate = document.getElementById('ohStartDate').value; state.overhaul.endDate = document.getElementById('ohEndDate').value; pushState('大修參數已更新'); }
-    function updateOh(idx, val) { state.overhaul.tasks[idx].progress = Number(val); pushState('大修進度已更新'); }
+    // --- PM定檢萬年曆：點選 O 自動記錄完工時間 (MM/DD HH:mm)，取消 O 切回 V 清除時間 ---
+    function togglePm(idx, m, evt) {
+      if (!isAdminUser()) return;
+      const yr = String(state.targetYear);
+      const mKey = String(m);
+      const it = state.pmItems[idx];
+      if (!it) return;
+      if (!it.schedulesByYear) it.schedulesByYear = {};
+      if (!it.schedulesByYear[yr]) it.schedulesByYear[yr] = {};
+      if (!it.completedAtByYear) it.completedAtByYear = {};
+      if (!it.completedAtByYear[yr]) it.completedAtByYear[yr] = {};
 
-    function exportPmCsv() { const yr = String(state.targetYear); const headers = ['SAP編號', '檢修項目', '週期', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']; const rows = (state.pmItems || []).map(p => { const sch = (p.schedulesByYear && p.schedulesByYear[yr]) || {}; return [p.code, `"${p.name}"`, `"${p.cycle}"`, ...Array.from({ length: 12 }, (_, i) => sch[i + 1] || '')].join(','); }); const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_${yr}年定檢萬年曆.csv`; a.click(); }
-    function exportProcCsv() { const headers = ['類別', '階段', '採購案名', '負責人', '廠商', '預估金額', '決標金額', 'PR單號', 'ERP單號', 'SAP單號', '驗收單號', '交貨日', '狀態', '核定層級', '備註']; const rows = (state.procurements || []).map(p => [p.type, p.stage || '', `"${p.title}"`, p.owner || '', `"${p.vendor || ''}"`, p.amount || 0, p.awardAmt || 0, p.reqNo || '', p.erp || '', p.sap || '', p.val || '', p.dueDate || '', p.status, p.level || '', `"${p.note || ''}"`].join(',')); const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_採購清冊_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); }
-    function restoreJson(evt) { const file = evt.target.files[0]; if (!file) return; const r = new FileReader(); r.onload = (e) => { try { const p = JSON.parse(e.target.result); if (!p.pmItems) { alert('檔案格式不符！'); return; } state = p; ensureYearSchedules(state.targetYear || 116); pushState('✅ 成功還原資料庫！'); switchTab('dashboard'); } catch (err) { alert('讀取失敗：' + err.message); } }; r.readAsText(file); }
-    function downloadBackup() { const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `電機課完整備份_${new Date().toISOString().slice(0, 10)}.json`; a.click(); }
+      const sch = it.schedulesByYear[yr];
+      const comp = it.completedAtByYear[yr];
+      const cur = sch[mKey] || '';
+      let nextStatus = '';
+      let nextTs = '';
+
+      if (evt && evt.shiftKey) {
+        delete sch[mKey];
+        delete comp[mKey];
+        nextStatus = '';
+        nextTs = '';
+      } else if (cur === 'V') {
+        nextStatus = 'O';
+        nextTs = formatPmTimestamp();
+        sch[mKey] = 'O';
+        comp[mKey] = nextTs;
+      } else if (cur === 'O') {
+        nextStatus = 'V';
+        nextTs = '';
+        sch[mKey] = 'V';
+        delete comp[mKey];
+      } else {
+        nextStatus = 'V';
+        nextTs = '';
+        sch[mKey] = 'V';
+        delete comp[mKey];
+      }
+
+      const toastTxt = nextStatus === 'O'
+        ? `✅ ${yr}年 ${it.code} (${m}月) 已完工｜${nextTs}`
+        : (nextStatus === 'V' ? `↩️ ${yr}年 ${it.code} (${m}月) 已切回待辦 V（已清除完工時間）` : `已清空 ${yr}年 ${it.code} (${m}月)`);
+      renderAll();
+      pushState(toastTxt);
+      syncPmToSheet('togglePmCell', { code: it.code, name: it.name, year: Number(yr), month: Number(m), status: nextStatus, completedAt: nextTs });
+    }
+
+    // --- PM定檢萬年曆：管理員動態新增 / 編輯週期 / 刪除 + Google 試算表雙向同步 ---
+    function isValidAppsScriptUrl(url) {
+      return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(url || '').trim());
+    }
+
+    function configureAppsScriptUrl() {
+      if (!isAdminUser()) return;
+      const cur = state.appsScriptUrl || '';
+      const input = prompt('請輸入已部署的 Google Apps Script Web App 網址（格式：https://script.google.com/macros/s/.../exec；留空可清除）：', cur);
+      if (input === null) return;
+      const trimmed = input.trim();
+      if (trimmed && !isValidAppsScriptUrl(trimmed)) {
+        alert('網址格式不正確，須為正式 HTTPS 的 /exec 端點（https://script.google.com/macros/s/.../exec）。');
+        return;
+      }
+      state.appsScriptUrl = trimmed;
+      pushState(trimmed ? '✅ 已綁定 Google 試算表 Apps Script 端點' : '已清除 Apps Script 端點');
+      if (trimmed) syncPmFromSheet(true);
+    }
+
+    async function syncPmFromSheet(showAlertIfMissing = false) {
+      if (!isAdminUser()) return;
+      const url = (state.appsScriptUrl || '').trim();
+      if (!isValidAppsScriptUrl(url)) {
+        if (showAlertIfMissing) {
+          alert('尚未綁定 Google Apps Script /exec 網址。請先點選「⚙️ 試算表API」設定您的程式碼.gs 部署網址。');
+        }
+        return;
+      }
+      try {
+        showToast('☁️ 正在從 Google 試算表同步 PM定檢萬年曆...');
+        const resp = await fetch(`${url}?action=getPmItems&year=${encodeURIComponent(state.targetYear)}&t=${Date.now()}`);
+        const data = await resp.json();
+        if (!data || !data.ok || !Array.isArray(data.items)) {
+          throw new Error((data && data.error) || '試算表回傳格式異常');
+        }
+        const yKey = String(state.targetYear);
+        const existingByCode = {};
+        (state.pmItems || []).forEach(it => { existingByCode[it.code] = it; });
+        state.pmItems = data.items.map((row, idx) => {
+          const prev = existingByCode[row.code] || {};
+          const mergedSchedules = { ...(prev.schedulesByYear || {}), ...(row.schedulesByYear || {}) };
+          const mergedCompleted = { ...(prev.completedAtByYear || {}), ...(row.completedAtByYear || {}) };
+          if (row.schedule) mergedSchedules[yKey] = row.schedule;
+          if (row.completedAt) mergedCompleted[yKey] = row.completedAt;
+          return {
+            seq: row.seq || (idx + 1),
+            code: row.code,
+            name: row.name,
+            cycle: row.cycle || '每年',
+            rule: row.rule || 'fixed',
+            base: Number(row.base) || state.targetYear,
+            period: Number(row.period) || 1,
+            months: Array.isArray(row.months) ? row.months : [],
+            customEdited: true,
+            schedulesByYear: mergedSchedules,
+            completedAtByYear: mergedCompleted
+          };
+        });
+        ensureYearSchedules(state.targetYear);
+        renderAll();
+        pushState(`☁️ 已從試算表同步 ${state.pmItems.length} 項 PM定檢項目`);
+      } catch (err) {
+        console.error('試算表同步失敗:', err);
+        if (showAlertIfMissing) alert('從 Google 試算表同步失敗：' + err.message);
+      }
+    }
+
+    async function syncPmToSheet(action, payload) {
+      if (!isAdminUser()) return;
+      const url = (state.appsScriptUrl || '').trim();
+      if (!isValidAppsScriptUrl(url)) return;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, actorEmail: currentUserEmail, role: currentUserRole, ...payload })
+        });
+      } catch (err) {
+        console.warn('寫回 Google 試算表背景同步失敗（已安全保存於 Firestore）:', err);
+      }
+    }
+
+    function onPmRuleChange() {
+      const rule = document.getElementById('nPmRule').value;
+      const cycleEl = document.getElementById('nPmCycle');
+      const periodEl = document.getElementById('nPmPeriod');
+      const map = {
+        fixed: { cycle: '每年', period: 1 },
+        odd: { cycle: '單數年', period: 2 },
+        even: { cycle: '雙數年', period: 2 },
+        parity: { cycle: '單雙年輪替', period: 1 },
+        mod: { cycle: '3年週期', period: 3 },
+        cgis6: { cycle: '6年外/12年內', period: 6 },
+        relay_plan: { cycle: '依年度計畫', period: 1 },
+        sf6_rule: { cycle: '每年(SF6規則)', period: 1 },
+        harmonic_stop: { cycle: '停辦/備查', period: 1 }
+      };
+      if (map[rule]) {
+        cycleEl.value = map[rule].cycle;
+        periodEl.value = map[rule].period;
+      }
+    }
+
+    function closePmModal() {
+      const modal = document.getElementById('pmModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function openPmModal(idx = -1) {
+      if (!isAdminUser()) return;
+      const isEdit = idx >= 0;
+      document.getElementById('pmModalTitle').textContent = isEdit ? '✏️ 編輯 PM定檢項目與週期規則' : '➕ 新增 PM定檢項目';
+      document.getElementById('editPmIdx').value = idx;
+      const it = isEdit
+        ? state.pmItems[idx]
+        : { code: '', name: '', rule: 'fixed', cycle: '每年', base: state.targetYear, period: 1, months: [1] };
+      document.getElementById('nPmCode').value = it.code || '';
+      document.getElementById('nPmName').value = it.name || '';
+      document.getElementById('nPmRule').value = it.rule || 'fixed';
+      document.getElementById('nPmCycle').value = it.cycle || '每年';
+      document.getElementById('nPmBase').value = it.base || state.targetYear;
+      document.getElementById('nPmPeriod').value = it.period || 1;
+      const selMonths = new Set((it.months || []).map(Number));
+      document.querySelectorAll('.pm-month-cb').forEach(cb => { cb.checked = selMonths.has(Number(cb.value)); });
+      const modal = document.getElementById('pmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function savePmItem() {
+      if (!isAdminUser()) return;
+      const idx = Number(document.getElementById('editPmIdx').value);
+      const code = document.getElementById('nPmCode').value.trim();
+      const name = document.getElementById('nPmName').value.trim();
+      if (!code || !name) { alert('請填寫 PM 編號與項目名稱！'); return; }
+      const rule = document.getElementById('nPmRule').value;
+      const cycle = document.getElementById('nPmCycle').value.trim() || '每年';
+      const base = Number(document.getElementById('nPmBase').value) || state.targetYear;
+      const period = Math.max(1, Number(document.getElementById('nPmPeriod').value) || 1);
+      const months = Array.from(document.querySelectorAll('.pm-month-cb')).filter(cb => cb.checked).map(cb => Number(cb.value));
+
+      const yr = state.targetYear;
+      const yKey = String(yr);
+      const prev = idx >= 0 ? state.pmItems[idx] : null;
+      const schedulesByYear = prev && prev.schedulesByYear ? { ...prev.schedulesByYear } : {};
+      const completedAtByYear = prev && prev.completedAtByYear ? { ...prev.completedAtByYear } : {};
+      const prevYearSch = schedulesByYear[yKey] || {};
+      const nextYearSch = {};
+      const draft = { code, name, rule, cycle, base, period, months };
+      getPmMonths(draft, yr).forEach(m => {
+        const mKey = String(m);
+        nextYearSch[mKey] = prevYearSch[mKey] === 'O' ? 'O' : 'V';
+      });
+      schedulesByYear[yKey] = nextYearSch;
+      if (!completedAtByYear[yKey]) completedAtByYear[yKey] = {};
+
+      const item = {
+        seq: prev ? prev.seq : ((state.pmItems || []).length + 1),
+        code,
+        name,
+        cycle,
+        rule,
+        base,
+        period,
+        months,
+        customEdited: true,
+        schedulesByYear,
+        completedAtByYear
+      };
+
+      if (!state.pmItems) state.pmItems = [];
+      const prevCode = prev ? prev.code : code;
+      if (idx >= 0) state.pmItems[idx] = item;
+      else state.pmItems.push(item);
+
+      closePmModal();
+      renderAll();
+      pushState(idx >= 0 ? `✅ 已更新 PM項目 ${code}` : `✅ 已新增 PM項目 ${code}`);
+      syncPmToSheet(idx >= 0 ? 'updatePmItem' : 'addPmItem', { prevCode, year: yr, item });
+    }
+
+    function delPmItem(idx) {
+      if (!isAdminUser()) return;
+      const it = state.pmItems[idx];
+      if (!it) return;
+      if (!confirm(`確定要刪除 PM定檢項目「${it.code} ${it.name}」嗎？（將同步從 Google 試算表移除）`)) return;
+      state.pmItems.splice(idx, 1);
+      state.pmItems.forEach((x, i) => { x.seq = i + 1; });
+      renderAll();
+      pushState(`🗑️ 已刪除 PM項目 ${it.code}`);
+      syncPmToSheet('deletePmItem', { code: it.code });
+    }
+
+    function toggleRt(idx) { if (!isAdminUser()) return; state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成'; pushState('行政例行作業已更新'); }
+
+    function saveOhMeta() { if (!isAdminUser()) return; state.overhaul.unit = document.getElementById('ohUnit').value; state.overhaul.days = document.getElementById('ohDays').value; state.overhaul.startDate = document.getElementById('ohStartDate').value; state.overhaul.endDate = document.getElementById('ohEndDate').value; pushState('大修參數已更新'); }
+    function updateOh(idx, val) { if (!isAdminUser()) return; state.overhaul.tasks[idx].progress = Number(val); pushState('大修進度已更新'); }
+
+    function exportPmCsv() {
+      if (!isAdminUser()) return;
+      const yr = String(state.targetYear);
+      const headers = ['PM編號', '檢修項目', '週期規則', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+      const rows = (state.pmItems || []).map(p => {
+        const sch = (p.schedulesByYear && p.schedulesByYear[yr]) || {};
+        const comp = (p.completedAtByYear && p.completedAtByYear[yr]) || {};
+        return [p.code, `"${p.name}"`, `"${p.cycle}"`, ...Array.from({ length: 12 }, (_, i) => {
+          const m = String(i + 1);
+          const v = sch[m] || '';
+          const ts = comp[m] || '';
+          return v === 'O' && ts ? `"O (${ts})"` : v;
+        })].join(',');
+      });
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_${yr}年PM定檢萬年曆.csv`; a.click();
+    }
+    function exportProcCsv() { if (!isAdminUser()) return; const headers = ['類別', '階段', '採購案名', '負責人', '廠商', '預估金額', '決標金額', 'PR單號', 'ERP單號', 'SAP單號', '驗收單號', '交貨日', '狀態', '核定層級', '備註']; const rows = (state.procurements || []).map(p => [p.type, p.stage || '', `"${p.title}"`, p.owner || '', `"${p.vendor || ''}"`, p.amount || 0, p.awardAmt || 0, p.reqNo || '', p.erp || '', p.sap || '', p.val || '', p.dueDate || '', p.status, p.level || '', `"${p.note || ''}"`].join(',')); const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_採購清冊_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); }
+    function restoreJson(evt) { if (!isAdminUser()) return; const file = evt.target.files[0]; if (!file) return; const r = new FileReader(); r.onload = (e) => { try { const p = JSON.parse(e.target.result); if (!p.pmItems) { alert('檔案格式不符！'); return; } state = p; ensureYearSchedules(state.targetYear || 116); pushState('✅ 成功還原資料庫！'); switchTab('dashboard'); } catch (err) { alert('讀取失敗：' + err.message); } }; r.readAsText(file); }
+    function downloadBackup() { if (!isAdminUser()) return; const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `電機課完整備份_${new Date().toISOString().slice(0, 10)}.json`; a.click(); }
 
     // --- 7.0 系統連結與長期異常追蹤 CRUD ---
     function setMemoFilter(f) {
@@ -811,6 +1330,16 @@
       document.getElementById('procBtn-小額').className = t === '小額' ? 'px-5 py-2 rounded-lg bg-white text-emerald-700 font-bold text-sm shadow-sm transition-all border border-slate-200 flex items-center gap-2' : 'px-5 py-2 rounded-lg text-slate-500 font-bold text-sm hover:bg-slate-200 transition-all flex items-center gap-2';
       document.getElementById('procView-發包').classList.toggle('hidden', t !== '發包');
       document.getElementById('procView-小額').classList.toggle('hidden', t !== '小額');
+      if (!isAdminUser()) {
+        const procPanel = document.getElementById('tab-procurement');
+        const procVisible = procPanel && !procPanel.classList.contains('hidden');
+        if (procVisible) {
+          const navC = document.getElementById('nav-proc-contract');
+          const navS = document.getElementById('nav-proc-small');
+          if (navC) navC.classList.toggle('nav-active', t === '發包');
+          if (navS) navS.classList.toggle('nav-active', t === '小額');
+        }
+      }
       renderProc(); 
     }
     function setProcStageFilter(stage) { procStageFilter = stage; renderProc(); }
@@ -1085,7 +1614,14 @@
     function changeDispShift(sIdx, v) { const p = state.dispatch.staff[sIdx]; p.shift = v; if (SHIFT_HOURS_MAP[v] !== undefined) p.attendHours = SHIFT_HOURS_MAP[v]; pushState(); }
 
     // --- 全部渲染函式 ---
-    function renderAll() { renderDashboard(); renderMemo(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq(); }
+    function renderAll() {
+      if (!isAdminUser()) {
+        renderProc();
+        renderMemo();
+        return;
+      }
+      renderDashboard(); renderMemo(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq();
+    }
 
     function renderDashboard() {
       const yr = state.targetYear; const yKey = String(yr);
@@ -1211,29 +1747,46 @@
     }
 
     function renderPm() {
+      if (!isAdminUser()) return;
       const yr = state.targetYear; const yKey = String(yr);
+      const pmItems = state.pmItems || [];
+      const totalEl = document.getElementById('pmTotalCount');
+      if (totalEl) totalEl.textContent = pmItems.length;
       document.getElementById('pmYearDisplay').textContent = yr;
       document.getElementById('pmParityDisplay').textContent = (yr % 2 === 1) ? '單數年' : '雙數年';
       const kw = document.getElementById('pmSearch').value.toLowerCase();
       document.getElementById('rtBody').innerHTML = (state.routines || []).map((r, i) => `<tr><td class="py-2.5 px-4 text-slate-500">${r.seq}</td><td class="py-2.5 px-4 font-mono-num font-bold text-amber-700">${r.dueDay}</td><td class="py-2.5 px-4 font-bold text-slate-800">${r.name}</td><td class="py-2.5 px-4 text-center"><button type="button" onclick="toggleRt(${i})" class="px-3 py-1 rounded-full font-bold text-[11px] ${r.status === '完成' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm' : 'bg-slate-100 text-slate-600 border border-slate-300'}">${r.status}</button></td><td class="py-2.5 px-4 text-xs text-slate-500 truncate max-w-[250px]" title="${r.path}">${r.path}</td></tr>`).join('');
       const rows = [];
-      (state.pmItems || []).forEach((it, i) => {
+      pmItems.forEach((it, i) => {
         const inc = isPmIncluded(it, yr);
         const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
+        const comp = (it.completedAtByYear && it.completedAtByYear[yKey]) || {};
         const hasSch = Object.values(sch).some(v => v === 'V' || v === 'O');
         if (pmFilter === 'included' && !inc && !hasSch) return;
         if (pmFilter === 'pending' && !Object.values(sch).includes('V')) return;
-        if (kw && !it.code.toLowerCase().includes(kw) && !it.name.toLowerCase().includes(kw)) return;
+        if (kw && !String(it.code || '').toLowerCase().includes(kw) && !String(it.name || '').toLowerCase().includes(kw)) return;
         const titleHtml = getPmDisplayName(it, yr);
         const mC = Array.from({ length: 12 }, (_, mI) => {
-          const m = mI + 1; const v = sch[m] || '';
+          const m = mI + 1;
+          const mKey = String(m);
+          const v = sch[mKey] || sch[m] || '';
+          const ts = comp[mKey] || comp[m] || '';
           let css = 'bg-white border-slate-200 text-slate-300 hover:bg-slate-100';
-          if (v === 'O') css = 'bg-emerald-100 text-emerald-800 border-emerald-400 font-bold shadow-sm';
-          else if (v === 'V') css = 'bg-amber-100 text-amber-900 border-amber-400 font-bold shadow-sm';
-          return `<td class="py-1 px-1 text-center"><button type="button" onclick="togglePm(${i},${m})" class="w-6 h-6 rounded border text-[11px] transition-colors ${css}">${v || '-'}</button></td>`;
+          let tip = `${yr}年${m}月：點擊排入待辦 (V)`;
+          if (v === 'O') {
+            css = 'bg-emerald-100 text-emerald-800 border-emerald-400 font-bold shadow-sm';
+            tip = `${yr}年${m}月 已完工${ts ? '｜完工時間：' + ts : ''}（點擊取消 O 切回 V，Shift+點擊清空）`;
+          } else if (v === 'V') {
+            css = 'bg-amber-100 text-amber-900 border-amber-400 font-bold shadow-sm';
+            tip = `${yr}年${m}月 待辦 (V)（點擊切換為完工 O 並自動記錄時間，Shift+點擊清空）`;
+          }
+          const tsHtml = (v === 'O' && ts)
+            ? `<span class="block text-[9px] leading-tight font-mono-num text-emerald-700 mt-0.5 whitespace-nowrap">${ts}</span>`
+            : '';
+          return `<td class="py-1 px-1 text-center align-top"><div class="inline-flex flex-col items-center"><button type="button" onclick="togglePm(${i},${m},event)" title="${tip}" class="w-7 h-6 rounded border text-[11px] transition-colors ${css}">${v || '-'}</button>${tsHtml}</div></td>`;
         }).join('');
         const st = !hasSch ? (inc ? '⚪ 依規未排' : '⚪ 非本年') : (Object.values(sch).includes('V') ? '🔵 待辦' : '🟢 完工');
-        rows.push(`<tr class="${hasSch || inc ? '' : 'opacity-45'}"><td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold">${it.code}</td><td class="py-2.5 px-3 font-bold text-slate-800">${titleHtml}</td><td class="py-2.5 px-2 text-slate-500">${it.cycle}</td><td class="py-2.5 px-2 font-bold ${inc ? 'text-emerald-600' : 'text-slate-400'} text-center">${inc ? 'Y' : 'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600">${st}</td></tr>`);
+        rows.push(`<tr class="${hasSch || inc ? '' : 'opacity-45'}"><td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold whitespace-nowrap">${it.code}</td><td class="py-2.5 px-3 font-bold text-slate-800">${titleHtml}</td><td class="py-2.5 px-2 text-slate-500 whitespace-nowrap">${it.cycle || ''}</td><td class="py-2.5 px-2 font-bold ${inc ? 'text-emerald-600' : 'text-slate-400'} text-center">${inc ? 'Y' : 'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600 whitespace-nowrap">${st}</td><td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2"><button type="button" onclick="openPmModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delPmItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`);
       });
       document.getElementById('pmBody').innerHTML = rows.join('');
     }

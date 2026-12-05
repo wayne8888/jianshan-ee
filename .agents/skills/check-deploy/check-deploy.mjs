@@ -90,13 +90,13 @@ if (/popup-blocked/.test(loginHtml) && /signInWithRedirect/.test(loginHtml)) {
 // =========================================================================
 // 2. APPS-SCRIPT — Apps Script 網址檢查
 // =========================================================================
-const appsScriptRegex = /https?:\/\/script\.google\.com\/[^\s"'<>)]+/gi;
+const appsScriptRegex = /https?:\/\/script\.google\.com\/[^\s"'<>）；，。]+/gi;
 const foundAppsUrls = [
   ...(indexHtml.match(appsScriptRegex) || []),
   ...(loginHtml.match(appsScriptRegex) || [])
-];
+].filter((u) => !u.includes('...'));
 if (foundAppsUrls.length === 0) {
-  pass('APPS-SCRIPT', 'APPS_SCRIPT_URL', '靜態頁面未嵌入異常或測試用 Apps Script 網址（目前略過外部試算表連線）');
+  pass('APPS-SCRIPT', 'APPS_SCRIPT_URL', '靜態頁面未硬編碼異常或測試用 Apps Script 網址（由管理員動態綁定正式 /exec 端點）');
 } else {
   const badUrls = foundAppsUrls.filter((u) => !u.startsWith('https://') || /\/dev(\?|$)/.test(u) || /YOUR_SCRIPT_ID|PLACEHOLDER/i.test(u));
   if (badUrls.length > 0) {
@@ -141,8 +141,8 @@ if (cardHeaderWrapCount >= 6) {
   fail('RWD', 'CARD_HEADERS_WRAP', `卡片標題列套用 flex-wrap gap-2 不足（目前僅 ${cardHeaderWrapCount} 處）`);
 }
 
-for (const modalId of ['memoModal', 'linkModal', 'eqModal', 'batchEqModal']) {
-  const modalRe = new RegExp(`id="${modalId}"[^>]*>[\\s\\S]{0,220}max-h-\\[90vh\\][^>]*overflow-y-auto`);
+for (const modalId of ['memoModal', 'linkModal', 'eqModal', 'batchEqModal', 'pmModal']) {
+  const modalRe = new RegExp(`id="${modalId}"[^>]*>[\\s\\S]{0,240}max-h-\\[90vh\\][^>]*overflow-y-auto`);
   if (modalRe.test(indexHtml)) {
     pass('RWD', `MODAL_${modalId}`, `${modalId} 已加入 max-h-[90vh] overflow-y-auto`);
   } else {
@@ -151,7 +151,7 @@ for (const modalId of ['memoModal', 'linkModal', 'eqModal', 'batchEqModal']) {
 }
 
 // =========================================================================
-// 4. RULE-01 & RULE-02 — 工時與派工規則檢核
+// 4. RULE-01 ~ RULE-06 — 工時、權限隔離與 PM定檢萬年曆檢核
 // =========================================================================
 if (/att\s*>=\s*sum/.test(indexHtml) && /att\s*<\s*sum/.test(indexHtml)) {
   pass('RULE', 'RULE_01_ATTEND_GTE_WORK', '派工與儀表板已改為「出勤工時 >= 工作時數」（單位 1h）');
@@ -171,6 +171,34 @@ if (hasTempOt1700 && hasLeave1000) {
   pass('RULE', 'RULE_02_SHIFTS', '已補上自 1700 起算的臨時加班與請假至 1000 時段選單');
 } else {
   fail('RULE', 'RULE_02_SHIFTS', `時段選單不完整（1700臨加=${hasTempOt1700}, 請假至1000=${hasLeave1000}）`);
+}
+
+const hasRoleIsolation = /applyRoleAccess/.test(indexHtml)
+  && /id="tab-dashboard"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /id="tab-pm"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /id="tab-dispatch"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /nav-proc-contract/.test(indexHtml)
+  && /enforceRouteGuard/.test(indexHtml);
+const hasMemberMemoAccess = /id="nav-memo"(?![^>]*data-admin-only)[^>]*>[\s\S]*?長期追蹤與設備備忘錄看板/.test(indexHtml)
+  && /id="tab-memo"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="memoModal"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="linkModal"(?![^>]*data-admin-only)/.test(indexHtml);
+if (hasRoleIsolation && hasMemberMemoAccess) {
+  pass('RULE', 'RULE_05_ROLE_ISOLATION', '已實作一般同仁僅見採購與「長期追蹤與設備備忘錄看板」，其餘管理分頁完全移除並防網址繞過');
+} else {
+  fail('RULE', 'RULE_05_ROLE_ISOLATION', `角色權限隔離或備忘錄看板設定不符（roleIsolation=${hasRoleIsolation}, memberMemo=${hasMemberMemoAccess}）`);
+}
+
+if (!/SAP 預防保養定檢萬年曆/.test(indexHtml) && /PM定檢萬年曆/.test(indexHtml)) {
+  pass('RULE', 'RULE_06_PM_RENAME', '已將 SAP 預防保養定檢萬年曆 全面更名為 PM定檢萬年曆');
+} else {
+  fail('RULE', 'RULE_06_PM_RENAME', '仍殘留舊稱「SAP 預防保養定檢萬年曆」或缺少「PM定檢萬年曆」');
+}
+
+if (/formatPmTimestamp/.test(indexHtml) && /completedAtByYear/.test(indexHtml) && /openPmModal/.test(indexHtml) && /rule === 'odd'/.test(indexHtml) && /rule === 'even'/.test(indexHtml)) {
+  pass('RULE', 'RULE_06_PM_CRUD_AND_TS', 'PM定檢萬年曆已支援動態新增／修改週期（每年/單數年/雙數年）／刪除及 O 完工時間戳記 (MM/DD HH:mm)');
+} else {
+  fail('RULE', 'RULE_06_PM_CRUD_AND_TS', 'PM定檢萬年曆缺少動態 CRUD、單雙年週期或 O 完工時間戳記實作');
 }
 
 if (/出勤工時\s*>=\s*工作時數/.test(ruleMd) && /1635~1805/.test(ruleMd) && /1700/.test(ruleMd) && /危險津貼人資預報/.test(ruleMd)) {
@@ -234,7 +262,7 @@ if (!tokenFound) {
 }
 
 // =========================================================================
-// 6. JS SYNTAX — 擷取內嵌 <script> 進行語法驗證
+// 6. JS SYNTAX — 擷取內嵌 <script> 與 gas/程式碼.gs 進行語法驗證
 // =========================================================================
 for (const [fname, content] of [['index.html', indexHtml], ['login.html', loginHtml]]) {
   const scripts = [...content.matchAll(/<script(?:\s+[^>]*)?>([\s\S]*?)<\/script>/gi)]
@@ -252,6 +280,19 @@ for (const [fname, content] of [['index.html', indexHtml], ['login.html', loginH
   if (syntaxOk) {
     pass('SYNTAX', `${fname}:JS_SYNTAX`, `${fname} 內嵌 JS 語法驗證通過（${scripts.length} 個區塊）`);
   }
+}
+
+const gasPath = path.join(ROOT, 'gas', '程式碼.gs');
+if (fs.existsSync(gasPath)) {
+  try {
+    const gasCode = fs.readFileSync(gasPath, 'utf8');
+    new vm.Script(gasCode, { filename: 'gas/程式碼.gs' });
+    pass('SYNTAX', 'GAS_SYNTAX', 'gas/程式碼.gs 語法驗證通過');
+  } catch (err) {
+    fail('SYNTAX', 'GAS_SYNTAX', `gas/程式碼.gs 語法錯誤：${err.message}`);
+  }
+} else {
+  fail('SYNTAX', 'GAS_EXISTS', '缺少 gas/程式碼.gs');
 }
 
 // =========================================================================
