@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>尖山發電廠｜電機課 維運及管理平台</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -72,6 +72,16 @@
       <button type="button" onclick="logoutAccount()" class="w-full mt-2 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-[13px] font-bold">登出</button>
     </div>
 
+    <!-- 狀態 5：重導熔斷保護 -->
+    <div id="stepCircuitBreaker" class="hidden bg-rose-50 border border-rose-300 rounded-2xl p-5 space-y-3 mt-4 text-left">
+      <div class="text-[15px] font-bold text-rose-900">🛡️ 已啟動防無限重整熔斷保護</div>
+      <p class="text-[13px] text-rose-800 leading-relaxed">系統偵測到 10 秒內連續跳轉超過 3 次，已自動中止重新導向以避免無限循環。請點選下方按鈕手動進入或切換帳號。</p>
+      <div class="pt-1 flex flex-col gap-2">
+        <button type="button" onclick="resetGuardAndRetry()" class="w-full py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-[13px] font-bold">🔄 清除保護並重新驗證</button>
+        <button type="button" onclick="logoutAccount()" class="w-full py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-[13px] font-bold">登出並切換帳號</button>
+      </div>
+    </div>
+
     <div class="mt-8 text-[12px] text-slate-400 leading-[1.8] tracking-wide">
       <p>僅限已核准帳號使用。首次登入請填寫基本資料，</p>
       <p>經管理員核准後即可進入。</p>
@@ -97,28 +107,105 @@
     const auth = firebase.auth();
     const db = firebase.firestore();
 
+    const REDIRECT_GUARD_KEY = 'ee_redirect_guard';
+    const REDIRECT_WINDOW_MS = 10000;
+    const REDIRECT_MAX_COUNT = 3;
+
     let currentAuthUser = null;
     let isRedirecting = false;
 
+    function clearRedirectGuard() {
+      try { sessionStorage.removeItem(REDIRECT_GUARD_KEY); } catch (e) {}
+    }
+
+    function canRedirectSafely() {
+      try {
+        const now = Date.now();
+        const raw = sessionStorage.getItem(REDIRECT_GUARD_KEY);
+        let timestamps = [];
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) timestamps = parsed;
+          else if (parsed && Array.isArray(parsed.ts)) timestamps = parsed.ts;
+        }
+        timestamps = timestamps.filter(t => typeof t === 'number' && (now - t) <= REDIRECT_WINDOW_MS);
+        if (timestamps.length >= REDIRECT_MAX_COUNT) {
+          return false;
+        }
+        timestamps.push(now);
+        sessionStorage.setItem(REDIRECT_GUARD_KEY, JSON.stringify({ ts: timestamps }));
+        return true;
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function safeRedirect(targetUrl) {
+      if (isRedirecting) return false;
+      if (!canRedirectSafely()) {
+        showOnlyStep('stepCircuitBreaker');
+        return false;
+      }
+      isRedirecting = true;
+      window.location.replace(targetUrl);
+      return true;
+    }
+
+    function resetGuardAndRetry() {
+      clearRedirectGuard();
+      isRedirecting = false;
+      if (currentAuthUser) {
+        checkApprovalStatus();
+      } else {
+        document.getElementById('googleLoginBtn').disabled = false;
+        showOnlyStep('stepLogin');
+      }
+    }
+
     function showOnlyStep(stepId) {
-      ['stepLogin', 'stepRegister', 'stepPending', 'stepRejected'].forEach(id => {
+      ['stepLogin', 'stepRegister', 'stepPending', 'stepRejected', 'stepCircuitBreaker'].forEach(id => {
         document.getElementById(id).classList.toggle('hidden', id !== stepId);
       });
     }
 
+    // 處理 signInWithRedirect 返回結果
+    auth.getRedirectResult().catch(err => {
+      console.error('Redirect 登入返回錯誤:', err);
+      document.getElementById('googleLoginBtn').disabled = false;
+      if (err && err.code !== 'auth/popup-closed-by-user') {
+        alert('Google 重新導向登入未完成：' + err.message);
+      }
+    });
+
     function signInWithGoogle() {
       const btn = document.getElementById('googleLoginBtn');
       btn.disabled = true;
+      clearRedirectGuard();
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       auth.signInWithPopup(provider).catch(err => {
+        const code = err && err.code ? err.code : '';
+        if (
+          code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment' ||
+          code === 'auth/cancelled-popup-request'
+        ) {
+          auth.signInWithRedirect(provider).catch(redirErr => {
+            btn.disabled = false;
+            alert('Google 重新導向登入失敗：' + redirErr.message);
+          });
+          return;
+        }
         btn.disabled = false;
-        alert('Google 登入視窗未完成：' + err.message);
+        if (code !== 'auth/popup-closed-by-user') {
+          alert('Google 登入視窗未完成：' + err.message);
+        }
       });
     }
 
     function logoutAccount() {
-      sessionStorage.removeItem('ee_redirect_guard');
+      clearRedirectGuard();
+      isRedirecting = false;
       auth.signOut().then(() => {
         document.getElementById('googleLoginBtn').disabled = false;
         showOnlyStep('stepLogin');
@@ -128,8 +215,8 @@
     async function checkApprovalStatus() {
       if (!currentAuthUser) return;
       const snap = await db.collection('users').doc(currentAuthUser.uid).get();
-      if (snap.exists && snap.data().status === 'approved') {
-        window.location.replace('index.html?v=' + Date.now());
+      if (currentAuthUser.email === ROOT_ADMIN_EMAIL || (snap.exists && snap.data().status === 'approved')) {
+        safeRedirect('index.html?v=' + Date.now());
       } else {
         alert('目前尚在審核中，請通知管理員至後台點選「核准」。');
       }
@@ -138,6 +225,7 @@
     auth.onAuthStateChanged(async (user) => {
       // 未登入時只顯示按鈕，絕不主動重新整理或跳轉
       if (!user) {
+        currentAuthUser = null;
         document.getElementById('googleLoginBtn').disabled = false;
         showOnlyStep('stepLogin');
         return;
@@ -152,10 +240,7 @@
           if (!snap.exists) {
             await userRef.set({ uid: user.uid, email: user.email, name: '葉維謹', title: '專員', team: '督導組', role: 'admin', status: 'approved', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
           }
-          if (!isRedirecting) {
-            isRedirecting = true;
-            window.location.replace('index.html?v=' + Date.now());
-          }
+          safeRedirect('index.html?v=' + Date.now());
           return;
         }
 
@@ -168,10 +253,7 @@
 
         const profile = snap.data();
         if (profile.status === 'approved') {
-          if (!isRedirecting) {
-            isRedirecting = true;
-            window.location.replace('index.html?v=' + Date.now());
-          }
+          safeRedirect('index.html?v=' + Date.now());
         } else if (profile.status === 'rejected') {
           showOnlyStep('stepRejected');
         } else {
@@ -180,6 +262,7 @@
         }
       } catch (err) {
         console.error('驗證過程發生異常:', err);
+        document.getElementById('googleLoginBtn').disabled = false;
         showOnlyStep('stepLogin');
       }
     });
