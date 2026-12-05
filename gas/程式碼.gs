@@ -3,7 +3,7 @@
  * 對應試算表：尖山電廠電機課控制室（工作表：📅 定檢與例行作業追蹤）
  *
  * 功能：
- * 1. 權限檢核：已核准之電機課同仁（role 為 admin / foreman / member 或列於 ADMIN_EMAILS）可對 PM定檢萬年曆 進行新增／修改／刪除／狀態切換。
+ * 1. 權限檢核：僅管理員（role === 'admin' 或列於 ADMIN_EMAILS）可使用「同步試算表」與「試算表API」同步寫入 PM定檢萬年曆。
  * 2. PM定檢萬年曆 動態讀取與 CRUD：自動定位「📋 二、每月固定行政例行作業」上方區塊，絕不動到每月行政例行作業與危險津貼人資預報功能。
  * 3. 點選 O（完工）自動記錄完工時間（格式：MM/DD HH:mm，如 12/06 14:30），同步寫入對應月份格與「完成日期」欄；取消 O 切回 V 則自動清除該次完工時間。
  */
@@ -133,13 +133,12 @@ function parseMonthCell_(cellVal, cellNote) {
   return { status: status, completedAt: ts };
 }
 
-function assertAuthorizedUser_(payload) {
+function assertAdmin_(payload) {
   const email = String((payload && payload.actorEmail) || '').trim().toLowerCase();
   const role = String((payload && payload.role) || '').trim().toLowerCase();
   const isListedAdmin = ADMIN_EMAILS.some(function (a) { return a.toLowerCase() === email; });
-  const allowedRoles = ['admin', 'foreman', 'member'];
-  if (allowedRoles.indexOf(role) === -1 && !isListedAdmin) {
-    throw new Error('權限不足：僅已核准之電機課同仁與管理員可變更 PM定檢萬年曆。');
+  if (role !== 'admin' && !isListedAdmin) {
+    throw new Error('權限不足：僅管理員（role == admin）可使用試算表同步 API。');
   }
 }
 
@@ -148,7 +147,7 @@ function doGet(e) {
     const params = (e && e.parameter) || {};
     const action = String(params.action || 'getPmItems');
     if (action === 'ping') {
-      return jsonOut_({ ok: true, title: 'PM定檢萬年曆 API', sheet: PM_SHEET_NAME, version: '2.1' });
+      return jsonOut_({ ok: true, title: 'PM定檢萬年曆 API', sheet: PM_SHEET_NAME, version: '2.2' });
     }
     if (action === 'getPmItems') {
       const sheet = getPmSheet_();
@@ -208,7 +207,7 @@ function doPost(e) {
     const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     const body = JSON.parse(raw);
     const action = String(body.action || '');
-    assertAuthorizedUser_(body);
+    assertAdmin_(body);
 
     const sheet = getPmSheet_();
     if (action === 'togglePmCell') {
