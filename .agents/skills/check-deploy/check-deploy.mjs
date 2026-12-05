@@ -173,10 +173,20 @@ if (hasTempOt1700 && hasLeave1000) {
   fail('RULE', 'RULE_02_SHIFTS', `時段選單不完整（1700臨加=${hasTempOt1700}, 請假至1000=${hasLeave1000}）`);
 }
 
-if (/applyRoleAccess/.test(indexHtml) && /data-admin-only="true"/.test(indexHtml) && /nav-proc-contract/.test(indexHtml) && /enforceRouteGuard/.test(indexHtml)) {
-  pass('RULE', 'RULE_05_ROLE_ISOLATION', '已實作非管理員嚴格隱藏並移除非採購分頁 DOM 與路由防護');
+const hasRoleIsolation = /applyRoleAccess/.test(indexHtml)
+  && /id="tab-dashboard"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /id="tab-pm"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /id="tab-dispatch"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /nav-proc-contract/.test(indexHtml)
+  && /enforceRouteGuard/.test(indexHtml);
+const hasMemberMemoAccess = /id="nav-memo"(?![^>]*data-admin-only)[^>]*>[\s\S]*?長期追蹤與設備備忘錄看板/.test(indexHtml)
+  && /id="tab-memo"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="memoModal"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="linkModal"(?![^>]*data-admin-only)/.test(indexHtml);
+if (hasRoleIsolation && hasMemberMemoAccess) {
+  pass('RULE', 'RULE_05_ROLE_ISOLATION', '已實作一般同仁僅見採購與「長期追蹤與設備備忘錄看板」，其餘管理分頁完全移除並防網址繞過');
 } else {
-  fail('RULE', 'RULE_05_ROLE_ISOLATION', '缺少一般同仁僅見採購分頁之嚴格隔離或路由防護');
+  fail('RULE', 'RULE_05_ROLE_ISOLATION', `角色權限隔離或備忘錄看板設定不符（roleIsolation=${hasRoleIsolation}, memberMemo=${hasMemberMemoAccess}）`);
 }
 
 if (!/SAP 預防保養定檢萬年曆/.test(indexHtml) && /PM定檢萬年曆/.test(indexHtml)) {

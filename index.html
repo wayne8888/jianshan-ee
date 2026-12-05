@@ -59,7 +59,7 @@
       <button type="button" onclick="openProcurementView('小額')" id="nav-proc-small" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>小額採購及驗收追蹤</span></button>
       <!-- 管理員全功能導航（一般同仁登入後完全移除不渲染） -->
       <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" data-admin-only="true" class="hidden nav-btn nav-active w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 shrink-0"><span>📊</span><span>維運總覽儀表板</span></button>
-      <button type="button" onclick="switchTab('memo')" id="nav-memo" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📝</span><span>系統連結與異常追蹤</span></button>
+      <button type="button" onclick="switchTab('memo')" id="nav-memo" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 text-left"><span>📝</span><span>長期追蹤與設備備忘錄看板</span></button>
       <button type="button" onclick="switchTab('pm')" id="nav-pm" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📅</span><span>PM定檢萬年曆與雜事</span></button>
       <button type="button" onclick="switchTab('overhaul')" id="nav-overhaul" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🔧</span><span>機組大修 (自訂日期)</span></button>
       <button type="button" onclick="switchTab('procurement')" id="nav-procurement" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>採購與發包看板</span></button>
@@ -108,17 +108,17 @@
       </div>
     </section>
 
-    <!-- TAB 1.5: 系統連結與長期異常追蹤 (7.0 版全面強化：大型異常追蹤看板 + 可編輯網站帳密與連結) -->
-    <section id="tab-memo" data-admin-only="true" class="hidden tab-panel space-y-6">
+    <!-- TAB 1.5: 長期追蹤與設備備忘錄看板 (管理員與一般同仁皆可檢視與維護) -->
+    <section id="tab-memo" class="hidden tab-panel space-y-6">
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
         
-        <!-- 左側 (佔 7 欄)：長期異常追蹤與設備備忘錄看板 (加寬加高，支援分類、機組標籤與狀態切換) -->
+        <!-- 左側 (佔 7 欄)：長期追蹤與設備備忘錄看板 (加寬加高，支援分類、機組標籤與狀態切換) -->
         <div class="xl:col-span-7 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col space-y-4">
           <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
             <div class="flex items-center gap-2">
               <span class="text-xl">⚠️</span>
               <div>
-                <h2 class="text-base font-bold text-slate-900">長期異常追蹤與設備備忘錄看板</h2>
+                <h2 class="text-base font-bold text-slate-900">長期追蹤與設備備忘錄看板</h2>
                 <p class="text-[11px] text-slate-500">記錄跨月待修設備、待料追蹤、變壓器分接頭與重要檢修提醒</p>
               </div>
             </div>
@@ -381,8 +381,8 @@
     </section>
   </main>
 
-  <!-- === 長期異常追蹤 Modal (新增/編輯) === -->
-  <div id="memoModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+  <!-- === 長期追蹤與設備備忘錄 Modal (新增/編輯) === -->
+  <div id="memoModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3">
         <h3 class="text-base font-bold text-slate-900" id="memoModalTitle">⚠️ 新增長期異常 / 設備追蹤事項</h3>
@@ -405,7 +405,7 @@
   </div>
 
   <!-- === 外部系統連結與帳密 Modal (新增/編輯) === -->
-  <div id="linkModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+  <div id="linkModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3">
         <h3 class="text-base font-bold text-slate-900" id="linkModalTitle">🔗 新增 / 編輯系統連結與帳密</h3>
@@ -770,7 +770,7 @@
       window._tt = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 2400);
     }
 
-    // 嚴格角色權限隔離：一般電機課同仁（role != 'admin'）完全移除非採購 DOM 與路由
+    // 嚴格角色權限隔離：一般電機課同仁（role != 'admin'）僅保留採購追蹤與長期追蹤與設備備忘錄看板，其餘分頁 DOM 與路由完全移除
     function applyRoleAccess(isAdmin) {
       if (roleAccessApplied) return;
       roleAccessApplied = true;
@@ -778,21 +778,29 @@
         document.querySelectorAll('[data-admin-only="true"]').forEach(el => el.remove());
         const navC = document.getElementById('nav-proc-contract');
         const navS = document.getElementById('nav-proc-small');
+        const navM = document.getElementById('nav-memo');
         if (navC) navC.classList.remove('hidden');
         if (navS) navS.classList.remove('hidden');
+        if (navM) navM.classList.remove('hidden');
         const heroTitle = document.getElementById('heroTitle');
         const heroSub = document.getElementById('heroSubtitle');
-        if (heroTitle) heroTitle.textContent = '發包採購與小額採購追蹤看板';
-        if (heroSub) heroSub.textContent = '電機課同仁專屬採購查詢與驗收進度看板';
+        if (heroTitle) heroTitle.textContent = '採購追蹤與設備備忘錄看板';
+        if (heroSub) heroSub.textContent = '電機課同仁專屬發包採購、小額驗收與長期追蹤備忘錄看板';
         const params = new URLSearchParams(window.location.search);
-        const initSub = (params.get('sub') === 'small' || params.get('type') === '小額' || window.location.hash === '#small') ? '小額' : '發包';
-        // 清除任何試圖透過網址參數進入非採購頁面的參數
-        if (params.has('tab') || (window.location.hash && window.location.hash !== '#small' && window.location.hash !== '#contract')) {
+        const reqTab = (params.get('tab') || '').trim();
+        const hash = window.location.hash;
+        if (reqTab === 'memo' || hash === '#memo') {
+          switchTab('memo');
+          return;
+        }
+        const initSub = (params.get('sub') === 'small' || params.get('type') === '小額' || hash === '#small') ? '小額' : '發包';
+        // 清除任何試圖透過網址參數進入未授權頁面的參數
+        if ((params.has('tab') && reqTab !== 'procurement' && reqTab !== 'memo') || (hash && hash !== '#small' && hash !== '#contract' && hash !== '#memo')) {
           try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
         }
         openProcurementView(initSub);
       } else {
-        document.querySelectorAll('nav [data-admin-only="true"], #targetYearBox').forEach(el => el.classList.remove('hidden'));
+        document.querySelectorAll('nav [data-admin-only="true"], #nav-memo, #targetYearBox').forEach(el => el.classList.remove('hidden'));
         const navC = document.getElementById('nav-proc-contract');
         const navS = document.getElementById('nav-proc-small');
         if (navC) navC.remove();
@@ -818,6 +826,10 @@
       if (!roleAccessApplied) return;
       if (!isAdminUser()) {
         const hash = window.location.hash;
+        if (hash === '#memo') {
+          switchTab('memo');
+          return;
+        }
         if (hash && hash !== '#contract' && hash !== '#small') {
           try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
         }
@@ -918,7 +930,8 @@
     function logout() { cleanupListeners(); clearRedirectGuard(); auth.signOut().then(() => safeRedirect('login.html?t=' + Date.now())); }
     function pushState(msg) { db.collection('control_room').doc('main_state').set(state).then(() => { if (msg) showToast(msg); }); }
     function switchTab(id) {
-      if (!isAdminUser() && id !== 'procurement') {
+      const allowedMemberTabs = ['procurement', 'memo'];
+      if (!isAdminUser() && !allowedMemberTabs.includes(id)) {
         openProcurementView(procFilter);
         return;
       }
@@ -930,6 +943,7 @@
       const navEl = document.getElementById('nav-' + id);
       if (navEl) navEl.classList.add('nav-active');
       if (id === 'procurement') renderProc();
+      if (id === 'memo') renderMemo();
     }
     function copyEl(id) { const el = document.getElementById(id); el.select(); navigator.clipboard.writeText(el.value); showToast('已複製到剪貼簿'); }
     function copyText(txt) { navigator.clipboard.writeText(txt); showToast('已複製：' + txt); }
@@ -1317,10 +1331,14 @@
       document.getElementById('procView-發包').classList.toggle('hidden', t !== '發包');
       document.getElementById('procView-小額').classList.toggle('hidden', t !== '小額');
       if (!isAdminUser()) {
-        const navC = document.getElementById('nav-proc-contract');
-        const navS = document.getElementById('nav-proc-small');
-        if (navC) navC.classList.toggle('nav-active', t === '發包');
-        if (navS) navS.classList.toggle('nav-active', t === '小額');
+        const procPanel = document.getElementById('tab-procurement');
+        const procVisible = procPanel && !procPanel.classList.contains('hidden');
+        if (procVisible) {
+          const navC = document.getElementById('nav-proc-contract');
+          const navS = document.getElementById('nav-proc-small');
+          if (navC) navC.classList.toggle('nav-active', t === '發包');
+          if (navS) navS.classList.toggle('nav-active', t === '小額');
+        }
       }
       renderProc(); 
     }
@@ -1599,6 +1617,7 @@
     function renderAll() {
       if (!isAdminUser()) {
         renderProc();
+        renderMemo();
         return;
       }
       renderDashboard(); renderMemo(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq();
