@@ -38,7 +38,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow shrink-0">⚡</div>
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.2</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.3</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -88,7 +88,7 @@
       </div>
     </div>
 
-    <!-- TAB 1: 總覽 -->
+    <!-- TAB 1: 總覽（6 張核心 KPI 卡片 + 每月維運與待辦提醒月曆） -->
     <section id="tab-dashboard" data-admin-only="true" class="hidden tab-panel space-y-6">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-sky-600 shadow-sm"><div class="text-xs font-bold text-slate-600">🛠️ <span id="dashYrTxt">116</span>年定檢總應檢數</div><div id="kpiTotPm" class="text-2xl font-bold font-mono-num text-slate-900 mt-2">0 項</div><div id="kpiDonePm" class="text-xs font-bold text-sky-700 mt-1 font-mono-num">已完成 0 項 (達成率 0.0%)</div></div>
@@ -98,13 +98,58 @@
         <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-rose-600 bg-rose-50/30 shadow-sm"><div class="text-xs font-bold text-rose-800">🚨 7日內到期 / 逾期交貨</div><div id="kpiDueAlertCnt" class="text-2xl font-bold font-mono-num text-rose-600 mt-2">0 件</div><div class="text-xs text-rose-700 mt-1">小額採購交貨緊迫案件</div></div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-slate-700 shadow-sm"><div class="text-xs font-bold text-slate-600">💰 小額採購未結報總額</div><div id="kpiUnsettledAmt" class="text-2xl font-bold font-mono-num text-slate-900 mt-2">$0</div><div class="text-xs text-slate-500 mt-1">預估金額累計 (元)</div></div>
       </div>
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col"><div class="px-5 py-3.5 bg-rose-50 border-b border-rose-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-rose-900">🚨 採購交貨緊迫與逾期預警清單（7日內到期或已逾期未到貨）</h2><button type="button" onclick="switchTab('procurement'); setProcTypeFilter('小額')" class="text-xs font-bold text-rose-700 hover:underline shrink-0">前往採購管理 →</button></div><div class="table-container flex-1"><table class="w-full text-left min-w-[540px]"><thead><tr class="text-xs text-slate-500 bg-slate-50/60 border-b border-slate-200"><th class="py-2.5 px-4 font-bold">採購案名 / 品名</th><th class="py-2.5 px-4 font-bold">負責人</th><th class="py-2.5 px-4 font-bold">預定交貨日</th><th class="py-2.5 px-4 font-bold text-right">剩餘天數 / 狀態</th></tr></thead><tbody id="dashAlertBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
-        <div class="lg:col-span-5 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-sky-950">📊 發包採購各階段案件統計</h2><span id="dashStageTotalTxt" class="text-xs font-mono-num font-bold text-sky-800">共 0 案</span></div><div id="dashStageBars" class="p-5 space-y-4 flex-1 flex flex-col justify-center"></div></div>
-      </div>
+
+      <!-- 每月維運與待辦提醒月曆（全寬版、純 Firebase Firestore 即時同步） -->
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-slate-900">👥 全課 12 人出勤與工作量達標檢核摘要（出勤工時 ≥ 工作時數，單位 1h｜即時連動「⚡ 派工與工作日誌」）</h2><div class="flex flex-wrap items-center gap-3 text-xs font-mono-num"><span class="text-slate-600">全課出勤：<strong id="dashTotAttend" class="text-slate-900">0 hr</strong></span><span class="text-slate-600">工作分配：<strong id="dashTotWork" class="text-sky-700">0 hr</strong></span><span id="dashStaffOkBadge" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold border border-emerald-300">✅ 全員達標</span></div></div>
-        <div class="table-container"><table class="w-full text-left min-w-[780px]"><thead><tr class="text-xs text-slate-500 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 font-bold">人員姓名</th><th class="py-2.5 px-3 font-bold">班別 / 職稱</th><th class="py-2.5 px-3 font-bold">對應工作項次</th><th class="py-2.5 px-3 font-bold">上班時間</th><th class="py-2.5 px-3 font-bold text-center">出勤工時</th><th class="py-2.5 px-3 font-bold text-center">名下工作時數</th><th class="py-2.5 px-4 font-bold text-right">工作量檢核</th></tr></thead><tbody id="dashStaffBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div>
+        <div class="px-5 py-4 bg-sky-50/70 border-b border-sky-200 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-sky-950">📅 每月維運與待辦提醒月曆</h2>
+              <span id="calMonthTitle" class="px-2.5 py-0.5 rounded-lg bg-white border border-sky-200 text-sky-800 font-mono-num font-bold text-xs shadow-2xs">民國 115 年 12 月</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-1">自動匯聚當月 PM定檢、機組大修排程、採購交貨／開標日；點擊任一日期格子可檢視明細或新增當日提醒（純 Firebase Firestore 即時儲存）</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center bg-white rounded-xl border border-slate-200 p-0.5 shadow-2xs">
+              <button type="button" onclick="changeCalMonth(-1)" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-slate-700 text-xs font-bold">◀ 上個月</button>
+              <button type="button" onclick="goCalToday()" class="px-3 py-1.5 rounded-lg hover:bg-sky-50 text-sky-700 text-xs font-bold border-x border-slate-100">本月</button>
+              <button type="button" onclick="changeCalMonth(1)" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-slate-700 text-xs font-bold">下個月 ▶</button>
+            </div>
+            <button type="button" onclick="openCalDayModal(getCalDefaultDateStr())" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增提醒</button>
+          </div>
+        </div>
+
+        <!-- 顏色圖例列 -->
+        <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-slate-500">圖例：</span>
+            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-bold">🔧 PM定檢待辦 (V)</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">✅ PM定檢完工 (O)</span>
+            <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200 font-bold">🟣 機組大修排程</span>
+            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 font-bold">🛒 採購交貨 / 開標日</span>
+            <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200 font-bold">📌 手動日期提醒</span>
+          </div>
+          <span id="calMonthStats" class="font-mono-num font-bold text-slate-500"></span>
+        </div>
+
+        <!-- 本月 PM定檢項目總覽帶 -->
+        <div id="calMonthPmStrip" class="px-5 py-3 bg-amber-50/40 border-b border-slate-200 space-y-2"></div>
+
+        <!-- 7 欄寬版月曆格 -->
+        <div class="overflow-x-auto">
+          <div class="min-w-[760px]">
+            <div class="grid grid-cols-7 bg-slate-100/80 border-b border-slate-200 text-center text-xs font-bold">
+              <div class="py-2 text-rose-600">日</div>
+              <div class="py-2 text-slate-700">一</div>
+              <div class="py-2 text-slate-700">二</div>
+              <div class="py-2 text-slate-700">三</div>
+              <div class="py-2 text-slate-700">四</div>
+              <div class="py-2 text-slate-700">五</div>
+              <div class="py-2 text-sky-700">六</div>
+            </div>
+            <div id="calGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-200 bg-white"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -675,6 +720,58 @@
     </div>
   </div>
 
+  <!-- === 每月月曆：當日明細與手動提醒新增/編輯 Modal === -->
+  <div id="calDayModal" data-admin-only="true" onclick="if(event.target===this) closeCalDayModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900" id="calDayModalTitle">📅 當日維運與待辦提醒</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">檢視當日大修、採購、PM定檢與手動提醒（直接存入 Firebase Firestore）</p>
+        </div>
+        <button type="button" onclick="closeCalDayModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+
+      <!-- 當日已匯聚事件與手動提醒清單 -->
+      <div id="calDayEventList" class="space-y-2 max-h-[240px] overflow-y-auto pr-1"></div>
+
+      <!-- 新增 / 編輯當日手動提醒表單 -->
+      <div class="p-4 rounded-xl bg-sky-50/60 border border-sky-200 space-y-3 text-xs">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div class="font-bold text-sky-900" id="calFormHeader">📌 新增當日提醒事項</div>
+          <button type="button" id="calCancelEditBtn" onclick="resetCalEventForm()" class="hidden text-[11px] font-bold text-slate-500 hover:text-slate-800 underline">取消編輯改為新增</button>
+        </div>
+        <input type="hidden" id="editCalEventId" value="">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold mb-1 text-slate-700">提醒日期 *</label>
+            <input type="date" id="nCalDate" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-white font-mono-num font-bold">
+          </div>
+          <div>
+            <label class="block font-bold mb-1 text-slate-700">提醒類型</label>
+            <select id="nCalCat" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold">
+              <option value="📌 一般提醒">📌 一般提醒</option>
+              <option value="⚡ 停電檢修">⚡ 停電檢修</option>
+              <option value="🔬 外部試驗">🔬 外部試驗（如綜研所來廠）</option>
+              <option value="📝 交辦事項">📝 交辦事項</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-sky-800">提醒主旨 *</label>
+          <input type="text" id="nCalTitle" placeholder="如：綜研所來廠試驗、#5 機停電檢修、課長交辦事項..." class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-white font-bold">
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-slate-700">詳細備註（選填）</label>
+          <textarea id="nCalDetail" rows="2" placeholder="聯絡人、時間地點、配合事項..." class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white leading-relaxed"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeCalDayModal()" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">關閉</button>
+          <button type="button" onclick="saveCalEvent()" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">💾 儲存當日提醒</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -730,7 +827,8 @@
       equipments: [],
       sysLinks: DEFAULT_SYS_LINKS,
       memoTasks: DEFAULT_MEMO_TASKS,
-      quickMemos: DEFAULT_QUICK_MEMOS
+      quickMemos: DEFAULT_QUICK_MEMOS,
+      calendarEvents: []
     };
     let pmFilter = 'all';
     let procFilter = '發包';
@@ -738,6 +836,9 @@
     let memoFilter = 'all';
     let eqCatFilter = 'all';
     let eqViewMode = 'card';
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth() + 1;
+    let calInitFromTargetYear = false;
     let currentUserRole = null;
     let currentUserEmail = '';
     let roleAccessApplied = false;
@@ -1068,6 +1169,11 @@
             if (!state.sysLinks) state.sysLinks = DEFAULT_SYS_LINKS;
             if (!state.memoTasks) state.memoTasks = DEFAULT_MEMO_TASKS;
             if (!Array.isArray(state.quickMemos)) state.quickMemos = DEFAULT_QUICK_MEMOS.map(x => ({ ...x }));
+            if (!Array.isArray(state.calendarEvents)) state.calendarEvents = [];
+            if (!calInitFromTargetYear && state.targetYear) {
+              calYear = Number(state.targetYear) + 1911;
+              calInitFromTargetYear = true;
+            }
             const migrated = ensureYearSchedules(state.targetYear);
             if (migrated && isAdminUser()) db.collection('control_room').doc('main_state').set(state);
             if (isAdminUser() && state.appsScriptUrl && !initialSheetSynced) {
@@ -1167,6 +1273,8 @@
       const v = Number(document.getElementById('targetYearInput').value);
       if (v >= 100 && v <= 250) {
         state.targetYear = v;
+        calYear = v + 1911;
+        calInitFromTargetYear = true;
         ensureYearSchedules(v);
         renderAll();
         pushState(`🎯 已切換至民國 ${v} 年`);
@@ -2087,9 +2195,434 @@
       renderDashboard(); renderMemo(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq();
     }
 
+    function parseFlexibleDate(str) {
+      const s = String(str || '').trim();
+      if (!s) return '';
+      const iso = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (iso) {
+        return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+      }
+      const roc = s.match(/^(\d{2,3})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (roc) {
+        const ad = Number(roc[1]) + 1911;
+        return `${ad}-${roc[2].padStart(2, '0')}-${roc[3].padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function formatDateYmd(y, m, d) {
+      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function getCalDefaultDateStr() {
+      const now = new Date();
+      if (now.getFullYear() === calYear && (now.getMonth() + 1) === calMonth) {
+        return formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      }
+      return formatDateYmd(calYear, calMonth, 1);
+    }
+
+    function changeCalMonth(delta) {
+      let m = calMonth + delta;
+      let y = calYear;
+      while (m < 1) { m += 12; y -= 1; }
+      while (m > 12) { m -= 12; y += 1; }
+      calYear = y;
+      calMonth = m;
+      const rocYr = y - 1911;
+      if (rocYr >= 100 && rocYr <= 250 && rocYr !== state.targetYear) {
+        state.targetYear = rocYr;
+        ensureYearSchedules(rocYr);
+        const yrInput = document.getElementById('targetYearInput');
+        if (yrInput) yrInput.value = rocYr;
+      }
+      renderDashboard();
+    }
+
+    function goCalToday() {
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth() + 1;
+      const rocYr = calYear - 1911;
+      if (rocYr >= 100 && rocYr <= 250 && rocYr !== state.targetYear) {
+        state.targetYear = rocYr;
+        ensureYearSchedules(rocYr);
+        const yrInput = document.getElementById('targetYearInput');
+        if (yrInput) yrInput.value = rocYr;
+      }
+      renderDashboard();
+    }
+
+    function collectMonthCalendarData(yearAd, month) {
+      const rocYear = yearAd - 1911;
+      const yKey = String(rocYear);
+      const mKey = String(month);
+      const monthPrefix = `${yearAd}-${String(month).padStart(2, '0')}-`;
+      const daysInMonth = new Date(yearAd, month, 0).getDate();
+      const byDate = {};
+      const pushEvt = (dateStr, evt) => {
+        if (!dateStr || !dateStr.startsWith(monthPrefix)) return;
+        if (!byDate[dateStr]) byDate[dateStr] = [];
+        byDate[dateStr].push(evt);
+      };
+
+      // 1. 本月 PM定檢項目（含 V 待辦 / O 完工與完工日期）
+      const monthPmItems = [];
+      (state.pmItems || []).forEach((it, idx) => {
+        const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
+        const comp = (it.completedAtByYear && it.completedAtByYear[yKey]) || {};
+        const v = sch[mKey];
+        if (v === 'V' || v === 'O') {
+          const ts = comp[mKey] || '';
+          monthPmItems.push({ idx, code: it.code, name: it.name, status: v, completedAt: ts });
+          if (v === 'O' && ts) {
+            const tm = ts.match(/^(\d{2})\/(\d{2})/);
+            if (tm && Number(tm[1]) === month) {
+              const dNum = Math.min(daysInMonth, Math.max(1, Number(tm[2])));
+              pushEvt(formatDateYmd(yearAd, month, dNum), {
+                kind: 'pm_done',
+                badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                icon: '✅',
+                label: `PM(O) ${it.name}`,
+                sub: `${it.code}｜完工 ${ts}`,
+                action: () => switchTab('pm')
+              });
+            }
+          }
+        }
+      });
+      const pendingPmList = monthPmItems.filter(x => x.status === 'V');
+      if (pendingPmList.length > 0) {
+        const firstDayStr = formatDateYmd(yearAd, month, 1);
+        pendingPmList.slice(0, 2).forEach(pm => {
+          pushEvt(firstDayStr, {
+            kind: 'pm_pending',
+            badge: 'bg-amber-100 text-amber-900 border-amber-200',
+            icon: '🔧',
+            label: `PM(V) ${pm.name}`,
+            sub: `${pm.code}｜本月應檢待辦`,
+            action: () => switchTab('pm')
+          });
+        });
+        if (pendingPmList.length > 2) {
+          pushEvt(firstDayStr, {
+            kind: 'pm_pending_more',
+            badge: 'bg-amber-50 text-amber-800 border-amber-300',
+            icon: '🔧',
+            label: `另有 ${pendingPmList.length - 2} 項本月 PM(V)`,
+            sub: `共 ${pendingPmList.length} 項待辦，可點「PM定檢萬年曆」檢視`,
+            action: () => switchTab('pm')
+          });
+        }
+      }
+
+      // 2. 機組大修排程起訖區間
+      const oh = state.overhaul || {};
+      const ohStart = parseFlexibleDate(oh.startDate);
+      const ohEnd = parseFlexibleDate(oh.endDate);
+      if (ohStart && ohEnd && ohStart <= ohEnd) {
+        const sDt = new Date(ohStart + 'T00:00:00');
+        const eDt = new Date(ohEnd + 'T00:00:00');
+        const ohTasksByDay = {};
+        (oh.tasks || []).forEach(t => {
+          const mt = String(t.title || '').match(/\[Day\s*(\d+)/i);
+          if (mt) {
+            const dn = Number(mt[1]);
+            if (!ohTasksByDay[dn]) ohTasksByDay[dn] = [];
+            ohTasksByDay[dn].push(String(t.title || '').replace(/^\[Day[^\]]*\]\s*/i, '').trim());
+          }
+        });
+        for (let d = 1; d <= daysInMonth; d++) {
+          const curStr = formatDateYmd(yearAd, month, d);
+          if (curStr >= ohStart && curStr <= ohEnd) {
+            const curDt = new Date(curStr + 'T00:00:00');
+            const dayIdx = Math.round((curDt - sDt) / 86400000) + 1;
+            const totalDays = Math.round((eDt - sDt) / 86400000) + 1;
+            const isStart = curStr === ohStart;
+            const isEnd = curStr === ohEnd;
+            const dayTaskList = ohTasksByDay[dayIdx] || [];
+            const titleText = isStart
+              ? `大修開工 ${oh.unit || ''} (Day 1/${totalDays})`
+              : (isEnd ? `大修竣工 ${oh.unit || ''} (Day ${dayIdx}/${totalDays})` : `${oh.unit || '機組'} 大修 Day ${dayIdx}`);
+            pushEvt(curStr, {
+              kind: 'overhaul',
+              badge: (isStart || isEnd)
+                ? 'bg-purple-600 text-white border-purple-700'
+                : 'bg-purple-100 text-purple-800 border-purple-200',
+              icon: '🟣',
+              label: titleText,
+              sub: dayTaskList.length ? dayTaskList.join('；') : `${oh.unit || ''} ${oh.days || ''} (${ohStart} ~ ${ohEnd})`,
+              action: () => switchTab('overhaul')
+            });
+          }
+        }
+      }
+
+      // 3. 採購案件預定交貨日 / 開標日
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      (state.procurements || []).forEach(p => {
+        const dueStr = parseFlexibleDate(p.dueDate);
+        const settled = p.status === '已結案' || p.status === '已驗收結報';
+        if (dueStr && dueStr.startsWith(monthPrefix)) {
+          const diff = Math.round((new Date(dueStr + 'T00:00:00') - today) / 86400000);
+          const urgent = !settled && diff <= 7;
+          pushEvt(dueStr, {
+            kind: 'proc',
+            badge: settled
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : (urgent ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-orange-100 text-orange-800 border-orange-200'),
+            icon: p.type === '發包採購' ? '📂' : '🛒',
+            label: `${p.type === '發包採購' ? '發包' : '交貨'}：${p.title}`,
+            sub: `${p.status || ''}｜負責人：${p.owner || '未指派'}${p.vendor ? '｜廠商：' + p.vendor : ''}`,
+            action: () => { switchTab('procurement'); setProcTypeFilter(p.type === '發包採購' ? '發包' : '小額'); }
+          });
+        }
+        // 若備註內含明確開標日期（如 開標 2026/12/10 或 開標 115/12/10）亦自動標示
+        const bidMatch = String(p.note || '').match(/開標[^0-9]{0,6}(\d{2,4}[-\/]\d{1,2}[-\/]\d{1,2})/);
+        if (bidMatch) {
+          const bidStr = parseFlexibleDate(bidMatch[1]);
+          if (bidStr && bidStr.startsWith(monthPrefix) && bidStr !== dueStr) {
+            pushEvt(bidStr, {
+              kind: 'proc_bid',
+              badge: 'bg-rose-100 text-rose-900 border-rose-300',
+              icon: '📢',
+              label: `開標：${p.title}`,
+              sub: `${p.status || ''}｜負責人：${p.owner || '未指派'}`,
+              action: () => { switchTab('procurement'); setProcTypeFilter(p.type === '發包採購' ? '發包' : '小額'); }
+            });
+          }
+        }
+      });
+
+      // 4. 手動新增的日期提醒（純 Firebase Firestore）
+      const manualCatStyle = {
+        '📌 一般提醒': 'bg-sky-100 text-sky-900 border-sky-200',
+        '⚡ 停電檢修': 'bg-rose-100 text-rose-900 border-rose-300',
+        '🔬 外部試驗': 'bg-indigo-100 text-indigo-900 border-indigo-200',
+        '📝 交辦事項': 'bg-teal-100 text-teal-900 border-teal-200'
+      };
+      (state.calendarEvents || []).forEach(ev => {
+        const dStr = parseFlexibleDate(ev.date);
+        if (dStr && dStr.startsWith(monthPrefix)) {
+          const cat = ev.cat || '📌 一般提醒';
+          const icon = cat.split(' ')[0] || '📌';
+          pushEvt(dStr, {
+            kind: 'manual',
+            id: ev.id,
+            rawEvent: ev,
+            badge: manualCatStyle[cat] || 'bg-sky-100 text-sky-900 border-sky-200',
+            icon,
+            label: ev.title || '',
+            sub: ev.detail || `${cat}${ev.updatedAt ? '｜更新 ' + ev.updatedAt : ''}`
+          });
+        }
+      });
+
+      return { rocYear, monthPmItems, byDate };
+    }
+
+    function renderDashboardCalendar() {
+      const gridEl = document.getElementById('calGrid');
+      if (!gridEl) return;
+      const { rocYear, monthPmItems, byDate } = collectMonthCalendarData(calYear, calMonth);
+      const titleEl = document.getElementById('calMonthTitle');
+      if (titleEl) titleEl.textContent = `民國 ${rocYear} 年 ${calMonth} 月（${calYear}/${String(calMonth).padStart(2, '0')}）`;
+
+      const pmDoneCnt = monthPmItems.filter(x => x.status === 'O').length;
+      const pmPendingCnt = monthPmItems.filter(x => x.status === 'V').length;
+      const manualCnt = Object.values(byDate).reduce((a, arr) => a + arr.filter(x => x.kind === 'manual').length, 0);
+      const procCnt = Object.values(byDate).reduce((a, arr) => a + arr.filter(x => x.kind === 'proc' || x.kind === 'proc_bid').length, 0);
+      const statsEl = document.getElementById('calMonthStats');
+      if (statsEl) statsEl.textContent = `本月彙整：PM ${monthPmItems.length} 項｜採購 ${procCnt} 筆｜手動提醒 ${manualCnt} 則`;
+
+      // 本月 PM定檢總覽帶（清楚呈現所有本月排定的 PM項目與 V/O 狀態）
+      const pmStrip = document.getElementById('calMonthPmStrip');
+      if (pmStrip) {
+        if (monthPmItems.length === 0) {
+          pmStrip.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><span>🔧 本月（民國 ${rocYear} 年 ${calMonth} 月）無排定 PM定檢項目</span><button type="button" onclick="switchTab('pm')" class="text-sky-700 font-bold hover:underline">前往 PM定檢萬年曆 →</button></div>`;
+        } else {
+          pmStrip.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="font-bold text-amber-950">🔧 本月排定 PM定檢（共 ${monthPmItems.length} 項｜<span class="text-emerald-700">✅ O 完工 ${pmDoneCnt}</span>／<span class="text-amber-700">⏳ V 待辦 ${pmPendingCnt}</span>）</div>
+              <button type="button" onclick="switchTab('pm')" class="text-sky-700 font-bold hover:underline shrink-0">前往 PM定檢萬年曆編輯 →</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 max-h-[96px] overflow-y-auto pr-1">
+              ${monthPmItems.map(pm => {
+                const isO = pm.status === 'O';
+                return `<button type="button" onclick="switchTab('pm')" title="${escapeHtml(pm.code)} ${escapeHtml(pm.name)}${pm.completedAt ? '｜完工 ' + escapeHtml(pm.completedAt) : ''}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-colors ${isO ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'}">
+                  <span class="font-mono-num px-1 rounded ${isO ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'} text-[10px]">${pm.status}</span>
+                  <span class="truncate max-w-[200px]">${escapeHtml(pm.name)}</span>
+                  ${isO && pm.completedAt ? `<span class="text-[9px] font-mono-num text-emerald-700">${escapeHtml(pm.completedAt)}</span>` : ''}
+                </button>`;
+              }).join('')}
+            </div>`;
+        }
+      }
+
+      // 產生 7 欄月曆格子
+      const firstWeekday = new Date(calYear, calMonth - 1, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth, 0).getDate();
+      const totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+      const now = new Date();
+      const todayStr = formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      const cells = [];
+
+      for (let i = 0; i < totalCells; i++) {
+        const dayNum = i - firstWeekday + 1;
+        if (dayNum < 1 || dayNum > daysInMonth) {
+          cells.push(`<div class="min-h-[112px] bg-slate-50/70 p-2"></div>`);
+          continue;
+        }
+        const dateStr = formatDateYmd(calYear, calMonth, dayNum);
+        const isToday = dateStr === todayStr;
+        const dow = i % 7;
+        const evts = byDate[dateStr] || [];
+        const visibleEvts = evts.slice(0, 4);
+        const moreCnt = Math.max(0, evts.length - 4);
+        const dayColor = isToday
+          ? 'bg-sky-600 text-white w-6 h-6 rounded-full inline-flex items-center justify-center shadow-xs'
+          : (dow === 0 ? 'text-rose-600' : (dow === 6 ? 'text-sky-700' : 'text-slate-700'));
+
+        cells.push(`
+          <div onclick="openCalDayModal('${dateStr}')" class="min-h-[116px] p-2 cursor-pointer transition-colors hover:bg-sky-50/50 flex flex-col gap-1 ${isToday ? 'bg-sky-50/40 ring-1 ring-inset ring-sky-300' : 'bg-white'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono-num font-bold ${dayColor}">${dayNum}</span>
+              <span class="text-[10px] text-slate-300 hover:text-sky-600 font-bold" title="點擊檢視或新增當日提醒">+</span>
+            </div>
+            <div class="space-y-1 flex-1">
+              ${visibleEvts.map(ev => `<div title="${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`).join('')}
+              ${moreCnt > 0 ? `<div class="text-[10px] font-bold text-sky-700 pl-1">+ 還有 ${moreCnt} 項...</div>` : ''}
+            </div>
+          </div>
+        `);
+      }
+      gridEl.innerHTML = cells.join('');
+    }
+
+    function openCalDayModal(dateStr) {
+      if (!isAdminUser()) return;
+      const cleanDate = parseFlexibleDate(dateStr) || getCalDefaultDateStr();
+      const [yStr, mStr, dStr] = cleanDate.split('-');
+      const yNum = Number(yStr), mNum = Number(mStr), dNum = Number(dStr);
+      const rocYr = yNum - 1911;
+      const modal = document.getElementById('calDayModal');
+      if (!modal) return;
+      document.getElementById('calDayModalTitle').textContent = `📅 民國 ${rocYr} 年 ${mNum} 月 ${dNum} 日（${cleanDate}）`;
+      resetCalEventForm(cleanDate);
+      renderCalDayModalList(cleanDate);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderCalDayModalList(dateStr) {
+      const listEl = document.getElementById('calDayEventList');
+      if (!listEl) return;
+      const [yStr, mStr] = dateStr.split('-');
+      const { byDate } = collectMonthCalendarData(Number(yStr), Number(mStr));
+      const evts = byDate[dateStr] || [];
+      if (evts.length === 0) {
+        listEl.innerHTML = `<div class="py-5 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-200">當日尚無排程或提醒，可直接使用下方表單新增</div>`;
+        return;
+      }
+      listEl.innerHTML = evts.map(ev => {
+        if (ev.kind === 'manual' && ev.rawEvent) {
+          const safeId = escapeHtml(ev.id);
+          return `<div class="p-3 rounded-xl border ${ev.badge} flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold">${escapeHtml(ev.rawEvent.cat || '📌 一般提醒')} · ${escapeHtml(ev.label)}</div>
+              ${ev.rawEvent.detail ? `<div class="text-[11px] opacity-85 mt-1 whitespace-pre-wrap">${escapeHtml(ev.rawEvent.detail)}</div>` : ''}
+            </div>
+            <div class="flex gap-2 shrink-0 text-[11px]">
+              <button type="button" onclick="editCalEvent('${safeId}')" class="text-sky-700 font-bold hover:underline">編輯</button>
+              <button type="button" onclick="delCalEvent('${safeId}')" class="text-rose-700 font-bold hover:underline">刪除</button>
+            </div>
+          </div>`;
+        }
+        return `<div class="p-3 rounded-xl border ${ev.badge} flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold">${ev.icon} ${escapeHtml(ev.label)}</div>
+            ${ev.sub ? `<div class="text-[11px] opacity-85 mt-0.5">${escapeHtml(ev.sub)}</div>` : ''}
+          </div>
+          <span class="text-[10px] font-bold opacity-70 shrink-0">自動連動</span>
+        </div>`;
+      }).join('');
+    }
+
+    function resetCalEventForm(dateStr) {
+      document.getElementById('editCalEventId').value = '';
+      if (dateStr) document.getElementById('nCalDate').value = dateStr;
+      document.getElementById('nCalCat').value = '📌 一般提醒';
+      document.getElementById('nCalTitle').value = '';
+      document.getElementById('nCalDetail').value = '';
+      document.getElementById('calFormHeader').textContent = '📌 新增當日提醒事項';
+      document.getElementById('calCancelEditBtn').classList.add('hidden');
+    }
+
+    function editCalEvent(id) {
+      const ev = (state.calendarEvents || []).find(x => String(x.id) === String(id));
+      if (!ev) return;
+      document.getElementById('editCalEventId').value = ev.id;
+      document.getElementById('nCalDate').value = parseFlexibleDate(ev.date);
+      document.getElementById('nCalCat').value = ev.cat || '📌 一般提醒';
+      document.getElementById('nCalTitle').value = ev.title || '';
+      document.getElementById('nCalDetail').value = ev.detail || '';
+      document.getElementById('calFormHeader').textContent = '✏️ 編輯當日提醒事項';
+      document.getElementById('calCancelEditBtn').classList.remove('hidden');
+    }
+
+    function saveCalEvent() {
+      if (!isAdminUser()) return;
+      const date = parseFlexibleDate(document.getElementById('nCalDate').value);
+      const title = document.getElementById('nCalTitle').value.trim();
+      const cat = document.getElementById('nCalCat').value || '📌 一般提醒';
+      const detail = document.getElementById('nCalDetail').value.trim();
+      if (!date || !title) { alert('請填寫提醒日期與提醒主旨！'); return; }
+      if (!Array.isArray(state.calendarEvents)) state.calendarEvents = [];
+      const editId = document.getElementById('editCalEventId').value.trim();
+      const nowTs = formatPmTimestamp();
+      if (editId) {
+        const idx = state.calendarEvents.findIndex(x => String(x.id) === editId);
+        if (idx >= 0) {
+          state.calendarEvents[idx] = { ...state.calendarEvents[idx], date, cat, title, detail, updatedAt: nowTs };
+        }
+      } else {
+        state.calendarEvents.push({
+          id: 'cal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          date, cat, title, detail,
+          createdBy: currentUserEmail || '',
+          updatedAt: nowTs
+        });
+      }
+      const [yStr, mStr] = date.split('-');
+      calYear = Number(yStr);
+      calMonth = Number(mStr);
+      resetCalEventForm(date);
+      renderCalDayModalList(date);
+      renderDashboardCalendar();
+      pushState(editId ? '✅ 已更新日期提醒' : '✅ 已新增日期提醒');
+    }
+
+    function delCalEvent(id) {
+      if (!isAdminUser()) return;
+      const ev = (state.calendarEvents || []).find(x => String(x.id) === String(id));
+      if (!ev) return;
+      if (!confirm(`確定刪除提醒「${ev.title}」嗎？`)) return;
+      const keepDate = parseFlexibleDate(ev.date);
+      state.calendarEvents = (state.calendarEvents || []).filter(x => String(x.id) !== String(id));
+      renderCalDayModalList(keepDate);
+      renderDashboardCalendar();
+      pushState('🗑️ 已刪除日期提醒');
+    }
+
+    function closeCalDayModal() {
+      const modal = document.getElementById('calDayModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     function renderDashboard() {
       const yr = state.targetYear; const yKey = String(yr);
-      document.getElementById('targetYearInput').value = yr;
+      const yrInput = document.getElementById('targetYearInput');
+      if (yrInput) yrInput.value = yr;
       document.getElementById('dashYrTxt').textContent = yr;
       let tPm = 0, dPm = 0, pendingItemSet = new Set();
       (state.pmItems || []).forEach(it => {
@@ -2118,45 +2651,8 @@
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const alerts = activeSmalls.filter(p => p.dueDate).map(p => ({ ...p, diff: Math.round((new Date(p.dueDate + 'T00:00:00') - today) / 86400000) })).filter(x => x.diff <= 7);
       document.getElementById('kpiDueAlertCnt').textContent = `${alerts.length} 件`;
-      document.getElementById('dashAlertBody').innerHTML = alerts.length === 0
-        ? `<tr><td colspan="4" class="py-10 text-center text-emerald-700 font-bold text-xs">✅ 目前無 7 日內到期或逾期交貨案件</td></tr>`
-        : alerts.map(a => `<tr><td class="py-3 px-4 font-bold text-slate-900">${a.title}</td><td class="py-3 px-4 text-slate-600">${a.owner || a.vendor || '-'}</td><td class="py-3 px-4 font-mono-num text-slate-700">${a.dueDate}</td><td class="py-3 px-4 text-right"><span class="px-2.5 py-0.5 rounded-full font-bold ${a.diff < 0 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${a.diff < 0 ? `🔴 逾期 ${Math.abs(a.diff)} 天` : `🟡 剩 ${a.diff} 天`}</span></td></tr>`).join('');
 
-      const stageDefs = [
-        { key: '第一階段', label: '第一階段：請購與規範擬定', color: 'bg-sky-500' },
-        { key: '第二階段', label: '第二階段：招標文件審查', color: 'bg-indigo-500' },
-        { key: '第三階段', label: '第三階段：底價與公告前準備', color: 'bg-amber-500' },
-        { key: '第四階段', label: '第四階段：開標與開工履約', color: 'bg-emerald-500' },
-        { key: '第五階段', label: '第五階段：驗收與付款結案', color: 'bg-slate-500' }
-      ];
-      const totC = contracts.length;
-      document.getElementById('dashStageTotalTxt').textContent = `共 ${totC} 案`;
-      document.getElementById('dashStageBars').innerHTML = stageDefs.map(st => {
-        const cnt = contracts.filter(c => detectContractStage(c) === st.key).length;
-        const pct = totC > 0 ? Math.round((cnt / totC) * 100) : 0;
-        return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="font-bold text-slate-700">${st.label}</span><span class="font-mono-num font-bold text-slate-900">${cnt} 案 (${pct}%)</span></div><div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${st.color} rounded-full transition-all" style="width: ${pct}%"></div></div></div>`;
-      }).join('');
-
-      const itms = state.dispatch.items || [];
-      let totAtt = 0, totWork = 0, anyShort = false;
-      document.getElementById('dashStaffBody').innerHTML = (state.dispatch.staff || []).map(p => {
-        const sum = (p.assignedIds || []).reduce((a, id) => { const f = itms.find(w => w.id === id); return a + (f ? getEffectiveItemHours(f) : 0); }, 0);
-        const att = Math.round(Number(p.attendHours) || 0);
-        totAtt += att; totWork += sum;
-        const isShort = att < sum;
-        if (isShort) anyShort = true;
-        const badge = (att === 0 && sum === 0)
-          ? `<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold">⚪ 差假 / 輪休</span>`
-          : (att >= sum
-            ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">🟢 達標 (${att}≥${sum}hr)</span>`
-            : `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">🔴 出勤不足 (缺${sum - att}hr)</span>`);
-        return `<tr><td class="py-2.5 px-4 font-bold text-slate-900">${p.name}</td><td class="py-2.5 px-3 text-slate-600">[${p.role || '技術員'}] ${p.team || ''}</td><td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold">${(p.assignedIds || []).join(',')}</td><td class="py-2.5 px-3 font-mono-num text-slate-700">${p.shift}</td><td class="py-2.5 px-3 text-center font-mono-num font-bold">${att}</td><td class="py-2.5 px-3 text-center font-mono-num font-bold text-sky-700">${sum}</td><td class="py-2.5 px-4 text-right">${badge}</td></tr>`;
-      }).join('');
-      document.getElementById('dashTotAttend').textContent = `${totAtt} hr`;
-      document.getElementById('dashTotWork').textContent = `${totWork} hr`;
-      const okEl = document.getElementById('dashStaffOkBadge');
-      if (anyShort) { okEl.className = 'px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold border border-rose-300'; okEl.textContent = '⚠️ 尚有人員出勤工時不足'; }
-      else { okEl.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold border border-emerald-300'; okEl.textContent = '✅ 全員達標（出勤 ≥ 工作）'; }
+      renderDashboardCalendar();
     }
 
     function renderMemo() {
@@ -2361,7 +2857,8 @@
         const sum = (p.assignedIds || []).reduce((a, id) => { const f = itms.find(w => w.id === id); return a + (f ? getEffectiveItemHours(f) : 0); }, 0);
         const att = Math.round(Number(p.attendHours) || 0);
         const chips = itms.map(w => `<button type="button" onclick="toggleDispTask(${sIdx}, ${w.id})" class="w-7 h-7 rounded-lg font-mono-num text-xs font-bold border ${(p.assignedIds || []).includes(w.id) ? 'bg-sky-600 text-white border-sky-700' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}">${w.id}</button>`).join('');
-        const res = (att === 0 && sum === 0) ? '⚪ 差假' : (att >= sum ? '🟢 達標' : `🔴 出勤缺${sum - att}h`);
+        const isShort = att < sum;
+        const res = (att === 0 && sum === 0) ? '⚪ 差假' : (att >= sum && !isShort ? '🟢 達標' : `🔴 出勤缺${sum - att}h`);
         const hasCustomShift = p.shift && !SHIFT_OPTIONS.some(o => o.value === p.shift);
         const shiftOptsHtml = [
           ...SHIFT_OPTIONS.map(o => `<option value="${o.value}" ${p.shift === o.value ? 'selected' : ''}>${o.label}</option>`),

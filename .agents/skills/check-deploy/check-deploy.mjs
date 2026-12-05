@@ -141,7 +141,7 @@ if (cardHeaderWrapCount >= 6) {
   fail('RWD', 'CARD_HEADERS_WRAP', `卡片標題列套用 flex-wrap gap-2 不足（目前僅 ${cardHeaderWrapCount} 處）`);
 }
 
-for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'rtModal']) {
+for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'rtModal', 'calDayModal']) {
   const modalRe = new RegExp(`id="${modalId}"[^>]*>[\\s\\S]{0,240}max-h-\\[90vh\\][^>]*overflow-y-auto`);
   if (modalRe.test(indexHtml)) {
     pass('RWD', `MODAL_${modalId}`, `${modalId} 已加入 max-h-[90vh] overflow-y-auto`);
@@ -151,7 +151,7 @@ for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'eqModal', 'b
 }
 
 // =========================================================================
-// 4. RULE-01 ~ RULE-06 — 工時、權限隔離與 PM定檢萬年曆檢核
+// 4. RULE-01 ~ RULE-08 — 工時、權限隔離、PM定檢萬年曆、圖庫與首頁月曆檢核
 // =========================================================================
 if (/att\s*>=\s*sum/.test(indexHtml) && /att\s*<\s*sum/.test(indexHtml)) {
   pass('RULE', 'RULE_01_ATTEND_GTE_WORK', '派工與儀表板已改為「出勤工時 >= 工作時數」（單位 1h）');
@@ -242,6 +242,19 @@ if (hasEqGallery) {
   pass('RULE', 'RULE_07_EQ_GALLERY_AND_DRIVE_LINK', '設備圖面及庫位已支援 5 大設備系統分類篩選、縮圖與點擊放大檢視，且 gas/程式碼.gs 已內建 linkDriveImages()');
 } else {
   fail('RULE', 'RULE_07_EQ_GALLERY_AND_DRIVE_LINK', '設備圖面及庫位縮圖／放大檢視或 gas/程式碼.gs linkDriveImages() 不完整');
+}
+
+const hasDashCal = /id="calGrid"/.test(indexHtml)
+  && /renderDashboardCalendar/.test(indexHtml)
+  && /openCalDayModal/.test(indexHtml)
+  && /saveCalEvent/.test(indexHtml)
+  && !/id="dashAlertBody"/.test(indexHtml)
+  && !/id="dashStageBars"/.test(indexHtml)
+  && !/id="dashStaffBody"/.test(indexHtml);
+if (hasDashCal) {
+  pass('RULE', 'RULE_08_DASHBOARD_CALENDAR', '首頁已簡化為 6 張核心 KPI＋每月維運與待辦提醒月曆（純 Firestore 儲存手動提醒）');
+} else {
+  fail('RULE', 'RULE_08_DASHBOARD_CALENDAR', '首頁儀表板月曆尚未完整替換舊有三個下方區塊');
 }
 
 if (/出勤工時\s*>=\s*工作時數/.test(ruleMd) && /1635~1805/.test(ruleMd) && /1700/.test(ruleMd) && /危險津貼人資預報/.test(ruleMd)) {
