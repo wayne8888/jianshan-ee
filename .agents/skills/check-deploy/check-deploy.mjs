@@ -141,7 +141,7 @@ if (cardHeaderWrapCount >= 6) {
   fail('RWD', 'CARD_HEADERS_WRAP', `卡片標題列套用 flex-wrap gap-2 不足（目前僅 ${cardHeaderWrapCount} 處）`);
 }
 
-for (const modalId of ['memoModal', 'linkModal', 'eqModal', 'batchEqModal', 'pmModal']) {
+for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'eqModal', 'batchEqModal', 'pmModal', 'rtModal']) {
   const modalRe = new RegExp(`id="${modalId}"[^>]*>[\\s\\S]{0,240}max-h-\\[90vh\\][^>]*overflow-y-auto`);
   if (modalRe.test(indexHtml)) {
     pass('RWD', `MODAL_${modalId}`, `${modalId} 已加入 max-h-[90vh] overflow-y-auto`);
@@ -175,30 +175,48 @@ if (hasTempOt1700 && hasLeave1000) {
 
 const hasRoleIsolation = /applyRoleAccess/.test(indexHtml)
   && /id="tab-dashboard"[^>]*data-admin-only="true"/.test(indexHtml)
-  && /id="tab-pm"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /id="tab-overhaul"[^>]*data-admin-only="true"/.test(indexHtml)
   && /id="tab-dispatch"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /id="tab-users"[^>]*data-admin-only="true"/.test(indexHtml)
   && /nav-proc-contract/.test(indexHtml)
   && /enforceRouteGuard/.test(indexHtml);
-const hasMemberMemoAccess = /id="nav-memo"(?![^>]*data-admin-only)[^>]*>[\s\S]*?長期追蹤與設備備忘錄看板/.test(indexHtml)
+const hasMemberSharedTabs = /id="nav-memo"(?![^>]*data-admin-only)[^>]*>[\s\S]*?長期追蹤與設備備忘錄看板/.test(indexHtml)
   && /id="tab-memo"(?![^>]*data-admin-only)/.test(indexHtml)
   && /id="memoModal"(?![^>]*data-admin-only)/.test(indexHtml)
-  && /id="linkModal"(?![^>]*data-admin-only)/.test(indexHtml);
-if (hasRoleIsolation && hasMemberMemoAccess) {
-  pass('RULE', 'RULE_05_ROLE_ISOLATION', '已實作一般同仁僅見採購與「長期追蹤與設備備忘錄看板」，其餘管理分頁完全移除並防網址繞過');
+  && /id="quickMemoModal"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="linkModal"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="nav-pm"(?![^>]*data-admin-only)[^>]*>[\s\S]*?PM定檢萬年曆<\/span>/.test(indexHtml)
+  && /id="tab-pm"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="pmModal"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="rtModal"(?![^>]*data-admin-only)/.test(indexHtml);
+if (hasRoleIsolation && hasMemberSharedTabs) {
+  pass('RULE', 'RULE_05_ROLE_ISOLATION', '已實作一般同仁僅見採購、「長期追蹤與設備備忘錄看板」與「PM定檢萬年曆」，其餘管理分頁完全移除並防網址繞過');
 } else {
-  fail('RULE', 'RULE_05_ROLE_ISOLATION', `角色權限隔離或備忘錄看板設定不符（roleIsolation=${hasRoleIsolation}, memberMemo=${hasMemberMemoAccess}）`);
+  fail('RULE', 'RULE_05_ROLE_ISOLATION', `角色權限隔離或共用分頁設定不符（roleIsolation=${hasRoleIsolation}, memberShared=${hasMemberSharedTabs}）`);
 }
 
-if (!/SAP 預防保養定檢萬年曆/.test(indexHtml) && /PM定檢萬年曆/.test(indexHtml)) {
-  pass('RULE', 'RULE_06_PM_RENAME', '已將 SAP 預防保養定檢萬年曆 全面更名為 PM定檢萬年曆');
+if (!/SAP 預防保養定檢萬年曆/.test(indexHtml) && !/PM定檢萬年曆與雜事/.test(indexHtml) && /PM定檢萬年曆/.test(indexHtml)) {
+  pass('RULE', 'RULE_06_PM_RENAME', '已將舊稱全面更名為「PM定檢萬年曆」');
 } else {
-  fail('RULE', 'RULE_06_PM_RENAME', '仍殘留舊稱「SAP 預防保養定檢萬年曆」或缺少「PM定檢萬年曆」');
+  fail('RULE', 'RULE_06_PM_RENAME', '仍殘留舊稱「SAP 預防保養定檢萬年曆」或「PM定檢萬年曆與雜事」');
 }
 
 if (/formatPmTimestamp/.test(indexHtml) && /completedAtByYear/.test(indexHtml) && /openPmModal/.test(indexHtml) && /rule === 'odd'/.test(indexHtml) && /rule === 'even'/.test(indexHtml)) {
   pass('RULE', 'RULE_06_PM_CRUD_AND_TS', 'PM定檢萬年曆已支援動態新增／修改週期（每年/單數年/雙數年）／刪除及 O 完工時間戳記 (MM/DD HH:mm)');
 } else {
   fail('RULE', 'RULE_06_PM_CRUD_AND_TS', 'PM定檢萬年曆缺少動態 CRUD、單雙年週期或 O 完工時間戳記實作');
+}
+
+if (!/課內固定技術參數速查/.test(indexHtml) && /id="quickMemoList"/.test(indexHtml) && /openQuickMemoModal/.test(indexHtml) && /saveQuickMemo/.test(indexHtml)) {
+  pass('RULE', 'RULE_06_PURE_QUICK_MEMO', '已將「課內固定技術參數速查」改為可新增／編輯／刪除之純文字「備忘錄」（非 Todo List）');
+} else {
+  fail('RULE', 'RULE_06_PURE_QUICK_MEMO', '尚未將「課內固定技術參數速查」完整改為可編輯純備忘錄');
+}
+
+if (/openRtModal/.test(indexHtml) && /saveRtItem/.test(indexHtml) && /delRtItem/.test(indexHtml)) {
+  pass('RULE', 'RULE_06_EDITABLE_ROUTINES', '每月固定行政例行作業已支援動態新增／編輯／刪除');
+} else {
+  fail('RULE', 'RULE_06_EDITABLE_ROUTINES', '每月固定行政例行作業缺少動態增減與編輯功能');
 }
 
 if (/出勤工時\s*>=\s*工作時數/.test(ruleMd) && /1635~1805/.test(ruleMd) && /1700/.test(ruleMd) && /危險津貼人資預報/.test(ruleMd)) {
