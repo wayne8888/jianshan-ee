@@ -6,9 +6,12 @@
  * 1. 權限檢核：僅管理員（role === 'admin' 或列於 ADMIN_EMAILS）可使用「同步試算表」與「試算表API」同步寫入 PM定檢萬年曆。
  * 2. PM定檢萬年曆 動態讀取與 CRUD：自動定位「📋 二、每月固定行政例行作業」上方區塊，絕不動到每月行政例行作業與危險津貼人資預報功能。
  * 3. 點選 O（完工）自動記錄完工時間（格式：MM/DD HH:mm，如 12/06 14:30），同步寫入對應月份格與「完成日期」欄；取消 O 切回 V 則自動清除該次完工時間。
+ * 4. 設備圖面及庫位：提供 linkDriveImages() 自動比對 Google Drive「尖山電機課備品圖庫」資料夾內的 .jpg 圖片並轉換為可嵌入網頁預覽網址，以及 getEquipments API。
  */
 
 const PM_SHEET_NAME = '📅 定檢與例行作業追蹤';
+const EQ_SHEET_NAME = '設備圖面及庫位';
+const DRIVE_IMAGE_FOLDER_NAME = '尖山電機課備品圖庫';
 const ROUTINE_SECTION_MARKER = '每月固定行政例行作業';
 const ADMIN_EMAILS = ['rayyyy23@gmail.com'];
 const PM_DATA_START_ROW = 12; // 第 11 列為表頭，第 12 列起為 PM定檢項目
@@ -195,6 +198,9 @@ function doGet(e) {
         });
       }
       return jsonOut_({ ok: true, year: targetYear, count: items.length, items: items });
+    }
+    if (action === 'getEquipments') {
+      return jsonOut_(handleGetEquipments_());
     }
     return jsonOut_({ ok: false, error: 'Unsupported action: ' + action });
   } catch (err) {
@@ -406,3 +412,172 @@ function renameSheetHeaderToPmCalendar() {
     codeHeader.setValue('PM定檢編號');
   }
 }
+
+/**
+ * 遞迴索引指定 Google Drive 資料夾（含子資料夾）內所有檔案，回傳 { 小寫檔名: fileId }
+ */
+function indexDriveImagesRecursive_(folder, fileMap) {
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const file = files.next();
+    const name = String(file.getName() || '').trim();
+    if (name) {
+      fileMap[name.toLowerCase()] = file.getId();
+    }
+  }
+  const subFolders = folder.getFolders();
+  while (subFolders.hasNext()) {
+    indexDriveImagesRecursive_(subFolders.next(), fileMap);
+  }
+}
+
+/**
+ * 自動轉換 Drive 圖片網址：
+ * 搜尋 Google Drive 中名為「尖山電機課備品圖庫」的資料夾，
+ * 比對「設備圖面及庫位」工作表中「照片檔名／連結」欄位的 .jpg（支援多張逗號分隔），
+ * 自動替換為可直接嵌入網頁顯示的圖片預覽網址：
+ *   https://drive.google.com/thumbnail?id=檔案ID&sz=w800
+ */
+function linkDriveImages() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(EQ_SHEET_NAME);
+  if (!sheet) {
+    throw new Error('找不到工作表：' + EQ_SHEET_NAME);
+  }
+
+  const folders = DriveApp.getFoldersByName(DRIVE_IMAGE_FOLDER_NAME);
+  if (!folders.hasNext()) {
+    throw new Error('在 Google Drive 找不到資料夾：' + DRIVE_IMAGE_FOLDER_NAME);
+  }
+  const targetFolder = folders.next();
+  const fileMap = {};
+  indexDriveImagesRecursive_(targetFolder, fileMap);
+
+  const lastRow = sheet.getLastRow();
+  const lastCol = Math.max(7, sheet.getLastColumn());
+  if (lastRow < 2) {
+    Logger.log('工作表無資料列可轉換。');
+    return { ok: true, convertedCells: 0, convertedImages: 0, unmatched: [] };
+  }
+
+  // 自動定位「照片檔名／連結」欄位（預設第 7 欄 G 欄）
+  const headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+  let photoCol = 7;
+  for (let c = 0; c < headers.length; c++) {
+    const h = String(headers[c] || '').trim();
+    if (h.indexOf('照片') !== -1 || h.indexOf('圖片') !== -1 || h.indexOf('連結') !== -1) {
+      photoCol = c + 1;
+      break;
+    }
+  }
+
+  const range = sheet.getRange(2, photoCol, lastRow - 1, 1);
+  const values = range.getDisplayValues();
+  let convertedCells = 0;
+  let convertedImages = 0;
+  const unmatched = [];
+
+  for (let i = 0; i < values.length; i++) {
+    const raw = String(values[i][0] || '').trim();
+    if (!raw) continue;
+
+    const parts = raw.split(/[,，;\n]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    let cellChanged = false;
+    const outParts = parts.map(function (token) {
+      // 已經是網址則保持原樣（可重複安全執行）
+      if (/^https?:\/\//i.test(token)) {
+        return token;
+      }
+      const key = token.toLowerCase();
+      let fileId = fileMap[key];
+      if (!fileId && !/\.(jpg|jpeg|png|webp)$/i.test(key)) {
+        fileId = fileMap[key + '.jpg'] || fileMap[key + '.jpeg'] || fileMap[key + '.png'];
+      }
+      if (fileId) {
+        cellChanged = true;
+        convertedImages++;
+        return 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w800';
+      }
+      unmatched.push('Row ' + (i + 2) + ': ' + token);
+      return token;
+    });
+
+    if (cellChanged) {
+      values[i][0] = outParts.join(', ');
+      convertedCells++;
+    }
+  }
+
+  if (convertedCells > 0) {
+    range.setValues(values);
+  }
+
+  const summary = '完成！共索引圖庫檔案 ' + Object.keys(fileMap).length + ' 筆，更新 ' + convertedCells + ' 列（' + convertedImages + ' 張圖片連結）'
+    + (unmatched.length > 0 ? '，未比對到 ' + unmatched.length + ' 筆：' + unmatched.slice(0, 10).join('、') : '，全數比對成功。');
+  Logger.log(summary);
+  try {
+    SpreadsheetApp.getUi().alert('尖山電機課備品圖庫轉換完成', summary, SpreadsheetApp.getUi().ButtonSet.OK);
+  } catch (e) {
+    // 非試算表 UI 環境（例如由編輯器直接執行）忽略 UI alert
+  }
+  return { ok: true, convertedCells: convertedCells, convertedImages: convertedImages, unmatched: unmatched };
+}
+
+/**
+ * 提供前端網頁即時讀取「設備圖面及庫位」7 欄資料
+ */
+function handleGetEquipments_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(EQ_SHEET_NAME);
+  if (!sheet) {
+    return { ok: false, error: '找不到工作表：' + EQ_SHEET_NAME };
+  }
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    return { ok: true, count: 0, items: [] };
+  }
+  const values = sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues();
+  const items = [];
+  for (let i = 0; i < values.length; i++) {
+    const r = values[i];
+    const type = String(r[0] || '').trim();
+    const sapNo = String(r[1] || '').trim();
+    const name = String(r[2] || '').trim();
+    const maker = String(r[3] || '').trim();
+    const warehouse = String(r[4] || '').trim();
+    const stock = String(r[5] || '').trim();
+    const link = String(r[6] || '').trim();
+    if (!type && !sapNo && !name) continue;
+    const images = link
+      ? link.split(/[,，;\n]+/).map(function (s) { return s.trim(); }).filter(function (s) { return /^https?:\/\//i.test(s); })
+      : [];
+    items.push({
+      type: type || '其他電機專用配件',
+      sapNo: sapNo,
+      name: name,
+      maker: maker,
+      warehouse: warehouse,
+      stock: stock,
+      link: link,
+      images: images,
+      unit: '',
+      phase: '',
+      isolation: ''
+    });
+  }
+  return { ok: true, count: items.length, items: items };
+}
+
+/**
+ * 於試算表上方工具列新增快捷選單，方便一鍵執行 linkDriveImages()
+ */
+function onOpen() {
+  try {
+    SpreadsheetApp.getUi()
+      .createMenu('⚡ 電機課工具')
+      .addItem('🔗 自動轉換備品圖片網址 (linkDriveImages)', 'linkDriveImages')
+      .addItem('📅 更新定檢表頭為 PM定檢萬年曆', 'renameSheetHeaderToPmCalendar')
+      .addToUi();
+  } catch (e) {}
+}
+

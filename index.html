@@ -38,7 +38,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow shrink-0">⚡</div>
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.1</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.2</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -297,12 +297,12 @@
       </div>
     </section>
 
-    <!-- TAB 6: 設備圖面與庫位 (7.0 版全面強化：分類篩選按鈕 + 機組篩選 + 表格/卡片雙檢視) -->
+    <!-- TAB 6: 設備圖面及庫位 (支援 5 大設備系統分類篩選、Drive 備品縮圖與點擊放大檢視) -->
     <section id="tab-equipment" data-admin-only="true" class="hidden tab-panel space-y-5">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
-            <input type="text" id="eqSearch" oninput="renderEq()" placeholder="🔍 搜尋設備名稱、料號、隔離點或倉庫架位..." class="w-full sm:w-80 bg-slate-50 border border-slate-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-sky-500">
+            <input type="text" id="eqSearch" oninput="renderEq()" placeholder="🔍 搜尋品名規格、SAP料號、製造商零件號、庫位或隔離點..." class="w-full sm:w-80 bg-slate-50 border border-slate-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-sky-500">
             <select id="eqUnitFilter" onchange="renderEq()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold bg-slate-50 text-slate-700">
               <option value="">全部機組 / 區域</option>
               <option value="#1">#1 機組</option><option value="#2">#2 機組</option><option value="#3">#3 機組</option><option value="#4">#4 機組</option>
@@ -310,6 +310,7 @@
               <option value="#9">#9 機組</option><option value="#10">#10 機組</option><option value="#11">#11 機組</option><option value="#12">#12 機組</option>
               <option value="海淡">海淡室</option><option value="GIS">GIS / 開關場</option><option value="公用">公用 / 行政</option>
             </select>
+            <button type="button" id="eqPhotoOnlyBtn" onclick="toggleEqPhotoOnly()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition-colors">📷 僅看有照片</button>
             <span id="eqCountBadge" class="text-xs font-mono-num font-bold text-slate-500">共 0 筆</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -317,29 +318,31 @@
               <button type="button" onclick="setEqView('card')" id="eqView-card" class="px-2.5 py-1 rounded-md bg-white text-sky-700 font-bold text-xs shadow-xs">🗂️ 卡片</button>
               <button type="button" onclick="setEqView('table')" id="eqView-table" class="px-2.5 py-1 rounded-md text-slate-600 font-bold text-xs">📋 表格</button>
             </div>
+            <button type="button" id="btnEqSyncSheet" data-admin-only="true" onclick="syncEquipmentsFromSheet(true)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">☁️ 同步試算表圖庫</button>
             <button type="button" onclick="openBatchEqModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">📥 批次匯入 (Excel)</button>
             <button type="button" onclick="openEqModal()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">+ 新增單筆</button>
           </div>
         </div>
-        <!-- 分門別類快速標籤列 -->
+        <!-- 設備系統分類快速標籤列 -->
         <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100" id="eqCatTabs"></div>
       </div>
 
-      <!-- 卡片檢視 -->
+      <!-- 卡片檢視（含備品縮圖與點擊放大） -->
       <div id="eqGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
 
       <!-- 表格檢視 (大量備品快速瀏覽) -->
       <div id="eqTableWrap" class="hidden bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
         <div class="table-container">
-          <table class="w-full text-left min-w-[1000px]">
+          <table class="w-full text-left min-w-[1080px]">
             <thead>
               <tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200">
-                <th class="py-3 px-4 font-bold">設備 / 備品名稱</th>
-                <th class="py-3 px-3 font-bold">機組 / 期別</th>
-                <th class="py-3 px-3 font-bold">分類</th>
-                <th class="py-3 px-4 font-bold">停電隔離範圍與注意事項</th>
-                <th class="py-3 px-3 font-bold">倉庫庫位</th>
-                <th class="py-3 px-3 font-bold text-center">圖面</th>
+                <th class="py-3 px-3 font-bold text-center w-20">照片</th>
+                <th class="py-3 px-3 font-bold">設備系統分類</th>
+                <th class="py-3 px-3 font-bold">SAP物料編號</th>
+                <th class="py-3 px-4 font-bold">品名與規格 / 隔離備註</th>
+                <th class="py-3 px-3 font-bold">製造商與零件號</th>
+                <th class="py-3 px-3 font-bold">庫位位置</th>
+                <th class="py-3 px-3 font-bold text-center">現有庫存</th>
                 <th class="py-3 px-4 font-bold text-right">操作</th>
               </tr>
             </thead>
@@ -512,8 +515,85 @@
   </div>
 
   <!-- === 設備與 Excel 匯入 Modal === -->
-  <div id="eqModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200"><div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="text-base font-bold text-slate-900">🔩 新增/編輯設備與圖面</h3><button type="button" onclick="closeEqModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button></div><input type="hidden" id="editEqIdx" value="-1"><div class="space-y-3.5 text-xs"><div><label class="block font-bold mb-1 text-sky-800">設備 / 備品名稱 *</label><input type="text" id="nEqName" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-sky-50/30"></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-slate-700 mb-1">所屬機組</label><input type="text" id="nEqUnit" placeholder="如：#1、海淡室" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div><div><label class="block font-bold text-slate-700 mb-1">廠房期別</label><input type="text" id="nEqPhase" placeholder="如：一期機組" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-slate-700 mb-1">設備分類</label><select id="nEqType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold"><option value="輔機馬達/泵浦">輔機馬達/泵浦</option><option value="發電機/勵磁機">發電機/勵磁機</option><option value="變壓器/比流器">變壓器/比流器</option><option value="高低壓配電盤/斷路器">高低壓配電盤/斷路器</option><option value="GIS/開關場設備">GIS/開關場設備</option><option value="充電機/蓄電池/UPS">充電機/蓄電池/UPS</option><option value="電動閥/天車/鐵捲門">電動閥/天車/鐵捲門</option><option value="常用耗材/電驛/保險絲">常用耗材/電驛/保險絲</option></select></div><div><label class="block font-bold mb-1 text-emerald-700">材料庫房庫位</label><input type="text" id="nEqWare" placeholder="如：A架-02層" class="w-full border border-emerald-300 rounded-lg px-3 py-2 bg-emerald-50/50"></div></div><div><label class="block font-bold mb-1 text-rose-700">🛑 停電隔離範圍與步驟 / 備品規格</label><textarea id="nEqIso" rows="3" class="w-full border border-rose-300 rounded-lg px-3 py-2 bg-rose-50/50 leading-relaxed"></textarea></div><div><label class="block font-bold mb-1 text-indigo-700">🔗 單線圖 / 位置圖 Google Drive 連結</label><input type="text" id="nEqLink" placeholder="https://drive.google.com/..." class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/50"></div></div><div class="flex justify-end gap-2 pt-3 border-t border-slate-100"><button type="button" onclick="closeEqModal()" class="px-5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">取消</button><button type="button" onclick="saveEq()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md transition-colors">儲存設備</button></div></div></div>
-  <div id="batchEqModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200"><div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="text-base font-bold text-slate-900">📥 批次匯入 SAP 備品與設備清冊 (支援一次貼上 300+ 筆)</h3><button type="button" onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button></div><p class="text-xs text-slate-600 leading-relaxed">請在 Excel 依序選取以下欄位並按 <b>Ctrl + C</b> 複製，直接貼入下方框內：<br><span class="font-mono bg-slate-100 px-2 py-0.5 rounded text-sky-800 font-bold">設備名稱 [Tab] 所屬機組 [Tab] 設備分類 [Tab] 廠房期別 [Tab] 停電隔離步驟 [Tab] 倉庫庫位 [Tab] 圖面連結</span></p><textarea id="batchEqTextarea" rows="8" placeholder="在此貼上從 Excel 複製的多列備品資料..." class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono bg-slate-50"></textarea><div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button><button type="button" onclick="processBatchEq()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md">確認批次匯入</button></div></div></div>
+  <div id="eqModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">🔩 新增 / 編輯設備圖面及庫位</h3>
+        <button type="button" onclick="closeEqModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="editEqIdx" value="-1">
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block font-bold text-slate-700 mb-1">設備系統分類 *</label>
+            <select id="nEqType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold">
+              <option value="主變壓器與高壓盤">主變壓器與高壓盤</option>
+              <option value="發電機與勵磁系統">發電機與勵磁系統</option>
+              <option value="輔助馬達與冷卻潤滑">輔助馬達與冷卻潤滑</option>
+              <option value="儀控與保護電驛">儀控與保護電驛</option>
+              <option value="其他電機專用配件">其他電機專用配件</option>
+            </select>
+          </div>
+          <div><label class="block font-bold text-indigo-700 mb-1">SAP 物料編號</label><input type="text" id="nEqSapNo" placeholder="如：AP274500005" class="w-full border border-indigo-200 rounded-lg px-3 py-2 font-mono-num"></div>
+        </div>
+        <div><label class="block font-bold mb-1 text-sky-800">品名與規格 *</label><input type="text" id="nEqName" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-sky-50/30 font-bold"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2"><label class="block font-bold text-slate-700 mb-1">製造商與零件號</label><input type="text" id="nEqMaker" placeholder="如：2100008 E3H32-3390" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
+          <div><label class="block font-bold text-amber-800 mb-1">現有庫存</label><input type="text" id="nEqStock" placeholder="如：2 PC" class="w-full border border-amber-300 rounded-lg px-3 py-2 bg-amber-50/40 font-mono-num font-bold"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="block font-bold mb-1 text-emerald-700">庫位位置</label><input type="text" id="nEqWare" placeholder="如：121 - 1F231B" class="w-full border border-emerald-300 rounded-lg px-3 py-2 bg-emerald-50/50 font-mono-num font-bold"></div>
+          <div><label class="block font-bold text-slate-700 mb-1">所屬機組（選填）</label><input type="text" id="nEqUnit" placeholder="如：#1、海淡室" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+          <div><label class="block font-bold text-slate-700 mb-1">廠房期別（選填）</label><input type="text" id="nEqPhase" placeholder="如：一期機組" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+        </div>
+        <div><label class="block font-bold mb-1 text-indigo-700">📷 照片預覽連結 / 單線圖網址（多張請以逗號分隔）</label><input type="text" id="nEqLink" placeholder="https://drive.google.com/thumbnail?id=...&sz=w800" class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/50 font-mono-num"></div>
+        <div><label class="block font-bold mb-1 text-rose-700">🛑 停電隔離範圍與備註（選填）</label><textarea id="nEqIso" rows="2" class="w-full border border-rose-300 rounded-lg px-3 py-2 bg-rose-50/50 leading-relaxed"></textarea></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="closeEqModal()" class="px-5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">取消</button>
+        <button type="button" onclick="saveEq()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md transition-colors">儲存設備</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="batchEqModal" data-admin-only="true" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">📥 批次匯入 SAP 備品與設備清冊 (支援一次貼上 300+ 筆)</h3>
+        <button type="button" onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">請在 Excel 依序選取以下 7 欄並按 <b>Ctrl + C</b> 複製，直接貼入下方框內：<br><span class="font-mono bg-slate-100 px-2 py-0.5 rounded text-sky-800 font-bold">設備系統分類 [Tab] SAP物料編號 [Tab] 品名與規格 [Tab] 製造商與零件號 [Tab] 庫位位置 [Tab] 現有庫存 [Tab] 照片檔名／連結</span></p>
+      <textarea id="batchEqTextarea" rows="8" placeholder="在此貼上從 Excel 複製的多列備品資料..." class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono bg-slate-50"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('batchEqModal').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+        <button type="button" onclick="processBatchEq()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md">確認批次匯入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === 設備備品圖片點擊放大 Lightbox Modal === -->
+  <div id="imgLightboxModal" onclick="if(event.target===this) closeImgLightbox()" class="fixed inset-0 bg-slate-950/85 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 flex flex-col">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
+        <div class="min-w-0">
+          <div id="lightboxMeta" class="text-[11px] font-mono-num font-bold text-sky-700"></div>
+          <h3 id="lightboxTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate"></h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="lightboxOpenLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold">↗ 開啟原圖</a>
+          <button type="button" onclick="closeImgLightbox()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-rose-100 hover:text-rose-700 text-slate-700 text-xs font-bold">✕ 關閉</button>
+        </div>
+      </div>
+      <div class="relative bg-slate-100 flex items-center justify-center min-h-[320px] max-h-[65vh] p-4">
+        <button type="button" id="lightboxPrevBtn" onclick="stepImgLightbox(-1)" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-slate-900 shadow-lg border border-slate-200 font-bold text-lg items-center justify-center">‹</button>
+        <img id="lightboxImg" src="" alt="設備備品實物照片" referrerpolicy="no-referrer" class="max-h-[60vh] max-w-full object-contain rounded-xl shadow-sm bg-white" />
+        <button type="button" id="lightboxNextBtn" onclick="stepImgLightbox(1)" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-slate-900 shadow-lg border border-slate-200 font-bold text-lg items-center justify-center">›</button>
+      </div>
+      <div class="px-5 py-3 bg-white border-t border-slate-200 flex flex-wrap justify-between items-center gap-2 text-xs text-slate-600">
+        <div id="lightboxDetail" class="flex flex-wrap items-center gap-3"></div>
+        <div id="lightboxCounter" class="font-mono-num font-bold text-slate-500"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- === PM定檢萬年曆 項目新增/編輯 Modal（管理員與已核准同仁皆可使用） === -->
   <div id="pmModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
@@ -598,6 +678,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="equipments-data.js"></script>
   <script>
     const firebaseConfig = {
       apiKey: "AIzaSyDDHDwUggwRJ3j-G3fiDdrjGbVy3uTueiA",
@@ -740,16 +821,74 @@
       return '第一階段';
     }
 
+    const EQ_SYSTEM_CATEGORIES = [
+      '主變壓器與高壓盤',
+      '發電機與勵磁系統',
+      '輔助馬達與冷卻潤滑',
+      '儀控與保護電驛',
+      '其他電機專用配件'
+    ];
+    let eqPhotoOnly = false;
+    let lightboxState = { images: [], idx: 0, eq: null };
+
+    function mergeDefaultEquipments(list) {
+      const base = Array.isArray(list) ? list.slice() : [];
+      const defaults = Array.isArray(window.DEFAULT_EQUIPMENTS) ? window.DEFAULT_EQUIPMENTS : [];
+      if (defaults.length === 0) return base;
+      const seen = new Set(base.map(e => `${(e.sapNo || '').trim()}|${(e.warehouse || '').trim()}|${(e.name || '').trim()}`));
+      defaults.forEach(item => {
+        const key = `${(item.sapNo || '').trim()}|${(item.warehouse || '').trim()}|${(item.name || '').trim()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          base.push({ ...item, images: Array.isArray(item.images) ? item.images.slice() : [] });
+        }
+      });
+      return base;
+    }
+
+    function extractEqImages(eq) {
+      const rawTokens = [];
+      if (eq && Array.isArray(eq.images)) rawTokens.push(...eq.images);
+      if (eq && eq.link) {
+        String(eq.link).split(/[,，;\n]+/).forEach(s => { const t = s.trim(); if (t) rawTokens.push(t); });
+      }
+      const urls = [];
+      const seen = new Set();
+      rawTokens.forEach(u => {
+        if (!u) return;
+        let previewUrl = '';
+        if (/drive\.google\.com\/thumbnail\?/i.test(u)) {
+          previewUrl = u;
+        } else if (/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i.test(u)) {
+          const m = u.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i);
+          previewUrl = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800`;
+        } else if (/drive\.google\.com\/open\?id=([A-Za-z0-9_-]+)/i.test(u)) {
+          const m = u.match(/id=([A-Za-z0-9_-]+)/i);
+          previewUrl = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800`;
+        } else if (/^https?:\/\/.+\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(u)) {
+          previewUrl = u;
+        }
+        if (previewUrl && !seen.has(previewUrl)) {
+          seen.add(previewUrl);
+          urls.push(previewUrl);
+        }
+      });
+      return urls;
+    }
+
+    function toHighResDriveUrl(url) {
+      return String(url || '').replace(/([?&])sz=w\d+/i, '$1sz=w1600');
+    }
+
     function normalizeEqCategory(eq) {
-      const t = `${eq.type || ''} ${eq.name || ''}`;
-      if (t.includes('泵') || t.includes('馬達') || t.includes('風機')) return '輔機馬達/泵浦';
-      if (t.includes('發電機') || t.includes('勵磁')) return '發電機/勵磁機';
-      if (t.includes('變壓器') || t.includes('比流') || t.includes('MTR') || t.includes('DTR')) return '變壓器/比流器';
-      if (t.includes('MCC') || t.includes('斷路器') || t.includes('ACB') || t.includes('配電盤') || t.includes('冰水')) return '高低壓配電盤/斷路器';
-      if (t.includes('GIS') || t.includes('CGIS') || t.includes('開關場')) return 'GIS/開關場設備';
-      if (t.includes('充電機') || t.includes('蓄電池') || t.includes('UPS') || t.includes('INVERTER')) return '充電機/蓄電池/UPS';
-      if (t.includes('電動閥') || t.includes('天車') || t.includes('吊車') || t.includes('鐵捲門')) return '電動閥/天車/鐵捲門';
-      return eq.type || '常用耗材/電驛/保險絲';
+      const rawType = String((eq && eq.type) || '').trim();
+      if (EQ_SYSTEM_CATEGORIES.includes(rawType)) return rawType;
+      const t = `${rawType} ${(eq && eq.name) || ''}`;
+      if (t.includes('變壓器') || t.includes('比流') || t.includes('MTR') || t.includes('DTR') || t.includes('MCC') || t.includes('斷路器') || t.includes('ACB') || t.includes('配電盤') || t.includes('GIS') || t.includes('CGIS') || t.includes('開關場') || t.includes('高壓')) return '主變壓器與高壓盤';
+      if (t.includes('發電機') || t.includes('勵磁') || t.includes('AVR')) return '發電機與勵磁系統';
+      if (t.includes('泵') || t.includes('馬達') || t.includes('風機') || t.includes('冷卻') || t.includes('潤滑') || t.includes('冰水')) return '輔助馬達與冷卻潤滑';
+      if (t.includes('電驛') || t.includes('RELAY') || t.includes('儀控') || t.includes('感測') || t.includes('計') || t.includes('充電機') || t.includes('UPS') || t.includes('蓄電池') || t.includes('開關')) return '儀控與保護電驛';
+      return '其他電機專用配件';
     }
 
     const REDIRECT_GUARD_KEY = 'ee_redirect_guard';
@@ -925,7 +1064,7 @@
             if (!state.routines) state.routines = [];
             if (!state.overhaul) state.overhaul = { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] };
             if (!state.procurements) state.procurements = [];
-            if (!state.equipments) state.equipments = [];
+            state.equipments = mergeDefaultEquipments(state.equipments);
             if (!state.sysLinks) state.sysLinks = DEFAULT_SYS_LINKS;
             if (!state.memoTasks) state.memoTasks = DEFAULT_MEMO_TASKS;
             if (!Array.isArray(state.quickMemos)) state.quickMemos = DEFAULT_QUICK_MEMOS.map(x => ({ ...x }));
@@ -1584,8 +1723,18 @@
     function closeProcModal() { document.getElementById('procModal').classList.add('hidden'); }
     function deleteProc(idx, e) { if (e) e.stopPropagation(); if (confirm('確定刪除此採購案？')) { state.procurements.splice(idx, 1); pushState('已刪除採購'); } }
 
-    // --- 7.0 設備分類與雙檢視 ---
+    // --- 7.2 設備圖面及庫位：5 大設備系統分類、Drive 縮圖與點擊放大檢視 ---
     function setEqCat(c) { eqCatFilter = c; renderEq(); }
+    function toggleEqPhotoOnly() {
+      eqPhotoOnly = !eqPhotoOnly;
+      const btn = document.getElementById('eqPhotoOnlyBtn');
+      if (btn) {
+        btn.className = eqPhotoOnly
+          ? 'px-3 py-2 rounded-lg bg-sky-700 text-white border border-sky-700 text-xs font-bold shadow-xs transition-colors'
+          : 'px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition-colors';
+      }
+      renderEq();
+    }
     function setEqView(v) {
       eqViewMode = v;
       document.getElementById('eqView-card').className = v === 'card' ? 'px-2.5 py-1 rounded-md bg-white text-sky-700 font-bold text-xs shadow-xs' : 'px-2.5 py-1 rounded-md text-slate-600 font-bold text-xs';
@@ -1596,24 +1745,169 @@
     function closeEqModal() { document.getElementById('eqModal').classList.add('hidden'); }
     function openEqModal(idx = -1) {
       const isE = idx >= 0; document.getElementById('editEqIdx').value = idx;
-      const eq = isE ? state.equipments[idx] : { name: '', unit: '', phase: '', type: '輔機馬達/泵浦', warehouse: '', isolation: '', link: '' };
-      document.getElementById('nEqName').value = eq.name; document.getElementById('nEqUnit').value = eq.unit || ''; document.getElementById('nEqPhase').value = eq.phase || '';
+      const eq = isE ? state.equipments[idx] : { name: '', sapNo: '', maker: '', stock: '', unit: '', phase: '', type: '主變壓器與高壓盤', warehouse: '', isolation: '', link: '' };
+      document.getElementById('nEqName').value = eq.name || '';
+      document.getElementById('nEqSapNo').value = eq.sapNo || '';
+      document.getElementById('nEqMaker').value = eq.maker || '';
+      document.getElementById('nEqStock').value = eq.stock || '';
+      document.getElementById('nEqUnit').value = eq.unit || '';
+      document.getElementById('nEqPhase').value = eq.phase || '';
       const sel = document.getElementById('nEqType');
       const cat = normalizeEqCategory(eq);
       if (Array.from(sel.options).some(o => o.value === cat)) sel.value = cat;
-      document.getElementById('nEqWare').value = eq.warehouse || ''; document.getElementById('nEqIso').value = eq.isolation || ''; document.getElementById('nEqLink').value = eq.link || '';
+      document.getElementById('nEqWare').value = eq.warehouse || '';
+      document.getElementById('nEqIso').value = eq.isolation || '';
+      document.getElementById('nEqLink').value = eq.link || '';
       document.getElementById('eqModal').classList.remove('hidden'); document.getElementById('eqModal').classList.add('flex');
     }
     function saveEq() {
       const idx = Number(document.getElementById('editEqIdx').value);
-      const e = { name: document.getElementById('nEqName').value.trim(), unit: document.getElementById('nEqUnit').value.trim() || '公用', phase: document.getElementById('nEqPhase').value.trim(), type: document.getElementById('nEqType').value, warehouse: document.getElementById('nEqWare').value.trim() || '未登錄', isolation: document.getElementById('nEqIso').value.trim(), link: document.getElementById('nEqLink').value.trim() };
-      if (!e.name) { alert('請填寫設備名稱！'); return; }
+      const linkVal = document.getElementById('nEqLink').value.trim();
+      const e = {
+        type: document.getElementById('nEqType').value,
+        sapNo: document.getElementById('nEqSapNo').value.trim(),
+        name: document.getElementById('nEqName').value.trim(),
+        maker: document.getElementById('nEqMaker').value.trim(),
+        warehouse: document.getElementById('nEqWare').value.trim() || '未登錄',
+        stock: document.getElementById('nEqStock').value.trim(),
+        unit: document.getElementById('nEqUnit').value.trim(),
+        phase: document.getElementById('nEqPhase').value.trim(),
+        isolation: document.getElementById('nEqIso').value.trim(),
+        link: linkVal,
+        images: extractEqImages({ link: linkVal })
+      };
+      if (!e.name) { alert('請填寫品名與規格！'); return; }
+      if (!Array.isArray(state.equipments)) state.equipments = [];
       if (idx >= 0) state.equipments[idx] = e; else state.equipments.unshift(e);
-      closeEqModal(); pushState('✅ 設備資料已儲存');
+      closeEqModal(); renderEq(); pushState('✅ 設備資料已儲存');
     }
-    function delEq(idx) { if (confirm('確定刪除此設備？')) { state.equipments.splice(idx, 1); pushState('已刪除設備'); } }
+    function delEq(idx) { if (confirm('確定刪除此設備？')) { state.equipments.splice(idx, 1); renderEq(); pushState('已刪除設備'); } }
     function openBatchEqModal() { document.getElementById('batchEqTextarea').value = ''; document.getElementById('batchEqModal').classList.remove('hidden'); document.getElementById('batchEqModal').classList.add('flex'); }
-    function processBatchEq() { const raw = document.getElementById('batchEqTextarea').value.trim(); if (!raw) return; const lines = raw.split(/\r?\n/).filter(l => l.trim()); let added = 0; lines.forEach(line => { const cols = line.split('\t'); const name = (cols[0] || '').trim(); if (!name || name === '設備名稱') return; state.equipments.unshift({ name, unit: (cols[1] || '公用').trim(), type: (cols[2] || '').trim(), phase: (cols[3] || '').trim(), isolation: (cols[4] || '').trim(), warehouse: (cols[5] || '未登錄庫位').trim(), link: (cols[6] || '').trim() }); added++; }); document.getElementById('batchEqModal').classList.add('hidden'); pushState(`✅ 已批次匯入 ${added} 筆備品與設備資料！`); }
+    function processBatchEq() {
+      const raw = document.getElementById('batchEqTextarea').value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/).filter(l => l.trim());
+      if (!Array.isArray(state.equipments)) state.equipments = [];
+      let added = 0;
+      lines.forEach(line => {
+        const cols = line.split('\t').map(c => (c || '').trim());
+        const c0 = cols[0] || '';
+        if (!c0 || c0 === '設備系統分類' || c0 === '設備名稱') return;
+        const isNew7Col = EQ_SYSTEM_CATEGORIES.includes(c0) || /^[A-Z]{2}\d{6,}/i.test(cols[1] || '');
+        if (isNew7Col) {
+          const linkVal = cols[6] || '';
+          state.equipments.unshift({
+            type: c0,
+            sapNo: cols[1] || '',
+            name: cols[2] || '',
+            maker: cols[3] || '',
+            warehouse: cols[4] || '未登錄庫位',
+            stock: cols[5] || '',
+            link: linkVal,
+            images: extractEqImages({ link: linkVal }),
+            unit: '', phase: '', isolation: ''
+          });
+        } else {
+          const linkVal = cols[6] || '';
+          state.equipments.unshift({
+            name: c0,
+            unit: cols[1] || '公用',
+            type: cols[2] || '其他電機專用配件',
+            phase: cols[3] || '',
+            isolation: cols[4] || '',
+            warehouse: cols[5] || '未登錄庫位',
+            link: linkVal,
+            images: extractEqImages({ link: linkVal }),
+            sapNo: '', maker: '', stock: ''
+          });
+        }
+        added++;
+      });
+      document.getElementById('batchEqModal').classList.add('hidden');
+      renderEq();
+      pushState(`✅ 已批次匯入 ${added} 筆備品與設備資料！`);
+    }
+
+    async function syncEquipmentsFromSheet(showAlert = true) {
+      if (!isAdminUser()) return;
+      const url = (state.appsScriptUrl || '').trim();
+      if (!isValidAppsScriptUrl(url)) {
+        if (showAlert) alert('尚未綁定 Google Apps Script /exec 網址。請先於「PM定檢萬年曆」點選「⚙️ 試算表API」設定您的程式碼.gs 部署網址。');
+        return;
+      }
+      try {
+        showToast('☁️ 正在從 Google 試算表同步「設備圖面及庫位」...');
+        const resp = await fetch(`${url}?action=getEquipments&t=${Date.now()}`);
+        const data = await resp.json();
+        if (!data || !data.ok || !Array.isArray(data.items)) {
+          throw new Error((data && data.error) || '試算表回傳格式異常');
+        }
+        // 保留既有含停電隔離步驟且無 SAP 料號的手動紀錄，其餘以試算表最新 7 欄清單更新
+        const legacyManual = (state.equipments || []).filter(e => !e.sapNo && e.isolation);
+        state.equipments = [...legacyManual, ...data.items];
+        renderEq();
+        pushState(`☁️ 已從試算表同步 ${data.items.length} 筆設備圖面及庫位`);
+      } catch (err) {
+        console.error('同步設備圖庫失敗:', err);
+        if (showAlert) alert('從 Google 試算表同步失敗：' + err.message);
+      }
+    }
+
+    function openImgLightbox(eqIdx, imgIdx = 0) {
+      const eq = (state.equipments || [])[eqIdx];
+      if (!eq) return;
+      const imgs = extractEqImages(eq);
+      if (imgs.length === 0) return;
+      lightboxState = { images: imgs, idx: Math.max(0, Math.min(imgIdx, imgs.length - 1)), eq };
+      renderImgLightbox();
+      const modal = document.getElementById('imgLightboxModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderImgLightbox() {
+      const { images, idx, eq } = lightboxState;
+      if (!images.length || !eq) return;
+      const curUrl = images[idx];
+      const highRes = toHighResDriveUrl(curUrl);
+      document.getElementById('lightboxImg').src = highRes;
+      document.getElementById('lightboxOpenLink').href = highRes;
+      document.getElementById('lightboxMeta').textContent = `${normalizeEqCategory(eq)}${eq.sapNo ? ' · SAP ' + eq.sapNo : ''}`;
+      document.getElementById('lightboxTitle').textContent = eq.name || '設備備品實物照片';
+      const details = [];
+      if (eq.maker) details.push(`<span>🏭 製造商/料號：<b class="font-mono-num text-slate-900">${escapeHtml(eq.maker)}</b></span>`);
+      if (eq.warehouse) details.push(`<span>📦 庫位：<b class="font-mono-num text-emerald-700">${escapeHtml(eq.warehouse)}</b></span>`);
+      if (eq.stock) details.push(`<span>📊 庫存：<b class="font-mono-num text-amber-800">${escapeHtml(eq.stock)}</b></span>`);
+      document.getElementById('lightboxDetail').innerHTML = details.join('');
+      document.getElementById('lightboxCounter').textContent = images.length > 1 ? `第 ${idx + 1} / ${images.length} 張` : '單張照片';
+      const prevBtn = document.getElementById('lightboxPrevBtn');
+      const nextBtn = document.getElementById('lightboxNextBtn');
+      prevBtn.classList.toggle('hidden', images.length <= 1);
+      prevBtn.classList.toggle('flex', images.length > 1);
+      nextBtn.classList.toggle('hidden', images.length <= 1);
+      nextBtn.classList.toggle('flex', images.length > 1);
+    }
+
+    function stepImgLightbox(delta) {
+      if (!lightboxState.images.length) return;
+      const n = lightboxState.images.length;
+      lightboxState.idx = (lightboxState.idx + delta + n) % n;
+      renderImgLightbox();
+    }
+
+    function closeImgLightbox() {
+      const modal = document.getElementById('imgLightboxModal');
+      if (modal) modal.classList.add('hidden');
+      document.getElementById('lightboxImg').src = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('imgLightboxModal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeImgLightbox();
+      else if (e.key === 'ArrowLeft') stepImgLightbox(-1);
+      else if (e.key === 'ArrowRight') stepImgLightbox(1);
+    });
 
     // --- 派工日誌 (RULE-01 & RULE-02) ---
     const SHIFT_OPTIONS = [
@@ -2083,62 +2377,93 @@
 
     function renderEq() {
       const allEqs = state.equipments || [];
-      const catList = ['all', '輔機馬達/泵浦', '發電機/勵磁機', '變壓器/比流器', '高低壓配電盤/斷路器', 'GIS/開關場設備', '充電機/蓄電池/UPS', '電動閥/天車/鐵捲門', '常用耗材/電驛/保險絲'];
+      const catList = ['all', ...EQ_SYSTEM_CATEGORIES];
       document.getElementById('eqCatTabs').innerHTML = catList.map(c => {
         const cnt = c === 'all' ? allEqs.length : allEqs.filter(e => normalizeEqCategory(e) === c).length;
         const active = eqCatFilter === c;
         return `<button type="button" onclick="setEqCat('${c}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all ${active ? 'bg-sky-700 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${c === 'all' ? '全部分類' : c} (${cnt})</button>`;
       }).join('');
 
-      const kw = document.getElementById('eqSearch').value.toLowerCase();
+      const kw = (document.getElementById('eqSearch').value || '').trim().toLowerCase();
       const unitF = document.getElementById('eqUnitFilter').value;
       const filtered = allEqs.filter(e => {
         const cat = normalizeEqCategory(e);
         if (eqCatFilter !== 'all' && cat !== eqCatFilter) return false;
+        if (eqPhotoOnly && extractEqImages(e).length === 0) return false;
         if (unitF && !`${e.unit || ''} ${e.phase || ''} ${e.name || ''}`.includes(unitF)) return false;
-        if (kw && !`${e.name || ''} ${e.isolation || ''} ${e.warehouse || ''} ${e.unit || ''} ${cat}`.toLowerCase().includes(kw)) return false;
+        if (kw && !`${e.name || ''} ${e.sapNo || ''} ${e.maker || ''} ${e.stock || ''} ${e.isolation || ''} ${e.warehouse || ''} ${e.unit || ''} ${cat}`.toLowerCase().includes(kw)) return false;
         return true;
       });
-      document.getElementById('eqCountBadge').textContent = `顯示 ${filtered.length} / 共 ${allEqs.length} 筆`;
+      const photoTotal = filtered.filter(e => extractEqImages(e).length > 0).length;
+      document.getElementById('eqCountBadge').textContent = `顯示 ${filtered.length} / 共 ${allEqs.length} 筆（含照片 ${photoTotal} 筆）`;
 
-      // 卡片檢視
-      document.getElementById('eqGrid').innerHTML = filtered.slice(0, 90).map(eq => {
-        const trueIdx = allEqs.indexOf(eq);
-        const cat = normalizeEqCategory(eq);
-        return `<div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div class="mb-4">
-            <div class="flex flex-wrap justify-between items-start gap-2">
-              <div class="flex flex-wrap gap-1">
-                <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-mono-num text-[11px] font-bold">${eq.unit || '公用'}</span>
-                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold">${cat}</span>
+      // 卡片檢視（含縮圖與點擊放大 Lightbox）
+      document.getElementById('eqGrid').innerHTML = filtered.length === 0
+        ? `<div class="col-span-full py-12 text-center text-sm text-slate-400 bg-white rounded-2xl border border-slate-200">查無符合條件的設備與備品資料</div>`
+        : filtered.slice(0, 400).map(eq => {
+            const trueIdx = allEqs.indexOf(eq);
+            const cat = normalizeEqCategory(eq);
+            const imgs = extractEqImages(eq);
+            const hasFolderLink = eq.link && imgs.length === 0 && /^https?:\/\//i.test(eq.link);
+            const thumbBlock = imgs.length > 0
+              ? `<div class="relative mt-3 group cursor-pointer rounded-xl overflow-hidden bg-slate-100 border border-slate-200" onclick="openImgLightbox(${trueIdx}, 0)">
+                  <img src="${escapeHtml(imgs[0])}" alt="${escapeHtml(eq.name || '備品照片')}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-44 object-contain bg-white group-hover:scale-[1.03] transition-transform duration-200" onerror="this.parentElement.innerHTML='<div class=\\'h-28 flex items-center justify-center text-xs text-slate-400\\'>📷 縮圖載入失敗（可點擊開啟原圖）</div>'" />
+                  <div class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold">🔍 點擊放大${imgs.length > 1 ? ` (${imgs.length}張)` : ''}</div>
+                </div>
+                ${imgs.length > 1 ? `<div class="flex gap-1.5 mt-2 overflow-x-auto pb-0.5">${imgs.map((u, ii) => `<button type="button" onclick="openImgLightbox(${trueIdx}, ${ii})" class="w-11 h-11 rounded-lg overflow-hidden border border-slate-200 hover:border-sky-500 bg-white shrink-0"><img src="${escapeHtml(u)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" /></button>`).join('')}</div>` : ''}`
+              : '';
+            return `<div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div class="mb-3">
+                <div class="flex flex-wrap justify-between items-start gap-1.5">
+                  <div class="flex flex-wrap gap-1.5">
+                    <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[11px] font-bold">${escapeHtml(cat)}</span>
+                    ${eq.sapNo ? `<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-mono-num text-[11px] font-bold">${escapeHtml(eq.sapNo)}</span>` : ''}
+                    ${eq.unit ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono-num text-[11px] font-bold">${escapeHtml(eq.unit)}</span>` : ''}
+                  </div>
+                  ${eq.stock ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono-num text-[11px] font-bold shrink-0">庫存 ${escapeHtml(eq.stock)}</span>` : ''}
+                  ${hasFolderLink ? `<a href="${escapeHtml(eq.link)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px] hover:bg-indigo-100 shrink-0">🔗 圖面</a>` : ''}
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 mt-2.5 leading-snug break-words">${escapeHtml(eq.name || '')}</h3>
+                ${eq.maker ? `<div class="text-[11px] text-slate-500 mt-1 font-mono-num break-all">🏭 ${escapeHtml(eq.maker)}</div>` : ''}
+                ${eq.phase ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(eq.phase)}</div>` : ''}
+                ${thumbBlock}
+                ${eq.isolation ? `<div class="mt-3 p-3 rounded-xl bg-rose-50 text-[11px] text-slate-800 whitespace-pre-wrap border border-rose-100 leading-relaxed">${escapeHtml(eq.isolation)}</div>` : ''}
               </div>
-              ${eq.link ? `<a href="${eq.link}" target="_blank" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px] hover:bg-indigo-100 transition-colors shadow-sm shrink-0">🔗 圖面</a>` : ''}
-            </div>
-            <h3 class="text-base font-bold text-slate-900 mt-3">${eq.name}</h3>
-            ${eq.phase ? `<div class="text-[11px] text-slate-500 mt-0.5">${eq.phase}</div>` : ''}
-            <div class="mt-3 p-3.5 rounded-xl bg-rose-50 text-[11px] text-slate-800 whitespace-pre-wrap border border-rose-100 leading-relaxed">${eq.isolation || '尚無隔離步驟紀錄'}</div>
-          </div>
-          <div class="pt-3 border-t border-slate-100 flex flex-wrap justify-between items-center gap-2 text-xs text-slate-500">
-            <span>📦 庫位：<span class="font-mono-num font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">${eq.warehouse || '未登錄'}</span></span>
-            <div class="flex gap-2"><button type="button" onclick="openEqModal(${trueIdx})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delEq(${trueIdx})" class="text-rose-600 font-bold hover:underline">刪除</button></div>
-          </div>
-        </div>`;
-      }).join('');
+              <div class="pt-3 border-t border-slate-100 flex flex-wrap justify-between items-center gap-2 text-xs text-slate-500">
+                <span>📦 庫位：<span class="font-mono-num font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${escapeHtml(eq.warehouse || '未登錄')}</span></span>
+                <div class="flex gap-2"><button type="button" onclick="openEqModal(${trueIdx})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delEq(${trueIdx})" class="text-rose-600 font-bold hover:underline">刪除</button></div>
+              </div>
+            </div>`;
+          }).join('');
 
-      // 表格檢視
-      document.getElementById('eqTableBody').innerHTML = filtered.slice(0, 200).map(eq => {
-        const trueIdx = allEqs.indexOf(eq);
-        const cat = normalizeEqCategory(eq);
-        return `<tr>
-          <td class="py-3 px-4 font-bold text-slate-900">${eq.name}</td>
-          <td class="py-3 px-3 text-slate-600">${eq.unit || '公用'} ${eq.phase ? `· ${eq.phase}` : ''}</td>
-          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-bold">${cat}</span></td>
-          <td class="py-3 px-4 text-[11px] text-slate-700 whitespace-pre-wrap max-w-[340px]">${eq.isolation || '-'}</td>
-          <td class="py-3 px-3 font-mono-num font-bold text-emerald-700">${eq.warehouse || '-'}</td>
-          <td class="py-3 px-3 text-center">${eq.link ? `<a href="${eq.link}" target="_blank" class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-bold text-[11px]">🔗 開啟</a>` : '-'}</td>
-          <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap"><button type="button" onclick="openEqModal(${trueIdx})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delEq(${trueIdx})" class="text-rose-600 font-bold hover:underline">刪除</button></td>
-        </tr>`;
-      }).join('');
+      // 表格檢視（7 欄結構＋可點擊放大縮圖）
+      document.getElementById('eqTableBody').innerHTML = filtered.length === 0
+        ? `<tr><td colspan="8" class="py-10 text-center text-xs text-slate-400">查無符合條件的設備與備品資料</td></tr>`
+        : filtered.slice(0, 400).map(eq => {
+            const trueIdx = allEqs.indexOf(eq);
+            const cat = normalizeEqCategory(eq);
+            const imgs = extractEqImages(eq);
+            const hasFolderLink = eq.link && imgs.length === 0 && /^https?:\/\//i.test(eq.link);
+            const photoCell = imgs.length > 0
+              ? `<button type="button" onclick="openImgLightbox(${trueIdx}, 0)" class="relative inline-block w-14 h-14 rounded-lg overflow-hidden border border-slate-200 hover:border-sky-500 bg-white shadow-2xs group">
+                  <img src="${escapeHtml(imgs[0])}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  ${imgs.length > 1 ? `<span class="absolute bottom-0 right-0 px-1 bg-slate-900/80 text-white text-[9px] font-mono-num font-bold">+${imgs.length - 1}</span>` : ''}
+                </button>`
+              : (hasFolderLink ? `<a href="${escapeHtml(eq.link)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 font-bold text-[11px]">🔗 開啟</a>` : '<span class="text-slate-300">-</span>');
+            return `<tr>
+              <td class="py-2.5 px-3 text-center align-middle">${photoCell}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-bold whitespace-nowrap">${escapeHtml(cat)}</span></td>
+              <td class="py-2.5 px-3 font-mono-num font-bold text-indigo-800 whitespace-nowrap">${escapeHtml(eq.sapNo || '-')}</td>
+              <td class="py-2.5 px-4">
+                <div class="font-bold text-slate-900 leading-snug">${escapeHtml(eq.name || '')}</div>
+                ${eq.isolation ? `<div class="text-[11px] text-rose-700 mt-1 whitespace-pre-wrap">${escapeHtml(eq.isolation)}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-3 font-mono-num text-[11px] text-slate-600">${escapeHtml(eq.maker || '-')}</td>
+              <td class="py-2.5 px-3 font-mono-num font-bold text-emerald-700 whitespace-nowrap">${escapeHtml(eq.warehouse || '-')}</td>
+              <td class="py-2.5 px-3 text-center font-mono-num font-bold text-amber-800 whitespace-nowrap">${escapeHtml(eq.stock || '-')}</td>
+              <td class="py-2.5 px-4 text-right space-x-2 whitespace-nowrap"><button type="button" onclick="openEqModal(${trueIdx})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delEq(${trueIdx})" class="text-rose-600 font-bold hover:underline">刪除</button></td>
+            </tr>`;
+          }).join('');
     }
   </script>
 </body>
