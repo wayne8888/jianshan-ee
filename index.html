@@ -176,7 +176,7 @@
     <section id="tab-pm" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between"><div class="flex flex-wrap gap-2"><button type="button" onclick="setPmFilter('all')" id="pmFilter-all" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs">全部項目 (<span id="pmTotalCount">0</span>項)</button><button type="button" onclick="setPmFilter('included')" id="pmFilter-included" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">本年度應檢 (Y)</button><button type="button" onclick="setPmFilter('pending')" id="pmFilter-pending" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">尚有未完成 (V)</button></div><input type="text" id="pmSearch" oninput="renderPm()" placeholder="🔍 搜尋 PM 編號或項目名稱..." class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 lg:w-64 focus:outline-none focus:border-sky-500"></div>
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-amber-50 border-b border-amber-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-amber-950">📋 每月固定行政例行作業</h2><button type="button" onclick="openRtModal()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs shrink-0">+ 新增例行作業</button></div><div class="table-container"><table class="w-full text-left min-w-[840px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-12">項次</th><th class="py-2.5 px-4 w-28">期限</th><th class="py-2.5 px-4">作業名稱</th><th class="py-2.5 px-4 text-center w-28">狀態</th><th class="py-2.5 px-4">備註與路徑</th><th class="py-2.5 px-4 text-right w-24">管理</th></tr></thead><tbody id="rtBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
-      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-1">支援 Google 試算表動態同步及同仁新增／修改週期／刪除；點擊月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工＋自動記錄 MM/DD HH:mm)</span>，再點一次取消 O 切回 V 並清除時間</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" onclick="openPmModal()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" onclick="syncPmFromSheet(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">☁️ 同步試算表</button><button type="button" onclick="configureAppsScriptUrl()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button><button type="button" onclick="resetCurrentYearPm()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th class="py-2.5 px-1 text-center w-14">1</th><th class="py-2.5 px-1 text-center w-14">2</th><th class="py-2.5 px-1 text-center w-14">3</th><th class="py-2.5 px-1 text-center w-14">4</th><th class="py-2.5 px-1 text-center w-14">5</th><th class="py-2.5 px-1 text-center w-14">6</th><th class="py-2.5 px-1 text-center w-14">7</th><th class="py-2.5 px-1 text-center w-14">8</th><th class="py-2.5 px-1 text-center w-14">9</th><th class="py-2.5 px-1 text-center w-14">10</th><th class="py-2.5 px-1 text-center w-14">11</th><th class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
+      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-1">支援動態新增／修改週期／刪除（管理員專享試算表雙向同步）；點擊月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工＋自動記錄 MM/DD HH:mm)</span>，再點一次取消 O 切回 V 並清除時間</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" onclick="openPmModal()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" id="btnPmSyncSheet" data-admin-only="true" onclick="syncPmFromSheet(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">☁️ 同步試算表</button><button type="button" id="btnPmApiConfig" data-admin-only="true" onclick="configureAppsScriptUrl()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button><button type="button" onclick="resetCurrentYearPm()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th class="py-2.5 px-1 text-center w-14">1</th><th class="py-2.5 px-1 text-center w-14">2</th><th class="py-2.5 px-1 text-center w-14">3</th><th class="py-2.5 px-1 text-center w-14">4</th><th class="py-2.5 px-1 text-center w-14">5</th><th class="py-2.5 px-1 text-center w-14">6</th><th class="py-2.5 px-1 text-center w-14">7</th><th class="py-2.5 px-1 text-center w-14">8</th><th class="py-2.5 px-1 text-center w-14">9</th><th class="py-2.5 px-1 text-center w-14">10</th><th class="py-2.5 px-1 text-center w-14">11</th><th class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
     </section>
 
     <!-- TAB 3: 機組大修 -->
@@ -566,7 +566,7 @@
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
         <button type="button" onclick="closePmModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
-        <button type="button" onclick="savePmItem()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">儲存並同步試算表</button>
+        <button type="button" onclick="savePmItem()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">儲存定檢項目</button>
       </div>
     </div>
   </div>
@@ -931,7 +931,7 @@
             if (!Array.isArray(state.quickMemos)) state.quickMemos = DEFAULT_QUICK_MEMOS.map(x => ({ ...x }));
             const migrated = ensureYearSchedules(state.targetYear);
             if (migrated && isAdminUser()) db.collection('control_room').doc('main_state').set(state);
-            if (state.appsScriptUrl && !initialSheetSynced) {
+            if (isAdminUser() && state.appsScriptUrl && !initialSheetSynced) {
               initialSheetSynced = true;
               syncPmFromSheet(false);
             }
@@ -1031,7 +1031,7 @@
         ensureYearSchedules(v);
         renderAll();
         pushState(`🎯 已切換至民國 ${v} 年`);
-        if (state.appsScriptUrl) syncPmFromSheet(false);
+        if (isAdminUser() && state.appsScriptUrl) syncPmFromSheet(false);
       }
     }
     function resetCurrentYearPm() {
@@ -1103,12 +1103,13 @@
       syncPmToSheet('togglePmCell', { code: it.code, name: it.name, year: Number(yr), month: Number(m), status: nextStatus, completedAt: nextTs });
     }
 
-    // --- PM定檢萬年曆：動態新增 / 編輯週期 / 刪除 + Google 試算表雙向同步（已核准同仁與管理員皆可使用） ---
+    // --- PM定檢萬年曆：Google 試算表同步與 API 設定（僅管理員可使用，禁止一般同仁呼叫） ---
     function isValidAppsScriptUrl(url) {
       return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(url || '').trim());
     }
 
     function configureAppsScriptUrl() {
+      if (!isAdminUser()) return;
       const cur = state.appsScriptUrl || '';
       const input = prompt('請輸入已部署的 Google Apps Script Web App 網址（格式：https://script.google.com/macros/s/.../exec；留空可清除）：', cur);
       if (input === null) return;
@@ -1123,6 +1124,7 @@
     }
 
     async function syncPmFromSheet(showAlertIfMissing = false) {
+      if (!isAdminUser()) return;
       const url = (state.appsScriptUrl || '').trim();
       if (!isValidAppsScriptUrl(url)) {
         if (showAlertIfMissing) {
@@ -1170,6 +1172,7 @@
     }
 
     async function syncPmToSheet(action, payload) {
+      if (!isAdminUser()) return;
       const url = (state.appsScriptUrl || '').trim();
       if (!isValidAppsScriptUrl(url)) return;
       try {

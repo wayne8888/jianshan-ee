@@ -195,6 +195,17 @@ if (hasRoleIsolation && hasMemberSharedTabs) {
   fail('RULE', 'RULE_05_ROLE_ISOLATION', `角色權限隔離或共用分頁設定不符（roleIsolation=${hasRoleIsolation}, memberShared=${hasMemberSharedTabs}）`);
 }
 
+const hasPmSheetAdminButtons = /id="btnPmSyncSheet"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /id="btnPmApiConfig"[^>]*data-admin-only="true"/.test(indexHtml);
+const hasPmSheetAdminGuards = /function configureAppsScriptUrl\(\)\s*\{\s*if\s*\(!isAdminUser\(\)\)\s*return;/.test(indexHtml)
+  && /async function syncPmFromSheet\([^)]*\)\s*\{\s*if\s*\(!isAdminUser\(\)\)\s*return;/.test(indexHtml)
+  && /async function syncPmToSheet\([^)]*\)\s*\{\s*if\s*\(!isAdminUser\(\)\)\s*return;/.test(indexHtml);
+if (hasPmSheetAdminButtons && hasPmSheetAdminGuards) {
+  pass('RULE', 'RULE_05_PM_SHEET_ADMIN_ONLY', 'PM定檢萬年曆之「同步試算表」與「試算表API」已嚴格限制僅管理員可見及執行');
+} else {
+  fail('RULE', 'RULE_05_PM_SHEET_ADMIN_ONLY', `PM試算表同步與API權限限制不完整（buttons=${hasPmSheetAdminButtons}, guards=${hasPmSheetAdminGuards}）`);
+}
+
 if (!/SAP 預防保養定檢萬年曆/.test(indexHtml) && !/PM定檢萬年曆與雜事/.test(indexHtml) && /PM定檢萬年曆/.test(indexHtml)) {
   pass('RULE', 'RULE_06_PM_RENAME', '已將舊稱全面更名為「PM定檢萬年曆」');
 } else {
