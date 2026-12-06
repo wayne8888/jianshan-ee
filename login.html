@@ -20,7 +20,7 @@
       <span>尖山發電廠</span><span class="text-slate-300">|</span><span>電機課</span>
     </div>
     
-    <h1 class="text-[26px] font-bold text-slate-800 tracking-tight mb-5">維運及管理平台<span class="text-[10px] font-mono font-normal text-slate-400 ml-1.5 align-baseline">v7.4</span></h1>
+    <h1 class="text-[26px] font-bold text-slate-800 tracking-tight mb-5">維運及管理平台<span class="text-[10px] font-mono font-normal text-slate-400 ml-1.5 align-baseline">v7.5</span></h1>
     
     <p class="text-[13px] text-slate-500 leading-relaxed mb-6 px-1">
       整合定檢排程、機組大修、派工與設備資料，提供運維資訊查詢及紀錄管理。
@@ -51,14 +51,16 @@
         <div><label class="block text-xs font-bold text-slate-700 mb-1">職稱 *</label><select id="regTitle" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="技術員">技術員</option><option value="領班">領班</option><option value="專員">專員</option><option value="課長">課長</option></select></div>
         <div><label class="block text-xs font-bold text-slate-700 mb-1">所屬班別 *</label><select id="regTeam" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="A班">A班</option><option value="B班">B班</option><option value="督導組">督導組</option></select></div>
       </div>
-      <button type="button" onclick="submitRegistration()" class="w-full py-2.5 mt-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow">送出申請</button>
+      <div id="regErrorBox" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 leading-relaxed"></div>
+      <button type="button" id="submitRegBtn" onclick="submitRegistration()" class="w-full py-2.5 mt-2 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm shadow transition-colors">送出申請</button>
+      <button type="button" onclick="logoutAccount()" class="w-full py-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-700 font-bold text-xs">切換其他帳號</button>
     </div>
 
     <!-- 狀態 3：審核中 -->
     <div id="stepPending" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-3 mt-4 text-left">
-      <div class="text-[15px] font-bold text-amber-900">⏳ 帳號審核中</div>
+      <div class="text-[15px] font-bold text-amber-900">⏳ 申請已送出，請等待管理員審核</div>
       <p class="text-[13px] text-amber-800 leading-relaxed font-bold whitespace-pre-line" id="pendingUserSummary"></p>
-      <p class="text-[13px] text-slate-600 leading-relaxed">請通知電機課管理員於後台核准您的帳號。</p>
+      <p class="text-[13px] text-slate-600 leading-relaxed">您的申請資料已寫入系統，請通知電機課管理員於後台「帳號權限審核」核准開通。</p>
       <div class="pt-2 flex flex-col gap-2">
         <button type="button" onclick="checkApprovalStatus()" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[13px] font-bold">🔄 重新檢查審核狀態</button>
         <button type="button" onclick="logoutAccount()" class="w-full py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-[13px] font-bold">切換其他帳號</button>
@@ -168,6 +170,12 @@
       });
     }
 
+    function isProfileApproved(profile) {
+      if (!profile) return false;
+      if (profile.status === 'rejected') return false;
+      return profile.approved === true || profile.status === 'approved';
+    }
+
     // 處理 signInWithRedirect 返回結果
     auth.getRedirectResult().catch(err => {
       console.error('Redirect 登入返回錯誤:', err);
@@ -214,11 +222,19 @@
 
     async function checkApprovalStatus() {
       if (!currentAuthUser) return;
-      const snap = await db.collection('users').doc(currentAuthUser.uid).get();
-      if (currentAuthUser.email === ROOT_ADMIN_EMAIL || (snap.exists && snap.data().status === 'approved')) {
-        safeRedirect('index.html?v=' + Date.now());
-      } else {
-        alert('目前尚在審核中，請通知管理員至後台點選「核准」。');
+      try {
+        const snap = await db.collection('users').doc(currentAuthUser.uid).get();
+        const prof = snap.exists ? snap.data() : null;
+        if (currentAuthUser.email === ROOT_ADMIN_EMAIL || isProfileApproved(prof)) {
+          safeRedirect('index.html?v=' + Date.now());
+        } else if (prof && prof.status === 'rejected') {
+          showOnlyStep('stepRejected');
+        } else {
+          alert('目前尚在審核中，請通知管理員至後台點選「核准」。');
+        }
+      } catch (err) {
+        console.error('檢查審核狀態失敗:', err);
+        alert('無法讀取審核狀態：' + (err && err.message ? err.message : err));
       }
     }
 
@@ -238,7 +254,18 @@
 
         if (user.email === ROOT_ADMIN_EMAIL) {
           if (!snap.exists) {
-            await userRef.set({ uid: user.uid, email: user.email, name: '葉維謹', title: '專員', team: '督導組', role: 'admin', status: 'approved', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+            await userRef.set({
+              uid: user.uid,
+              email: user.email,
+              name: '葉維謹',
+              title: '專員',
+              group: '督導組',
+              team: '督導組',
+              role: 'admin',
+              approved: true,
+              status: 'approved',
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
           }
           safeRedirect('index.html?v=' + Date.now());
           return;
@@ -247,46 +274,83 @@
         if (!snap.exists) {
           document.getElementById('regEmailDisplay').textContent = `登入帳號：${user.email}`;
           document.getElementById('regName').value = user.displayName || '';
+          const errBox = document.getElementById('regErrorBox');
+          if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
           showOnlyStep('stepRegister');
           return;
         }
 
         const profile = snap.data();
-        if (profile.status === 'approved') {
+        if (isProfileApproved(profile)) {
           safeRedirect('index.html?v=' + Date.now());
         } else if (profile.status === 'rejected') {
           showOnlyStep('stepRejected');
         } else {
-          document.getElementById('pendingUserSummary').textContent = `${profile.name}（${profile.title}｜${profile.team}）\n${profile.email}`;
+          const grp = profile.group || profile.team || '';
+          document.getElementById('pendingUserSummary').textContent = `${profile.name || ''}（${profile.title || ''}${grp ? '｜' + grp : ''}）\n${profile.email || user.email}`;
           showOnlyStep('stepPending');
         }
       } catch (err) {
         console.error('驗證過程發生異常:', err);
+        alert('帳號權限查詢發生錯誤：' + (err && err.code ? `[${err.code}] ` : '') + (err && err.message ? err.message : err));
         document.getElementById('googleLoginBtn').disabled = false;
         showOnlyStep('stepLogin');
       }
     });
 
     async function submitRegistration() {
-      if (!currentAuthUser) return;
+      const errBox = document.getElementById('regErrorBox');
+      if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+      if (!currentAuthUser) {
+        alert('登入狀態已失效，請重新使用 Google 帳號登入。');
+        showOnlyStep('stepLogin');
+        return;
+      }
       const name = document.getElementById('regName').value.trim();
       if (!name) { alert('請填寫真實姓名！'); return; }
       const title = document.getElementById('regTitle').value;
-      const team = document.getElementById('regTeam').value;
+      const group = document.getElementById('regTeam').value;
+      const btn = document.getElementById('submitRegBtn');
 
-      await db.collection('users').doc(currentAuthUser.uid).set({
-        uid: currentAuthUser.uid,
-        email: currentAuthUser.email,
-        name: name,
-        title: title,
-        team: team,
-        role: 'member',
-        status: 'pending',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '送出中...';
+      }
 
-      document.getElementById('pendingUserSummary').textContent = `${name}（${title}｜${team}）\n${currentAuthUser.email}`;
-      showOnlyStep('stepPending');
+      try {
+        await db.collection('users').doc(currentAuthUser.uid).set({
+          uid: currentAuthUser.uid,
+          email: currentAuthUser.email || '',
+          name: name,
+          title: title,
+          group: group,
+          team: group,
+          role: 'member',
+          approved: false,
+          status: 'pending',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        document.getElementById('pendingUserSummary').textContent = `${name}（${title}｜${group}）\n${currentAuthUser.email || ''}`;
+        showOnlyStep('stepPending');
+      } catch (err) {
+        console.error('送出註冊申請失敗:', err);
+        const detail = (err && err.code ? `[${err.code}] ` : '') + (err && err.message ? err.message : String(err));
+        const hint = err && err.code === 'permission-denied'
+          ? '（請確認管理員已部署最新版 firestore.rules 安全規則）'
+          : '';
+        const msg = `申請送出失敗：${detail}${hint}`;
+        if (errBox) {
+          errBox.textContent = msg;
+          errBox.classList.remove('hidden');
+        }
+        alert(msg);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '送出申請';
+        }
+      }
     }
   </script>
 </body>

@@ -38,7 +38,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow shrink-0">⚡</div>
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.4</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.5</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -69,6 +69,10 @@
         <span class="flex items-center gap-2.5"><span>👑</span><span>帳號權限審核</span></span>
         <span id="pendingUsersBadge" class="hidden font-mono-num text-xs px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold">0</span>
       </button>
+      <button type="button" onclick="switchTab('audit')" id="nav-audit" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0">
+        <span class="flex items-center gap-2.5"><span>🛡️</span><span>異動審核與還原</span></span>
+        <span id="pendingAuditBadge" class="hidden font-mono-num text-xs px-2 py-0.5 rounded-full bg-indigo-600 text-white font-bold">0</span>
+      </button>
       <button type="button" onclick="switchTab('backup')" id="nav-backup" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 mt-0 lg:mt-4 border border-slate-200 lg:border-none"><span>💾</span><span class="font-bold">匯出Excel與備份</span></button>
     </nav>
   </aside>
@@ -87,6 +91,7 @@
         <button type="button" onclick="logout()" class="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-bold transition-colors">登出</button>
       </div>
     </div>
+    <div id="cloudSyncAlert" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 text-xs font-bold leading-relaxed flex flex-wrap items-center justify-between gap-2 shadow-xs"></div>
 
     <!-- TAB 1: 總覽（6 張核心 KPI 卡片 + 每月維運與待辦提醒月曆） -->
     <section id="tab-dashboard" data-admin-only="true" class="hidden tab-panel space-y-6">
@@ -220,7 +225,7 @@
     <section id="tab-pm" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between"><div class="flex flex-wrap gap-2"><button type="button" onclick="setPmFilter('all')" id="pmFilter-all" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-xs">全部項目 (<span id="pmTotalCount">0</span>項)</button><button type="button" onclick="setPmFilter('included')" id="pmFilter-included" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">本年度應檢 (Y)</button><button type="button" onclick="setPmFilter('pending')" id="pmFilter-pending" class="pm-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">尚有未完成 (V)</button></div><input type="text" id="pmSearch" oninput="renderPm()" placeholder="🔍 搜尋 PM 編號或項目名稱..." class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 lg:w-64 focus:outline-none focus:border-sky-500"></div>
       <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-amber-50 border-b border-amber-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-amber-950">📋 每月固定行政例行作業</h2><button type="button" onclick="openRtModal()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs shrink-0">+ 新增例行作業</button></div><div class="table-container"><table class="w-full text-left min-w-[840px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-12">項次</th><th class="py-2.5 px-4 w-28">期限</th><th class="py-2.5 px-4">作業名稱</th><th class="py-2.5 px-4 text-center w-28">狀態</th><th class="py-2.5 px-4">備註與路徑</th><th class="py-2.5 px-4 text-right w-24">管理</th></tr></thead><tbody id="rtBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
-      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-1">支援動態新增／修改週期／刪除（管理員專享試算表雙向同步）；點擊月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工＋自動記錄 MM/DD HH:mm)</span>，再點一次取消 O 切回 V 並清除時間</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" onclick="openPmModal()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" id="btnPmSyncSheet" data-admin-only="true" onclick="syncPmFromSheet(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">☁️ 同步試算表</button><button type="button" id="btnPmApiConfig" data-admin-only="true" onclick="configureAppsScriptUrl()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button><button type="button" onclick="resetCurrentYearPm()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th class="py-2.5 px-1 text-center w-14">1</th><th class="py-2.5 px-1 text-center w-14">2</th><th class="py-2.5 px-1 text-center w-14">3</th><th class="py-2.5 px-1 text-center w-14">4</th><th class="py-2.5 px-1 text-center w-14">5</th><th class="py-2.5 px-1 text-center w-14">6</th><th class="py-2.5 px-1 text-center w-14">7</th><th class="py-2.5 px-1 text-center w-14">8</th><th class="py-2.5 px-1 text-center w-14">9</th><th class="py-2.5 px-1 text-center w-14">10</th><th class="py-2.5 px-1 text-center w-14">11</th><th class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
+      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-5 py-3.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-1">支援動態新增／修改週期／刪除（管理員專享試算表雙向同步）；點擊月份可切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V (待辦)</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O (完工＋自動記錄 MM/DD HH:mm)</span>，再點一次取消 O 切回 V 並清除時間</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" onclick="openPmModal()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" id="btnPmSyncSheet" data-admin-only="true" onclick="syncPmFromSheet(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">☁️ 同步試算表</button><button type="button" id="btnPmApiConfig" data-admin-only="true" onclick="configureAppsScriptUrl()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button><button type="button" id="btnPmResetYear" data-admin-only="true" onclick="resetCurrentYearPm()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3">編號</th><th class="py-2.5 px-3">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th class="py-2.5 px-1 text-center w-14">1</th><th class="py-2.5 px-1 text-center w-14">2</th><th class="py-2.5 px-1 text-center w-14">3</th><th class="py-2.5 px-1 text-center w-14">4</th><th class="py-2.5 px-1 text-center w-14">5</th><th class="py-2.5 px-1 text-center w-14">6</th><th class="py-2.5 px-1 text-center w-14">7</th><th class="py-2.5 px-1 text-center w-14">8</th><th class="py-2.5 px-1 text-center w-14">9</th><th class="py-2.5 px-1 text-center w-14">10</th><th class="py-2.5 px-1 text-center w-14">11</th><th class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
     </section>
 
     <!-- TAB 3: 機組大修 -->
@@ -406,6 +411,32 @@
             <tbody id="usersTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 7.5: 🛡️ 同仁操作異動審核與還原中心（Firestore audit_logs，最多保留 50 筆自動瘦身） -->
+    <section id="tab-audit" data-admin-only="true" class="hidden tab-panel space-y-6">
+      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+        <div class="px-5 py-4 bg-indigo-50/80 border-b border-indigo-200 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-indigo-950">🛡️ 同仁操作異動審核與還原中心</h2>
+              <span id="auditCountBadge" class="px-2.5 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-800 font-mono-num text-xs font-bold">待審 0 筆</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-1">即時監聽一般同仁於 4 大開放頁面（發包採購、小額採購、備忘錄看板、PM定檢萬年曆）之新增／修改／刪除紀錄；僅保留最新 50 筆並自動清除最舊紀錄，核准或還原後立即釋放快照空間。</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="auditSearch" oninput="renderAuditLogs()" placeholder="🔍 搜尋操作人、摘要或集合..." class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 sm:w-56 focus:outline-none focus:border-indigo-500">
+          </div>
+        </div>
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" onclick="setAuditFilter('all')" id="auditFilter-all" class="audit-f-btn px-3 py-1 rounded-lg bg-slate-800 text-white font-bold">全部頁面</button>
+          <button type="button" onclick="setAuditFilter('發包採購追蹤')" id="auditFilter-發包採購追蹤" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">📂 發包採購追蹤</button>
+          <button type="button" onclick="setAuditFilter('小額採購及驗收追蹤')" id="auditFilter-小額採購及驗收追蹤" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">🛒 小額採購</button>
+          <button type="button" onclick="setAuditFilter('長期追蹤與設備備忘錄看板')" id="auditFilter-長期追蹤與設備備忘錄看板" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">📝 備忘錄看板</button>
+          <button type="button" onclick="setAuditFilter('PM定檢萬年曆')" id="auditFilter-PM定檢萬年曆" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">📅 PM定檢萬年曆</button>
+        </div>
+        <div id="auditLogList" class="p-5 space-y-3 bg-slate-50/40"></div>
       </div>
     </section>
 
@@ -924,21 +955,22 @@
     let state = {
       targetYear: 116,
       appsScriptUrl: '',
-      pmItems: buildDefaultPmItems(),
+      pmItems: [],
       routines: [],
       overhaul: { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] },
       dispatch: { date: '2026-12-04', items: [], staff: [] },
       procurements: [],
       equipments: [],
-      sysLinks: DEFAULT_SYS_LINKS,
-      memoTasks: DEFAULT_MEMO_TASKS,
-      quickMemos: DEFAULT_QUICK_MEMOS,
+      sysLinks: [],
+      memoTasks: [],
+      quickMemos: [],
       calendarEvents: []
     };
     let pmFilter = 'all';
     let procFilter = '發包';
     let procStageFilter = 'all';
     let memoFilter = 'all';
+    let auditFilter = 'all';
     let eqCatFilter = 'all';
     let eqViewMode = 'card';
     let calYear = new Date().getFullYear();
@@ -947,8 +979,22 @@
     let currentUserRole = null;
     let currentUserEmail = '';
     let currentUserUid = '';
+    let currentUserName = '';
     let roleAccessApplied = false;
     let initialSheetSynced = false;
+    let sharedMigrationDone = false;
+    let sharedUnsubs = [];
+    let auditLogsUnsub = null;
+    let auditLogsList = [];
+    const sharedLoading = {
+      pmItems: true,
+      routines: true,
+      procurements: true,
+      memoTasks: true,
+      quickMemos: true,
+      sysLinks: true
+    };
+    const cloudSyncErrors = {};
 
     const DEFAULT_HR_CODES = [
       { id: 'hr_10', order: 1, isBanner: false, name: '一般維修加班', code: '10', note: '', color: 'sky' },
@@ -957,10 +1003,44 @@
       { id: 'hr_49', order: 4, isBanner: false, name: '休息日大修 (支薪無餐)', code: '49', note: '', color: 'emerald' },
       { id: 'hr_holiday', order: 99, isBanner: true, name: '🧧 假日/新年代號', code: '44 / 47 / 73 / 74 / 75', note: '44 補放假日支薪 / 47 補休 ｜ 73 新年支薪 / 74 加發不支薪 / 75 不支薪', color: 'rose' }
     ];
-    let hrCodesList = DEFAULT_HR_CODES.map(x => ({ ...x }));
+    let hrCodesList = [];
     let hrCodesSeeded = false;
 
     function isAdminUser() { return currentUserRole === 'admin'; }
+    function setDoc(docRef, data, opts) { return opts ? docRef.set(data, opts) : docRef.set(data); }
+    function deleteDoc(docRef) { return docRef.delete(); }
+    function genDocId(prefix) { return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`; }
+    function cleanForFirestore(obj) {
+      if (obj == null) return obj;
+      return JSON.parse(JSON.stringify(obj, (k, v) => (k === '_id' || v === undefined) ? undefined : v));
+    }
+    function formatFullTimestamp(d = new Date()) {
+      return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+    }
+    function updateCloudSyncAlertUI() {
+      const box = document.getElementById('cloudSyncAlert');
+      if (!box) return;
+      const entries = Object.entries(cloudSyncErrors);
+      if (entries.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const msg = entries.map(([col, txt]) => `【${escapeHtml(col)}】${escapeHtml(txt)}`).join('；');
+      box.innerHTML = `<span>⚠️ 雲端 Firestore 資料讀取受限（絕不載入本機假資料）：${msg}。請確認管理員已發布最新 firestore.rules 安全規則。</span><button type="button" onclick="window.location.reload()" class="px-3 py-1 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-bold shrink-0">重新連線</button>`;
+      box.classList.remove('hidden');
+    }
+    function showCloudSyncError(colName, err) {
+      const detail = (err && err.code ? `[${err.code}] ` : '') + (err && err.message ? err.message : String(err));
+      cloudSyncErrors[colName] = detail;
+      updateCloudSyncAlertUI();
+    }
+    function clearCloudSyncError(colName) {
+      if (cloudSyncErrors[colName]) {
+        delete cloudSyncErrors[colName];
+        updateCloudSyncAlertUI();
+      }
+    }
 
     function escapeHtml(str) {
       return String(str == null ? '' : str)
@@ -1179,6 +1259,9 @@
       if (usersUnsub) { usersUnsub(); usersUnsub = null; }
       if (selfUserUnsub) { selfUserUnsub(); selfUserUnsub = null; }
       if (hrCodesUnsub) { hrCodesUnsub(); hrCodesUnsub = null; }
+      if (auditLogsUnsub) { auditLogsUnsub(); auditLogsUnsub = null; }
+      sharedUnsubs.forEach(fn => { try { fn(); } catch (e) {} });
+      sharedUnsubs = [];
     }
 
     function showToast(msg) {
@@ -1193,7 +1276,7 @@
       window._tt = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 2400);
     }
 
-    // 嚴格角色權限隔離：一般電機課同仁（role != 'admin'）僅保留採購追蹤、長期追蹤與設備備忘錄看板與 PM定檢萬年曆，其餘管理分頁 DOM 與路由完全移除
+    // 嚴格角色權限隔離：一般電機課同仁（role != 'admin'）僅保留 4 大核心頁面（發包採購、小額採購、長期追蹤與設備備忘錄看板、PM定檢萬年曆），其餘管理分頁 DOM 與路由完全移除
     function applyRoleAccess(isAdmin) {
       if (roleAccessApplied) return;
       roleAccessApplied = true;
@@ -1212,7 +1295,7 @@
         const heroTitle = document.getElementById('heroTitle');
         const heroSub = document.getElementById('heroSubtitle');
         if (heroTitle) heroTitle.textContent = '採購、備忘錄與 PM定檢萬年曆';
-        if (heroSub) heroSub.textContent = '電機課同仁專屬採購追蹤、長期備忘錄與 PM定檢萬年曆看板';
+        if (heroSub) heroSub.textContent = '電機課同仁專屬採購追蹤、長期備忘錄與 PM定檢萬年曆看板（即時同步雲端 Firestore）';
         const params = new URLSearchParams(window.location.search);
         const reqTab = (params.get('tab') || '').trim();
         const hash = window.location.hash;
@@ -1238,7 +1321,7 @@
         if (navS) navS.remove();
         const params = new URLSearchParams(window.location.search);
         const reqTab = (params.get('tab') || window.location.hash.replace(/^#/, '') || 'dashboard').trim();
-        const validAdminTabs = ['dashboard', 'memo', 'pm', 'overhaul', 'procurement', 'dispatch', 'equipment', 'users', 'backup'];
+        const validAdminTabs = ['dashboard', 'memo', 'pm', 'overhaul', 'procurement', 'dispatch', 'equipment', 'users', 'audit', 'backup'];
         switchTab(validAdminTabs.includes(reqTab) ? reqTab : 'dashboard');
       }
     }
@@ -1274,44 +1357,422 @@
     window.addEventListener('hashchange', enforceRouteGuard);
     window.addEventListener('popstate', enforceRouteGuard);
 
+    // --- 4 大共用開放頁面 Firestore 集合即時訂閱 + 同仁異動稽核 (audit_logs) ---
+    async function commitCollectionItems(colName, items, idPrefix) {
+      if (!Array.isArray(items) || items.length === 0) return;
+      const chunkSize = 400;
+      for (let i = 0; i < items.length; i += chunkSize) {
+        const batch = db.batch();
+        items.slice(i, i + chunkSize).forEach((item, offset) => {
+          const idx = i + offset;
+          const docId = (item && item._id) ? String(item._id) : `${idPrefix}_${String(idx + 1).padStart(4, '0')}`;
+          const payload = cleanForFirestore({ ...item, order: item && item.order != null ? item.order : idx });
+          batch.set(db.collection(colName).doc(docId), payload);
+        });
+        await batch.commit();
+      }
+    }
+
+    async function migrateMainStateToSharedCollections(legacyDoc) {
+      if (!isAdminUser() || sharedMigrationDone) return;
+      sharedMigrationDone = true;
+      try {
+        const d = legacyDoc || {};
+        const targets = [
+          { col: 'procurements', items: Array.isArray(d.procurements) ? d.procurements : [], prefix: 'proc' },
+          { col: 'memo_tasks', items: Array.isArray(d.memoTasks) ? d.memoTasks : DEFAULT_MEMO_TASKS, prefix: 'memo' },
+          { col: 'quick_memos', items: Array.isArray(d.quickMemos) ? d.quickMemos : DEFAULT_QUICK_MEMOS, prefix: 'qm' },
+          { col: 'sys_links', items: Array.isArray(d.sysLinks) ? d.sysLinks : DEFAULT_SYS_LINKS, prefix: 'link' },
+          { col: 'pm_items', items: (Array.isArray(d.pmItems) && d.pmItems.length > 0) ? d.pmItems : buildDefaultPmItems(), prefix: 'pm' },
+          { col: 'pm_routines', items: Array.isArray(d.routines) ? d.routines : [], prefix: 'rt' }
+        ];
+        let migratedAny = false;
+        for (const t of targets) {
+          const existing = await db.collection(t.col).limit(1).get();
+          if (existing.empty && t.items.length > 0) {
+            await commitCollectionItems(t.col, t.items, t.prefix);
+            migratedAny = true;
+          }
+        }
+        const metaRef = db.collection('pm_meta').doc('config');
+        const metaSnap = await metaRef.get();
+        if (!metaSnap.exists) {
+          await setDoc(metaRef, { targetYear: Number(d.targetYear) || 116 });
+          migratedAny = true;
+        }
+        if (migratedAny || !d.sharedCollectionsMigrated) {
+          await setDoc(db.collection('control_room').doc('main_state'), { sharedCollectionsMigrated: true }, { merge: true });
+        }
+      } catch (err) {
+        console.error('初始化共用 Firestore 集合失敗:', err);
+      }
+    }
+
+    function subscribeSharedCollections() {
+      if (sharedUnsubs.length > 0) return;
+
+      // 1. 採購案件（發包採購追蹤 + 小額採購及驗收追蹤）
+      sharedUnsubs.push(db.collection('procurements').onSnapshot(snap => {
+        clearCloudSyncError('procurements');
+        sharedLoading.procurements = false;
+        state.procurements = snap.docs
+          .map(d => ({ ...d.data(), _id: d.id }))
+          .sort((a, b) => (Number(a.order ?? 999999) - Number(b.order ?? 999999)));
+        renderAll();
+      }, err => {
+        sharedLoading.procurements = false;
+        state.procurements = [];
+        console.error('procurements 訂閱失敗:', err);
+        showCloudSyncError('procurements', err);
+        renderAll();
+      }));
+
+      // 2. 長期追蹤與設備備忘錄
+      sharedUnsubs.push(db.collection('memo_tasks').onSnapshot(snap => {
+        clearCloudSyncError('memo_tasks');
+        sharedLoading.memoTasks = false;
+        state.memoTasks = snap.docs
+          .map(d => ({ ...d.data(), _id: d.id }))
+          .sort((a, b) => (Number(a.order ?? 999999) - Number(b.order ?? 999999)));
+        renderAll();
+      }, err => {
+        sharedLoading.memoTasks = false;
+        state.memoTasks = [];
+        console.error('memo_tasks 訂閱失敗:', err);
+        showCloudSyncError('memo_tasks', err);
+        renderAll();
+      }));
+
+      // 3. 純文字備忘錄
+      sharedUnsubs.push(db.collection('quick_memos').onSnapshot(snap => {
+        clearCloudSyncError('quick_memos');
+        sharedLoading.quickMemos = false;
+        state.quickMemos = snap.docs
+          .map(d => ({ ...d.data(), _id: d.id }))
+          .sort((a, b) => (Number(a.order ?? 999999) - Number(b.order ?? 999999)));
+        renderAll();
+      }, err => {
+        sharedLoading.quickMemos = false;
+        state.quickMemos = [];
+        console.error('quick_memos 訂閱失敗:', err);
+        showCloudSyncError('quick_memos', err);
+        renderAll();
+      }));
+
+      // 4. 跨系統快速連結與帳密庫
+      sharedUnsubs.push(db.collection('sys_links').onSnapshot(snap => {
+        clearCloudSyncError('sys_links');
+        sharedLoading.sysLinks = false;
+        state.sysLinks = snap.docs
+          .map(d => ({ ...d.data(), _id: d.id }))
+          .sort((a, b) => (Number(a.order ?? 999999) - Number(b.order ?? 999999)));
+        renderAll();
+      }, err => {
+        sharedLoading.sysLinks = false;
+        state.sysLinks = [];
+        console.error('sys_links 訂閱失敗:', err);
+        showCloudSyncError('sys_links', err);
+        renderAll();
+      }));
+
+      // 5. PM定檢萬年曆（完全使用雲端 Firestore 即時資料，絕不回退本機黃色 V 預設範例）
+      sharedUnsubs.push(db.collection('pm_items').onSnapshot(snap => {
+        clearCloudSyncError('pm_items');
+        sharedLoading.pmItems = false;
+        state.pmItems = snap.docs
+          .map(d => ({ ...d.data(), _id: d.id }))
+          .sort((a, b) => (Number(a.seq ?? a.order ?? 999999) - Number(b.seq ?? b.order ?? 999999)));
+        if (state.pmItems.length > 0) ensureYearSchedules(state.targetYear);
+        renderAll();
+      }, err => {
+        sharedLoading.pmItems = false;
+        state.pmItems = [];
+        console.error('pm_items 訂閱失敗:', err);
+        showCloudSyncError('pm_items', err);
+        renderAll();
+      }));
+
+      // 6. 每月固定行政例行作業
+      sharedUnsubs.push(db.collection('pm_routines').onSnapshot(snap => {
+        clearCloudSyncError('pm_routines');
+        sharedLoading.routines = false;
+        state.routines = snap.docs
+          .map(d => ({ ...d.data(), _id: d.id }))
+          .sort((a, b) => (Number(a.seq ?? a.order ?? 999999) - Number(b.seq ?? b.order ?? 999999)));
+        renderAll();
+      }, err => {
+        sharedLoading.routines = false;
+        state.routines = [];
+        console.error('pm_routines 訂閱失敗:', err);
+        showCloudSyncError('pm_routines', err);
+        renderAll();
+      }));
+
+      // 7. PM定檢萬年曆年度設定
+      sharedUnsubs.push(db.collection('pm_meta').doc('config').onSnapshot(doc => {
+        clearCloudSyncError('pm_meta');
+        if (doc.exists && doc.data() && doc.data().targetYear) {
+          state.targetYear = Number(doc.data().targetYear) || 116;
+          if (!calInitFromTargetYear) {
+            calYear = state.targetYear + 1911;
+            calInitFromTargetYear = true;
+          }
+          if (state.pmItems.length > 0) ensureYearSchedules(state.targetYear);
+          renderAll();
+        }
+      }, err => {
+        console.error('pm_meta 訂閱失敗:', err);
+        showCloudSyncError('pm_meta', err);
+      }));
+    }
+
     function subscribeMainState() {
-      if (mainStateUnsub) return;
+      if (mainStateUnsub || !isAdminUser()) return;
       mainStateUnsub = db.collection('control_room').doc('main_state').onSnapshot(doc => {
         try {
           if (doc.exists) {
-            const d = doc.data(); state = { ...state, ...d };
-            if (!state.targetYear) state.targetYear = 116;
-            if (!state.pmItems) state.pmItems = buildDefaultPmItems();
-            if (!state.routines) state.routines = [];
-            if (!state.overhaul) state.overhaul = { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] };
-            if (!state.procurements) state.procurements = [];
-            state.equipments = mergeDefaultEquipments(state.equipments);
-            if (!state.sysLinks) state.sysLinks = DEFAULT_SYS_LINKS;
-            if (!state.memoTasks) state.memoTasks = DEFAULT_MEMO_TASKS;
-            if (!Array.isArray(state.quickMemos)) state.quickMemos = DEFAULT_QUICK_MEMOS.map(x => ({ ...x }));
-            if (!Array.isArray(state.calendarEvents)) state.calendarEvents = [];
-            if (!calInitFromTargetYear && state.targetYear) {
-              calYear = Number(state.targetYear) + 1911;
+            const d = doc.data() || {};
+            state.appsScriptUrl = d.appsScriptUrl || '';
+            state.overhaul = d.overhaul || { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] };
+            state.dispatch = d.dispatch || { date: '2026-12-04', items: [], staff: [] };
+            state.equipments = mergeDefaultEquipments(d.equipments);
+            state.calendarEvents = Array.isArray(d.calendarEvents) ? d.calendarEvents : [];
+            if (!calInitFromTargetYear && d.targetYear) {
+              state.targetYear = Number(d.targetYear) || 116;
+              calYear = state.targetYear + 1911;
               calInitFromTargetYear = true;
             }
-            const migrated = ensureYearSchedules(state.targetYear);
-            if (migrated && isAdminUser()) db.collection('control_room').doc('main_state').set(state);
-            if (isAdminUser() && state.appsScriptUrl && !initialSheetSynced) {
+            if (!sharedMigrationDone) {
+              migrateMainStateToSharedCollections(d);
+            }
+            if (state.appsScriptUrl && !initialSheetSynced) {
               initialSheetSynced = true;
               syncPmFromSheet(false);
             }
             renderAll();
-          } else if (isAdminUser()) {
-            ensureYearSchedules(state.targetYear);
-            db.collection('control_room').doc('main_state').set(state);
           } else {
-            ensureYearSchedules(state.targetYear);
+            state.equipments = mergeDefaultEquipments([]);
+            setDoc(db.collection('control_room').doc('main_state'), {
+              targetYear: state.targetYear,
+              appsScriptUrl: state.appsScriptUrl,
+              overhaul: state.overhaul,
+              dispatch: state.dispatch,
+              equipments: state.equipments,
+              calendarEvents: state.calendarEvents,
+              sharedCollectionsMigrated: true
+            }, { merge: true });
+            migrateMainStateToSharedCollections({});
             renderAll();
           }
         } catch (err) {
-          console.error('Render error:', err);
+          console.error('Admin main_state 渲染錯誤:', err);
         }
-      }, err => console.error('Firestore 連線錯誤:', err));
+      }, err => {
+        console.error('Firestore control_room/main_state 連線錯誤:', err);
+        showCloudSyncError('control_room', err);
+      });
+    }
+
+    // --- 同仁操作異動稽核與自動容量瘦身（Firestore audit_logs，最多保留 50 筆） ---
+    async function pruneOldAuditLogs(maxCount = 50) {
+      try {
+        const snap = await db.collection('audit_logs').orderBy('createdAt', 'desc').get();
+        if (snap.size > maxCount) {
+          const batch = db.batch();
+          snap.docs.slice(maxCount).forEach(d => batch.delete(d.ref));
+          await batch.commit();
+        }
+      } catch (err) {
+        console.warn('清理最舊 audit_logs 失敗:', err);
+      }
+    }
+
+    async function recordAuditLog({ pageName, collectionName, docId, action, summary, beforeData }) {
+      if (isAdminUser()) return;
+      try {
+        await db.collection('audit_logs').add({
+          actorName: currentUserName || currentUserEmail || '同仁',
+          actorUid: currentUserUid || '',
+          actorEmail: currentUserEmail || '',
+          pageName: pageName || collectionName,
+          collectionName,
+          docId: String(docId || ''),
+          action,
+          summary: summary || `${action} ${collectionName}/${docId}`,
+          beforeData: beforeData ? cleanForFirestore(beforeData) : null,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          createdAtMs: Date.now(),
+          createdAtDisplay: formatFullTimestamp()
+        });
+        await pruneOldAuditLogs(50);
+      } catch (err) {
+        console.warn('寫入 audit_logs 失敗:', err);
+      }
+    }
+
+    async function saveSharedDoc(collectionName, docId, data, auditMeta, toastMsg) {
+      try {
+        const ref = db.collection(collectionName).doc(docId);
+        await setDoc(ref, cleanForFirestore(data));
+        if (auditMeta) {
+          await recordAuditLog({ ...auditMeta, collectionName, docId });
+        }
+        if (toastMsg) showToast(toastMsg);
+        return true;
+      } catch (err) {
+        console.error(`寫入 ${collectionName}/${docId} 失敗:`, err);
+        alert(`雲端儲存失敗（${collectionName}）：` + (err && err.code ? `[${err.code}] ` : '') + (err && err.message ? err.message : err));
+        return false;
+      }
+    }
+
+    async function removeSharedDoc(collectionName, docId, auditMeta, toastMsg) {
+      try {
+        const ref = db.collection(collectionName).doc(docId);
+        await deleteDoc(ref);
+        if (auditMeta) {
+          await recordAuditLog({ ...auditMeta, collectionName, docId, action: 'delete' });
+        }
+        if (toastMsg) showToast(toastMsg);
+        return true;
+      } catch (err) {
+        console.error(`刪除 ${collectionName}/${docId} 失敗:`, err);
+        alert(`雲端刪除失敗（${collectionName}）：` + (err && err.code ? `[${err.code}] ` : '') + (err && err.message ? err.message : err));
+        return false;
+      }
+    }
+
+    // --- 管理員專用：🛡️ 同仁操作異動審核與還原中心 ---
+    function subscribeAuditLogs() {
+      if (auditLogsUnsub || !isAdminUser()) return;
+      auditLogsUnsub = db.collection('audit_logs')
+        .orderBy('createdAt', 'desc')
+        .limit(50)
+        .onSnapshot(snap => {
+          auditLogsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const badge = document.getElementById('pendingAuditBadge');
+          if (badge) {
+            if (auditLogsList.length > 0) {
+              badge.textContent = auditLogsList.length;
+              badge.classList.remove('hidden');
+            } else {
+              badge.classList.add('hidden');
+            }
+          }
+          const countEl = document.getElementById('auditCountBadge');
+          if (countEl) countEl.textContent = `待審 ${auditLogsList.length} 筆（上限 50 筆）`;
+          renderAuditLogs();
+        }, err => {
+          console.error('audit_logs 訂閱錯誤:', err);
+          showCloudSyncError('audit_logs', err);
+        });
+    }
+
+    function setAuditFilter(f) {
+      auditFilter = f;
+      document.querySelectorAll('.audit-f-btn').forEach(b => {
+        b.className = 'audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold';
+      });
+      const active = document.getElementById('auditFilter-' + f);
+      if (active) active.className = 'audit-f-btn px-3 py-1 rounded-lg bg-slate-800 text-white font-bold';
+      renderAuditLogs();
+    }
+
+    function renderAuditLogs() {
+      const el = document.getElementById('auditLogList');
+      if (!el) return;
+      const kw = ((document.getElementById('auditSearch') || {}).value || '').trim().toLowerCase();
+      const filtered = (auditLogsList || []).filter(log => {
+        if (auditFilter !== 'all' && log.pageName !== auditFilter) return false;
+        if (kw) {
+          const hay = `${log.actorName || ''} ${log.actorEmail || ''} ${log.pageName || ''} ${log.collectionName || ''} ${log.docId || ''} ${log.summary || ''} ${log.action || ''}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        el.innerHTML = `<div class="py-12 text-center bg-white rounded-2xl border border-slate-200 space-y-1.5">
+          <div class="text-2xl">🛡️</div>
+          <div class="text-sm font-bold text-slate-700">${auditLogsList.length === 0 ? '目前尚無待審核的同仁操作異動紀錄' : '查無符合篩選條件的異動紀錄'}</div>
+          <div class="text-xs text-slate-400">一般同仁於發包採購、小額採購、備忘錄看板或 PM定檢萬年曆進行新增／修改／刪除時，將即時顯示於此處供審核與一鍵還原</div>
+        </div>`;
+        return;
+      }
+
+      const actionMeta = {
+        create: { label: '➕ 新增 (create)', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+        update: { label: '✏️ 修改 (update)', cls: 'bg-amber-100 text-amber-900 border-amber-300' },
+        delete: { label: '🗑️ 刪除 (delete)', cls: 'bg-rose-100 text-rose-800 border-rose-300' }
+      };
+
+      el.innerHTML = filtered.map(log => {
+        const am = actionMeta[log.action] || { label: escapeHtml(log.action || '異動'), cls: 'bg-slate-100 text-slate-700 border-slate-300' };
+        const tsStr = log.createdAtDisplay || (log.createdAt && typeof log.createdAt.toDate === 'function' ? formatFullTimestamp(log.createdAt.toDate()) : '');
+        const safeId = escapeHtml(log.id);
+        const snapPreview = log.beforeData ? JSON.stringify(log.beforeData, null, 2) : '（此為新增操作，還原時將刪除該筆新建立文件）';
+        return `<div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2.5 py-0.5 rounded-full border font-bold ${am.cls}">${am.label}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold">${escapeHtml(log.pageName || '')}</span>
+              <span class="font-mono-num text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(log.collectionName || '')} / ${escapeHtml(log.docId || '')}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 font-mono-num">
+              👤 <span class="font-bold text-slate-800">${escapeHtml(log.actorName || '-')}</span> · 🕒 ${escapeHtml(tsStr || '-')}
+            </div>
+          </div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(log.summary || '')}</div>
+          <details class="text-xs">
+            <summary class="cursor-pointer font-bold text-sky-700 hover:underline select-none">🔍 檢視修改前原始資料快照 (beforeData)</summary>
+            <pre class="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono-num text-slate-700 overflow-x-auto max-h-56 leading-relaxed">${escapeHtml(snapPreview)}</pre>
+          </details>
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap justify-end gap-2">
+            <button type="button" onclick="approveAuditLog('${safeId}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs">✅ 核准（已閱）</button>
+            <button type="button" onclick="revertAuditLog('${safeId}')" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs">↩️ 退回並還原</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function approveAuditLog(logId) {
+      if (!isAdminUser() || !logId) return;
+      try {
+        await deleteDoc(db.collection('audit_logs').doc(logId));
+        showToast('✅ 已核准（已閱）並釋放異動快照空間');
+      } catch (err) {
+        console.error('核准異動失敗:', err);
+        alert('核准失敗：' + (err && err.message ? err.message : err));
+      }
+    }
+
+    async function revertAuditLog(logId) {
+      if (!isAdminUser() || !logId) return;
+      const log = (auditLogsList || []).find(x => x.id === logId);
+      if (!log) { alert('找不到該筆異動紀錄（可能已被處理）。'); return; }
+      const actionDesc = log.action === 'create'
+        ? `移除同仁新增之文件 (${log.collectionName}/${log.docId})`
+        : `將文件 (${log.collectionName}/${log.docId}) 完整還原回修改前的原始快照`;
+      if (!confirm(`⚠️ 確定要「退回並還原」這筆操作嗎？\n\n操作人：${log.actorName}\n摘要：${log.summary}\n預計執行：${actionDesc}`)) return;
+      if (!confirm('再次確認：還原後將覆蓋目前資料庫內容並移除此筆稽核紀錄，確定執行？')) return;
+
+      try {
+        const targetRef = db.collection(log.collectionName).doc(log.docId);
+        if (log.action === 'create') {
+          await deleteDoc(targetRef);
+        } else {
+          if (!log.beforeData || typeof log.beforeData !== 'object') {
+            alert('此筆紀錄缺少修改前快照 (beforeData)，無法自動還原！');
+            return;
+          }
+          await setDoc(targetRef, cleanForFirestore(log.beforeData));
+        }
+        await deleteDoc(db.collection('audit_logs').doc(logId));
+        showToast(`↩️ 已成功退回並還原：${log.summary}`);
+      } catch (err) {
+        console.error('退回還原失敗:', err);
+        alert('退回並還原失敗：' + (err && err.message ? err.message : err));
+      }
     }
 
     auth.onAuthStateChanged(async (user) => {
@@ -1325,7 +1786,7 @@
       try {
         const uSnap = await db.collection('users').doc(user.uid).get();
         const prof = uSnap.exists ? uSnap.data() : null;
-        const isApproved = isRoot || (prof && prof.status === 'approved');
+        const isApproved = isRoot || (prof && prof.status !== 'rejected' && (prof.approved === true || prof.status === 'approved'));
 
         if (!isApproved) {
           cleanupListeners();
@@ -1337,6 +1798,7 @@
         currentUserEmail = user.email || '';
         const isAdmin = isRoot || (prof && prof.role === 'admin');
         currentUserRole = isAdmin ? 'admin' : (prof && prof.role ? prof.role : 'member');
+        currentUserName = (prof && prof.name) ? prof.name : (isRoot ? '葉維謹' : (user.displayName || user.email || '同仁'));
 
         if (prof && prof.name) {
           document.getElementById('currentUserBadge').textContent = `${prof.name} (${prof.title || (isAdmin ? '管理員' : '同仁')})`;
@@ -1349,14 +1811,18 @@
 
         if (isAdmin) {
           listenUsersCollection();
+          subscribeAuditLogs();
         }
         // 即時監聽自身帳號文件：若遭管理員永久刪除或停用，立即自動登出踢回未授權畫面
         listenSelfUserDoc(user.uid, isRoot);
 
-        // 確認 Firestore 帳號核准後，才清除重導保護、解除遮罩並訂閱 main_state 與 hr_codes
+        // 確認 Firestore 帳號核准後，才清除重導保護、解除遮罩並訂閱雲端資料
         clearRedirectGuard();
         document.getElementById('authGuardOverlay').classList.add('hidden');
-        subscribeMainState();
+        if (isAdmin) {
+          subscribeMainState();
+        }
+        subscribeSharedCollections();
         subscribeHrCodes();
       } catch (err) {
         console.error('Firestore 權限驗證失敗:', err);
@@ -1368,7 +1834,8 @@
       if (selfUserUnsub || isRoot || !uid) return;
       selfUserUnsub = db.collection('users').doc(uid).onSnapshot(async (snap) => {
         const data = snap.exists ? snap.data() : null;
-        if (!snap.exists || !data || data.status !== 'approved') {
+        const stillApproved = data && data.status !== 'rejected' && (data.approved === true || data.status === 'approved');
+        if (!snap.exists || !stillApproved) {
           cleanupListeners();
           clearRedirectGuard();
           showAuthOverlayMessage('⛔ 您的帳號權限已被管理員移除或停用，系統正在登出並返回登入頁面...');
@@ -1387,7 +1854,7 @@
         snap.forEach(d => {
           const u = { uid: d.id, ...d.data() };
           list.push(u);
-          if (u.status === 'pending') pending++;
+          if (u.status === 'pending' || (!u.status && u.approved === false)) pending++;
         });
         const badge = document.getElementById('pendingUsersBadge');
         if (badge) {
@@ -1399,24 +1866,36 @@
         body.innerHTML = list.map(u => {
           const isRoot = u.email === ROOT_ADMIN_EMAIL;
           const isSelf = (u.uid && u.uid === currentUserUid) || (u.email && u.email === currentUserEmail);
-          const st = u.status === 'approved'
+          const approvedFlag = u.status !== 'rejected' && (u.approved === true || u.status === 'approved');
+          const st = approvedFlag
             ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✅ 已核准</span>'
             : (u.status === 'rejected'
               ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">⛔ 已停用</span>'
               : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ 待審核</span>');
           const safeUid = escapeHtml(u.uid || '');
           const safeLabel = escapeHtml(u.name || u.email || '此帳號');
+          const grpText = u.group || u.team || '';
           const actionBtns = isRoot
             ? '<span class="text-slate-400 font-bold">最高管理員</span>'
             : (isSelf
               ? '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 font-bold">本人帳號</span>'
               : `<button type="button" onclick="setUserStatus('${safeUid}','approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">核准</button><button type="button" onclick="setUserStatus('${safeUid}','rejected')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold">停用</button><button type="button" onclick="deleteUserAccount('${safeUid}','${safeLabel}')" class="px-2.5 py-1 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold shadow-2xs">刪除</button>`);
-          return `<tr><td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(u.name || '-')}</td><td class="py-3 px-4 text-slate-600">${escapeHtml(u.title || '')} · ${escapeHtml(u.team || '')}</td><td class="py-3 px-4 font-mono-num text-slate-600">${escapeHtml(u.email || '')}</td><td class="py-3 px-4 text-center">${st}</td><td class="py-3 px-4 text-center"><select ${isRoot || isSelf ? 'disabled' : ''} onchange="changeUserRole('${safeUid}',this.value)" class="border border-slate-300 rounded-lg px-2 py-1 font-bold text-xs"><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 管理員</option><option value="foreman" ${u.role === 'foreman' ? 'selected' : ''}>🛠️ 領班</option><option value="member" ${u.role === 'member' ? 'selected' : ''}>👷 一般同仁</option></select></td><td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">${actionBtns}</td></tr>`;
+          return `<tr><td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(u.name || '-')}</td><td class="py-3 px-4 text-slate-600">${escapeHtml(u.title || '')}${grpText ? ' · ' + escapeHtml(grpText) : ''}</td><td class="py-3 px-4 font-mono-num text-slate-600">${escapeHtml(u.email || '')}</td><td class="py-3 px-4 text-center">${st}</td><td class="py-3 px-4 text-center"><select ${isRoot || isSelf ? 'disabled' : ''} onchange="changeUserRole('${safeUid}',this.value)" class="border border-slate-300 rounded-lg px-2 py-1 font-bold text-xs"><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 管理員</option><option value="foreman" ${u.role === 'foreman' ? 'selected' : ''}>🛠️ 領班</option><option value="member" ${u.role === 'member' ? 'selected' : ''}>👷 一般同仁</option></select></td><td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">${actionBtns}</td></tr>`;
         }).join('');
       }, err => console.error('Users 監聽錯誤:', err));
     }
-    function setUserStatus(uid, status) { if (!isAdminUser()) return; db.collection('users').doc(uid).update({ status }).then(() => showToast(status === 'approved' ? '✅ 已核准開通' : '⛔ 已停用帳號')); }
-    function changeUserRole(uid, role) { if (!isAdminUser()) return; db.collection('users').doc(uid).update({ role }).then(() => showToast('✅ 已更新角色權限')); }
+    function setUserStatus(uid, status) {
+      if (!isAdminUser()) return;
+      db.collection('users').doc(uid).update({ status, approved: status === 'approved' })
+        .then(() => showToast(status === 'approved' ? '✅ 已核准開通' : '⛔ 已停用帳號'))
+        .catch(err => alert('更新帳號狀態失敗：' + (err && err.message ? err.message : err)));
+    }
+    function changeUserRole(uid, role) {
+      if (!isAdminUser()) return;
+      db.collection('users').doc(uid).update({ role })
+        .then(() => showToast('✅ 已更新角色權限'))
+        .catch(err => alert('更新角色失敗：' + (err && err.message ? err.message : err)));
+    }
     async function deleteUserAccount(uid, label) {
       if (!isAdminUser() || !uid) return;
       if (uid === currentUserUid) {
@@ -1436,17 +1915,14 @@
         alert('刪除帳號失敗：' + (err && err.message ? err.message : err));
       }
     }
-    function deleteDoc(docRef) { return docRef.delete(); }
 
     // --- 人事出勤與加班代號速查（Firestore hr_codes 動態集合 CRUD） ---
     function subscribeHrCodes() {
       if (hrCodesUnsub) return;
-      renderHrCodes();
       hrCodesUnsub = db.collection('hr_codes').onSnapshot(async (snap) => {
+        clearCloudSyncError('hr_codes');
         if (snap.empty) {
-          hrCodesList = DEFAULT_HR_CODES.map(x => ({ ...x }));
-          renderHrCodes();
-          if (!hrCodesSeeded) {
+          if (isAdminUser() && !hrCodesSeeded) {
             hrCodesSeeded = true;
             try {
               const batch = db.batch();
@@ -1455,8 +1931,11 @@
               });
               await batch.commit();
             } catch (e) {
-              console.warn('初始化 hr_codes 預設資料失敗（暫用本機預設顯示）:', e);
+              console.warn('初始化 hr_codes 預設資料失敗:', e);
             }
+          } else {
+            hrCodesList = [];
+            renderHrCodes();
           }
           return;
         }
@@ -1465,7 +1944,9 @@
           .sort((a, b) => (Number(a.order) || 50) - (Number(b.order) || 50));
         renderHrCodes();
       }, err => {
-        console.warn('hr_codes 讀取失敗（降級顯示預設代號）:', err);
+        hrCodesList = [];
+        console.error('hr_codes 讀取失敗:', err);
+        showCloudSyncError('hr_codes', err);
         renderHrCodes();
       });
     }
@@ -1536,7 +2017,8 @@
       const name = document.getElementById('nHrName').value.trim();
       const code = document.getElementById('nHrCode').value.trim();
       if (!name || !code) { alert('請填寫代號名稱與代號數字！'); return; }
-      const docId = editId || ('hr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5));
+      const existing = editId ? (hrCodesList || []).find(x => String(x.id) === editId) : null;
+      const docId = editId || genDocId('hr');
       const payload = {
         id: docId,
         name,
@@ -1546,14 +2028,13 @@
         isBanner: document.getElementById('nHrIsBanner').value === 'true',
         order: Number(document.getElementById('nHrOrder').value) || 50
       };
-      try {
-        await db.collection('hr_codes').doc(docId).set(payload);
-        closeHrCodeModal();
-        showToast(editId ? '✅ 已更新出勤代號' : '✅ 已新增出勤代號');
-      } catch (err) {
-        console.error('儲存 hr_codes 失敗:', err);
-        alert('儲存至 Firestore 失敗：' + (err && err.message ? err.message : err));
-      }
+      const ok = await saveSharedDoc('hr_codes', docId, payload, {
+        pageName: '長期追蹤與設備備忘錄看板',
+        action: existing ? 'update' : 'create',
+        summary: `${existing ? '修改' : '新增'}人事出勤代號「${name} (${code})」`,
+        beforeData: existing ? cleanForFirestore(existing) : null
+      }, existing ? '✅ 已更新出勤代號' : '✅ 已新增出勤代號');
+      if (ok) closeHrCodeModal();
     }
 
     async function delHrCode() {
@@ -1561,18 +2042,30 @@
       if (!editId) return;
       const item = (hrCodesList || []).find(x => String(x.id) === editId);
       if (!confirm(`確定刪除代號「${item ? item.name : editId}」嗎？`)) return;
-      try {
-        await deleteDoc(db.collection('hr_codes').doc(editId));
-        closeHrCodeModal();
-        showToast('🗑️ 已刪除出勤代號');
-      } catch (err) {
-        console.error('刪除 hr_codes 失敗:', err);
-        alert('刪除失敗：' + (err && err.message ? err.message : err));
-      }
+      const ok = await removeSharedDoc('hr_codes', editId, {
+        pageName: '長期追蹤與設備備忘錄看板',
+        summary: `刪除人事出勤代號「${item ? item.name : editId}」`,
+        beforeData: item ? cleanForFirestore(item) : null
+      }, '🗑️ 已刪除出勤代號');
+      if (ok) closeHrCodeModal();
     }
 
     function logout() { cleanupListeners(); clearRedirectGuard(); auth.signOut().then(() => safeRedirect('login.html?t=' + Date.now())); }
-    function pushState(msg) { db.collection('control_room').doc('main_state').set(state).then(() => { if (msg) showToast(msg); }); }
+    function pushState(msg) {
+      if (!isAdminUser()) return;
+      const adminPayload = {
+        targetYear: state.targetYear,
+        appsScriptUrl: state.appsScriptUrl || '',
+        overhaul: state.overhaul,
+        dispatch: state.dispatch,
+        equipments: state.equipments,
+        calendarEvents: state.calendarEvents || [],
+        sharedCollectionsMigrated: true
+      };
+      setDoc(db.collection('control_room').doc('main_state'), adminPayload, { merge: true })
+        .then(() => { if (msg) showToast(msg); })
+        .catch(err => console.error('control_room/main_state 寫入失敗:', err));
+    }
     function switchTab(id) {
       const allowedMemberTabs = ['procurement', 'memo', 'pm'];
       if (!isAdminUser() && !allowedMemberTabs.includes(id)) {
@@ -1589,22 +2082,33 @@
       if (id === 'procurement') renderProc();
       if (id === 'memo') renderMemo();
       if (id === 'pm') renderPm();
+      if (id === 'audit') renderAuditLogs();
     }
     function copyEl(id) { const el = document.getElementById(id); el.select(); navigator.clipboard.writeText(el.value); showToast('已複製到剪貼簿'); }
     function copyText(txt) { navigator.clipboard.writeText(txt); showToast('已複製：' + txt); }
-    function saveTargetYear() {
+    async function saveTargetYear() {
       const v = Number(document.getElementById('targetYearInput').value);
       if (v >= 100 && v <= 250) {
+        const prevYr = state.targetYear;
         state.targetYear = v;
         calYear = v + 1911;
         calInitFromTargetYear = true;
         ensureYearSchedules(v);
         renderAll();
-        pushState(`🎯 已切換至民國 ${v} 年`);
-        if (isAdminUser() && state.appsScriptUrl) syncPmFromSheet(false);
+        await saveSharedDoc('pm_meta', 'config', { targetYear: v }, {
+          pageName: 'PM定檢萬年曆',
+          action: 'update',
+          summary: `切換目標民國年：民國 ${prevYr} 年 → 民國 ${v} 年`,
+          beforeData: { targetYear: prevYr }
+        }, `🎯 已切換至民國 ${v} 年`);
+        if (isAdminUser()) {
+          pushState();
+          if (state.appsScriptUrl) syncPmFromSheet(false);
+        }
       }
     }
-    function resetCurrentYearPm() {
+    async function resetCurrentYearPm() {
+      if (!isAdminUser()) return;
       const yr = state.targetYear;
       if (!confirm(`確定要重置「民國 ${yr} 年」的 PM定檢萬年曆排程並清除本年完工時間嗎？`)) return;
       const yKey = String(yr);
@@ -1617,7 +2121,8 @@
         it.completedAtByYear[yKey] = {};
       });
       renderAll();
-      pushState(`🔄 已重置民國 ${yr} 年 PM定檢排程`);
+      await commitCollectionItems('pm_items', state.pmItems, 'pm');
+      showToast(`🔄 已重置民國 ${yr} 年 PM定檢排程`);
     }
     function setPmFilter(f) {
       pmFilter = f;
@@ -1627,11 +2132,12 @@
     }
 
     // --- PM定檢萬年曆：點選 O 自動記錄完工時間 (MM/DD HH:mm)，取消 O 切回 V 清除時間 ---
-    function togglePm(idx, m, evt) {
+    async function togglePm(idx, m, evt) {
       const yr = String(state.targetYear);
       const mKey = String(m);
       const it = state.pmItems[idx];
       if (!it) return;
+      const beforeData = cleanForFirestore(it);
       if (!it.schedulesByYear) it.schedulesByYear = {};
       if (!it.schedulesByYear[yr]) it.schedulesByYear[yr] = {};
       if (!it.completedAtByYear) it.completedAtByYear = {};
@@ -1668,8 +2174,15 @@
       const toastTxt = nextStatus === 'O'
         ? `✅ ${yr}年 ${it.code} (${m}月) 已完工｜${nextTs}`
         : (nextStatus === 'V' ? `↩️ ${yr}年 ${it.code} (${m}月) 已切回待辦 V（已清除完工時間）` : `已清空 ${yr}年 ${it.code} (${m}月)`);
+      const docId = it._id || genDocId('pm');
+      it._id = docId;
       renderAll();
-      pushState(toastTxt);
+      await saveSharedDoc('pm_items', docId, it, {
+        pageName: 'PM定檢萬年曆',
+        action: 'update',
+        summary: `切換 PM「${it.code} ${it.name}」${yr}年${m}月狀態：${cur || '空'} → ${nextStatus || '空'}`,
+        beforeData
+      }, toastTxt);
       syncPmToSheet('togglePmCell', { code: it.code, name: it.name, year: Number(yr), month: Number(m), status: nextStatus, completedAt: nextTs });
     }
 
@@ -1719,6 +2232,7 @@
           if (row.schedule) mergedSchedules[yKey] = row.schedule;
           if (row.completedAt) mergedCompleted[yKey] = row.completedAt;
           return {
+            _id: prev._id || `pm_${String(idx + 1).padStart(4, '0')}`,
             seq: row.seq || (idx + 1),
             code: row.code,
             name: row.name,
@@ -1727,14 +2241,19 @@
             base: Number(row.base) || state.targetYear,
             period: Number(row.period) || 1,
             months: Array.isArray(row.months) ? row.months : [],
+            scheduledDate: prev.scheduledDate || '',
+            owner: prev.owner || '',
+            note: prev.note || '',
             customEdited: true,
             schedulesByYear: mergedSchedules,
-            completedAtByYear: mergedCompleted
+            completedAtByYear: mergedCompleted,
+            scheduledDatesByYear: prev.scheduledDatesByYear || {}
           };
         });
         ensureYearSchedules(state.targetYear);
         renderAll();
-        pushState(`☁️ 已從試算表同步 ${state.pmItems.length} 項 PM定檢項目`);
+        await commitCollectionItems('pm_items', state.pmItems, 'pm');
+        showToast(`☁️ 已從試算表同步 ${state.pmItems.length} 項 PM定檢項目`);
       } catch (err) {
         console.error('試算表同步失敗:', err);
         if (showAlertIfMissing) alert('從 Google 試算表同步失敗：' + err.message);
@@ -1820,7 +2339,7 @@
       modal.classList.add('flex');
     }
 
-    function savePmItem() {
+    async function savePmItem() {
       const idx = Number(document.getElementById('editPmIdx').value);
       const code = document.getElementById('nPmCode').value.trim();
       const name = document.getElementById('nPmName').value.trim();
@@ -1837,6 +2356,7 @@
       const yr = state.targetYear;
       const yKey = String(yr);
       const prev = idx >= 0 ? state.pmItems[idx] : null;
+      const beforeData = prev ? cleanForFirestore(prev) : null;
       const schedulesByYear = prev && prev.schedulesByYear ? { ...prev.schedulesByYear } : {};
       const completedAtByYear = prev && prev.completedAtByYear ? { ...prev.completedAtByYear } : {};
       const scheduledDatesByYear = prev && prev.scheduledDatesByYear ? JSON.parse(JSON.stringify(prev.scheduledDatesByYear)) : {};
@@ -1861,8 +2381,11 @@
       schedulesByYear[yKey] = nextYearSch;
       if (!completedAtByYear[yKey]) completedAtByYear[yKey] = {};
 
+      const docId = (prev && prev._id) ? prev._id : genDocId('pm');
       const item = {
+        _id: docId,
         seq: prev ? prev.seq : ((state.pmItems || []).length + 1),
+        order: prev && prev.order != null ? prev.order : (state.pmItems || []).length,
         code,
         name,
         cycle,
@@ -1879,15 +2402,17 @@
         scheduledDatesByYear
       };
 
-      if (!state.pmItems) state.pmItems = [];
       const prevCode = prev ? prev.code : code;
-      if (idx >= 0) state.pmItems[idx] = item;
-      else state.pmItems.push(item);
-
-      closePmModal();
-      renderAll();
-      pushState(idx >= 0 ? `✅ 已更新 PM項目 ${code}` : `✅ 已新增 PM項目 ${code}`);
-      syncPmToSheet(idx >= 0 ? 'updatePmItem' : 'addPmItem', { prevCode, year: yr, item });
+      const ok = await saveSharedDoc('pm_items', docId, item, {
+        pageName: 'PM定檢萬年曆',
+        action: prev ? 'update' : 'create',
+        summary: `${prev ? '修改' : '新增'} PM定檢項目「${code} ${name}」`,
+        beforeData
+      }, prev ? `✅ 已更新 PM項目 ${code}` : `✅ 已新增 PM項目 ${code}`);
+      if (ok) {
+        closePmModal();
+        syncPmToSheet(prev ? 'updatePmItem' : 'addPmItem', { prevCode, year: yr, item });
+      }
     }
 
     function closePmScheduleModal() {
@@ -1935,10 +2460,11 @@
       document.getElementById('pmSchDate').value = getPmScheduledDateForMonth(it, yr, m);
     }
 
-    function savePmScheduleModal() {
+    async function savePmScheduleModal() {
       const idx = Number(document.getElementById('editPmSchIdx').value);
       const it = (state.pmItems || [])[idx];
       if (!it) return;
+      const beforeData = cleanForFirestore(it);
       const selMonth = Number(document.getElementById('pmSchMonth').value) || 1;
       const status = document.getElementById('pmSchStatus').value;
       const pickedDate = parseFlexibleDate(document.getElementById('pmSchDate').value);
@@ -2003,11 +2529,19 @@
       it.owner = owner;
       it.note = note;
       it.customEdited = true;
+      const docId = it._id || genDocId('pm');
+      it._id = docId;
 
-      closePmScheduleModal();
-      renderAll();
-      pushState(`✅ 已更新 PM排程「${it.name}」${pickedDate ? ' (' + pickedDate + ')' : ''}`);
-      syncPmToSheet('updatePmItem', { prevCode: it.code, year: yr, item: it });
+      const ok = await saveSharedDoc('pm_items', docId, it, {
+        pageName: 'PM定檢萬年曆',
+        action: 'update',
+        summary: `調整 PM排程「${it.code} ${it.name}」${pickedDate ? '(' + pickedDate + ')' : `(${yr}年${targetMonth}月)`} 狀態 ${status || '清除'}`,
+        beforeData
+      }, `✅ 已更新 PM排程「${it.name}」${pickedDate ? ' (' + pickedDate + ')' : ''}`);
+      if (ok) {
+        closePmScheduleModal();
+        syncPmToSheet('updatePmItem', { prevCode: it.code, year: yr, item: it });
+      }
     }
 
     function openFullPmModalFromSchedule() {
@@ -2016,22 +2550,36 @@
       if (idx >= 0) openPmModal(idx);
     }
 
-    function delPmItem(idx) {
+    async function delPmItem(idx) {
       const it = state.pmItems[idx];
       if (!it) return;
-      if (!confirm(`確定要刪除 PM定檢項目「${it.code} ${it.name}」嗎？（將同步從 Google 試算表移除）`)) return;
-      state.pmItems.splice(idx, 1);
-      state.pmItems.forEach((x, i) => { x.seq = i + 1; });
-      renderAll();
-      pushState(`🗑️ 已刪除 PM項目 ${it.code}`);
-      syncPmToSheet('deletePmItem', { code: it.code });
+      if (!confirm(`確定要刪除 PM定檢項目「${it.code} ${it.name}」嗎？`)) return;
+      const beforeData = cleanForFirestore(it);
+      const docId = it._id;
+      if (!docId) return;
+      const ok = await removeSharedDoc('pm_items', docId, {
+        pageName: 'PM定檢萬年曆',
+        summary: `刪除 PM定檢項目「${it.code} ${it.name}」`,
+        beforeData
+      }, `🗑️ 已刪除 PM項目 ${it.code}`);
+      if (ok) {
+        syncPmToSheet('deletePmItem', { code: it.code });
+      }
     }
 
-    function toggleRt(idx) {
+    async function toggleRt(idx) {
       if (!state.routines || !state.routines[idx]) return;
-      state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成';
-      renderAll();
-      pushState('行政例行作業已更新');
+      const r = state.routines[idx];
+      const beforeData = cleanForFirestore(r);
+      const nextStatus = r.status === '完成' ? '待辦' : '完成';
+      const updated = { ...r, status: nextStatus };
+      const docId = r._id || genDocId('rt');
+      await saveSharedDoc('pm_routines', docId, updated, {
+        pageName: 'PM定檢萬年曆',
+        action: 'update',
+        summary: `切換行政例行作業「${r.name}」狀態：${r.status || '待辦'} → ${nextStatus}`,
+        beforeData
+      }, '行政例行作業已更新');
     }
 
     function closeRtModal() {
@@ -2059,40 +2607,50 @@
       modal.classList.add('flex');
     }
 
-    function saveRtItem() {
+    async function saveRtItem() {
       const idx = Number(document.getElementById('editRtIdx').value);
       const dueDay = document.getElementById('nRtDueDay').value.trim();
       const name = document.getElementById('nRtName').value.trim();
       if (!dueDay || !name) { alert('請填寫期限與作業名稱！'); return; }
-      if (!Array.isArray(state.routines)) state.routines = [];
+      const prev = idx >= 0 && state.routines ? state.routines[idx] : null;
+      const beforeData = prev ? cleanForFirestore(prev) : null;
       const seqRaw = document.getElementById('nRtSeq').value.trim();
       const execDayRaw = Number((document.getElementById('nRtExecDay') || {}).value);
       const execDay = Number.isFinite(execDayRaw) ? Math.min(31, Math.max(1, Math.round(execDayRaw))) : 1;
+      const docId = (prev && prev._id) ? prev._id : genDocId('rt');
       const item = {
-        seq: seqRaw || String(idx >= 0 ? (idx + 1) : (state.routines.length + 1)),
+        seq: seqRaw || String(idx >= 0 ? (idx + 1) : ((state.routines || []).length + 1)),
+        order: prev && prev.order != null ? prev.order : (state.routines || []).length,
         dueDay,
         execDay,
         name,
         status: document.getElementById('nRtStatus').value === '完成' ? '完成' : '待辦',
         path: document.getElementById('nRtPath').value.trim()
       };
-      if (idx >= 0) state.routines[idx] = item;
-      else state.routines.push(item);
-      closeRtModal();
-      renderAll();
-      pushState(idx >= 0 ? '✅ 已更新每月行政例行作業' : '✅ 已新增每月行政例行作業');
+      const ok = await saveSharedDoc('pm_routines', docId, item, {
+        pageName: 'PM定檢萬年曆',
+        action: prev ? 'update' : 'create',
+        summary: `${prev ? '修改' : '新增'}每月行政例行作業「${name}」(每月 ${execDay} 號)`,
+        beforeData
+      }, prev ? '✅ 已更新每月行政例行作業' : '✅ 已新增每月行政例行作業');
+      if (ok) closeRtModal();
     }
 
-    function delRtItem(idx) {
+    async function delRtItem(idx) {
       if (!Array.isArray(state.routines) || !state.routines[idx]) return;
       const r = state.routines[idx];
       const msg = String(r.name || '').includes('危險津貼')
         ? `⚠️ 此項目涉及「${r.name}」（危險津貼人資預報相關作業），確定要刪除嗎？`
         : `確定要刪除例行作業「${r.name}」嗎？`;
       if (!confirm(msg)) return;
-      state.routines.splice(idx, 1);
-      renderAll();
-      pushState('🗑️ 已刪除每月行政例行作業');
+      const beforeData = cleanForFirestore(r);
+      const docId = r._id;
+      if (!docId) return;
+      await removeSharedDoc('pm_routines', docId, {
+        pageName: 'PM定檢萬年曆',
+        summary: `刪除每月行政例行作業「${r.name}」`,
+        beforeData
+      }, '🗑️ 已刪除每月行政例行作業');
     }
 
     function saveOhMeta() { if (!isAdminUser()) return; state.overhaul.unit = document.getElementById('ohUnit').value; state.overhaul.days = document.getElementById('ohDays').value; state.overhaul.startDate = document.getElementById('ohStartDate').value; state.overhaul.endDate = document.getElementById('ohEndDate').value; pushState('大修參數已更新'); }
@@ -2116,10 +2674,36 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_${yr}年PM定檢萬年曆.csv`; a.click();
     }
     function exportProcCsv() { if (!isAdminUser()) return; const headers = ['類別', '階段', '採購案名', '負責人', '廠商', '預估金額', '決標金額', 'PR單號', 'ERP單號', 'SAP單號', '驗收單號', '交貨日', '狀態', '核定層級', '備註']; const rows = (state.procurements || []).map(p => [p.type, p.stage || '', `"${p.title}"`, p.owner || '', `"${p.vendor || ''}"`, p.amount || 0, p.awardAmt || 0, p.reqNo || '', p.erp || '', p.sap || '', p.val || '', p.dueDate || '', p.status, p.level || '', `"${p.note || ''}"`].join(',')); const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_採購清冊_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); }
-    function restoreJson(evt) { if (!isAdminUser()) return; const file = evt.target.files[0]; if (!file) return; const r = new FileReader(); r.onload = (e) => { try { const p = JSON.parse(e.target.result); if (!p.pmItems) { alert('檔案格式不符！'); return; } state = p; ensureYearSchedules(state.targetYear || 116); pushState('✅ 成功還原資料庫！'); switchTab('dashboard'); } catch (err) { alert('讀取失敗：' + err.message); } }; r.readAsText(file); }
+    function restoreJson(evt) {
+      if (!isAdminUser()) return;
+      const file = evt.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = async (e) => {
+        try {
+          const p = JSON.parse(e.target.result);
+          if (!p.pmItems) { alert('檔案格式不符！'); return; }
+          state = { ...state, ...p };
+          ensureYearSchedules(state.targetYear || 116);
+          pushState();
+          await commitCollectionItems('procurements', state.procurements || [], 'proc');
+          await commitCollectionItems('memo_tasks', state.memoTasks || [], 'memo');
+          await commitCollectionItems('quick_memos', state.quickMemos || [], 'qm');
+          await commitCollectionItems('sys_links', state.sysLinks || [], 'link');
+          await commitCollectionItems('pm_items', state.pmItems || [], 'pm');
+          await commitCollectionItems('pm_routines', state.routines || [], 'rt');
+          await setDoc(db.collection('pm_meta').doc('config'), { targetYear: Number(state.targetYear) || 116 });
+          showToast('✅ 成功還原資料庫並同步所有共用集合！');
+          switchTab('dashboard');
+        } catch (err) {
+          alert('讀取或還原失敗：' + err.message);
+        }
+      };
+      r.readAsText(file);
+    }
     function downloadBackup() { if (!isAdminUser()) return; const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `電機課完整備份_${new Date().toISOString().slice(0, 10)}.json`; a.click(); }
 
-    // --- 7.0 系統連結與長期異常追蹤 CRUD ---
+    // --- 7.0 系統連結與長期異常追蹤 CRUD（Firestore 共享集合＋同仁異動稽核） ---
     function setMemoFilter(f) {
       memoFilter = f;
       document.querySelectorAll('.memo-f-btn').forEach(b => b.className = 'memo-f-btn px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold');
@@ -2139,25 +2723,52 @@
       document.getElementById('memoModal').classList.remove('hidden');
       document.getElementById('memoModal').classList.add('flex');
     }
-    function saveMemo() {
+    async function saveMemo() {
       const idx = Number(document.getElementById('editMemoIdx').value);
       const title = document.getElementById('nMemoTitle').value.trim();
       if (!title) { alert('請輸入主旨標題！'); return; }
+      const prev = idx >= 0 && state.memoTasks ? state.memoTasks[idx] : null;
+      const beforeData = prev ? cleanForFirestore(prev) : null;
+      const docId = (prev && prev._id) ? prev._id : genDocId('memo');
       const item = {
         cat: document.getElementById('nMemoCat').value,
         unit: document.getElementById('nMemoUnit').value.trim(),
         title,
         detail: document.getElementById('nMemoDetail').value.trim(),
-        checked: idx >= 0 ? Boolean(state.memoTasks[idx].checked) : false
+        checked: prev ? Boolean(prev.checked) : false,
+        order: prev && prev.order != null ? prev.order : -Date.now()
       };
-      if (!state.memoTasks) state.memoTasks = [];
-      if (idx >= 0) state.memoTasks[idx] = item;
-      else state.memoTasks.unshift(item);
-      closeMemoModal();
-      pushState('✅ 長期異常追蹤已儲存');
+      const ok = await saveSharedDoc('memo_tasks', docId, item, {
+        pageName: '長期追蹤與設備備忘錄看板',
+        action: prev ? 'update' : 'create',
+        summary: `${prev ? '修改' : '新增'}長期追蹤事項「${title}」`,
+        beforeData
+      }, '✅ 長期異常追蹤已儲存');
+      if (ok) closeMemoModal();
     }
-    function toggleMemo(idx) { state.memoTasks[idx].checked = !state.memoTasks[idx].checked; pushState('追蹤狀態已更新'); }
-    function delMemo(idx) { if (confirm('確定刪除此追蹤事項？')) { state.memoTasks.splice(idx, 1); pushState('已刪除追蹤事項'); } }
+    async function toggleMemo(idx) {
+      const m = state.memoTasks && state.memoTasks[idx];
+      if (!m || !m._id) return;
+      const beforeData = cleanForFirestore(m);
+      const updated = { ...m, checked: !m.checked };
+      await saveSharedDoc('memo_tasks', m._id, updated, {
+        pageName: '長期追蹤與設備備忘錄看板',
+        action: 'update',
+        summary: `切換追蹤事項「${m.title}」狀態：${m.checked ? '已結案' : '追蹤中'} → ${updated.checked ? '已結案' : '追蹤中'}`,
+        beforeData
+      }, '追蹤狀態已更新');
+    }
+    async function delMemo(idx) {
+      const m = state.memoTasks && state.memoTasks[idx];
+      if (!m || !m._id) return;
+      if (!confirm('確定刪除此追蹤事項？')) return;
+      const beforeData = cleanForFirestore(m);
+      await removeSharedDoc('memo_tasks', m._id, {
+        pageName: '長期追蹤與設備備忘錄看板',
+        summary: `刪除長期追蹤事項「${m.title}」`,
+        beforeData
+      }, '已刪除追蹤事項');
+    }
 
     // --- 純文字備忘錄 CRUD（無待辦勾選，可自由新增、修改與刪除） ---
     function closeQuickMemoModal() {
@@ -2176,25 +2787,39 @@
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
-    function saveQuickMemo() {
+    async function saveQuickMemo() {
       const idx = Number(document.getElementById('editQuickMemoIdx').value);
       const title = document.getElementById('nQuickMemoTitle').value.trim();
       const content = document.getElementById('nQuickMemoContent').value.trim();
       if (!title || !content) { alert('請填寫備忘標題與備忘內容！'); return; }
-      if (!Array.isArray(state.quickMemos)) state.quickMemos = [];
-      const item = { title, content, updatedAt: formatPmTimestamp() };
-      if (idx >= 0) state.quickMemos[idx] = item;
-      else state.quickMemos.unshift(item);
-      closeQuickMemoModal();
-      renderMemo();
-      pushState(idx >= 0 ? '✅ 備忘錄已更新' : '✅ 備忘錄已新增');
+      const prev = idx >= 0 && Array.isArray(state.quickMemos) ? state.quickMemos[idx] : null;
+      const beforeData = prev ? cleanForFirestore(prev) : null;
+      const docId = (prev && prev._id) ? prev._id : genDocId('qm');
+      const item = {
+        title,
+        content,
+        updatedAt: formatPmTimestamp(),
+        order: prev && prev.order != null ? prev.order : -Date.now()
+      };
+      const ok = await saveSharedDoc('quick_memos', docId, item, {
+        pageName: '長期追蹤與設備備忘錄看板',
+        action: prev ? 'update' : 'create',
+        summary: `${prev ? '修改' : '新增'}備忘錄「${title}」`,
+        beforeData
+      }, prev ? '✅ 備忘錄已更新' : '✅ 備忘錄已新增');
+      if (ok) closeQuickMemoModal();
     }
-    function delQuickMemo(idx) {
+    async function delQuickMemo(idx) {
       if (!Array.isArray(state.quickMemos) || !state.quickMemos[idx]) return;
-      if (!confirm(`確定刪除備忘錄「${state.quickMemos[idx].title}」？`)) return;
-      state.quickMemos.splice(idx, 1);
-      renderMemo();
-      pushState('🗑️ 已刪除備忘錄');
+      const q = state.quickMemos[idx];
+      if (!confirm(`確定刪除備忘錄「${q.title}」？`)) return;
+      const beforeData = cleanForFirestore(q);
+      if (!q._id) return;
+      await removeSharedDoc('quick_memos', q._id, {
+        pageName: '長期追蹤與設備備忘錄看板',
+        summary: `刪除備忘錄「${q.title}」`,
+        beforeData
+      }, '🗑️ 已刪除備忘錄');
     }
 
     function closeLinkModal() { document.getElementById('linkModal').classList.add('hidden'); }
@@ -2211,26 +2836,42 @@
       document.getElementById('linkModal').classList.remove('hidden');
       document.getElementById('linkModal').classList.add('flex');
     }
-    function saveLink() {
+    async function saveLink() {
       const idx = Number(document.getElementById('editLinkIdx').value);
       const name = document.getElementById('nLinkName').value.trim();
       if (!name) { alert('請輸入網站名稱！'); return; }
+      const prev = idx >= 0 && state.sysLinks ? state.sysLinks[idx] : null;
+      const beforeData = prev ? cleanForFirestore(prev) : null;
+      const docId = (prev && prev._id) ? prev._id : genDocId('link');
       const item = {
         name,
         url: document.getElementById('nLinkUrl').value.trim(),
         acc: document.getElementById('nLinkAcc').value.trim(),
         pwd: document.getElementById('nLinkPwd').value.trim(),
-        note: document.getElementById('nLinkNote').value.trim()
+        note: document.getElementById('nLinkNote').value.trim(),
+        order: prev && prev.order != null ? prev.order : -Date.now()
       };
-      if (!state.sysLinks) state.sysLinks = [];
-      if (idx >= 0) state.sysLinks[idx] = item;
-      else state.sysLinks.unshift(item);
-      closeLinkModal();
-      pushState('✅ 系統連結與帳密已儲存');
+      const ok = await saveSharedDoc('sys_links', docId, item, {
+        pageName: '長期追蹤與設備備忘錄看板',
+        action: prev ? 'update' : 'create',
+        summary: `${prev ? '修改' : '新增'}系統快速連結「${name}」`,
+        beforeData
+      }, '✅ 系統連結與帳密已儲存');
+      if (ok) closeLinkModal();
     }
-    function delLink(idx) { if (confirm('確定刪除此系統連結？')) { state.sysLinks.splice(idx, 1); pushState('已刪除系統連結'); } }
+    async function delLink(idx) {
+      const l = state.sysLinks && state.sysLinks[idx];
+      if (!l || !l._id) return;
+      if (!confirm('確定刪除此系統連結？')) return;
+      const beforeData = cleanForFirestore(l);
+      await removeSharedDoc('sys_links', l._id, {
+        pageName: '長期追蹤與設備備忘錄看板',
+        summary: `刪除系統快速連結「${l.name}」`,
+        beforeData
+      }, '已刪除系統連結');
+    }
 
-    // --- 採購管理 ---
+    // --- 採購管理（Firestore procurements 集合＋同仁異動稽核） ---
     function setProcTypeFilter(t) { 
       procFilter = t; 
       document.getElementById('procBtn-發包').className = t === '發包' ? 'px-5 py-2 rounded-lg bg-white text-indigo-700 font-bold text-sm shadow-sm transition-all border border-slate-200 flex items-center gap-2' : 'px-5 py-2 rounded-lg text-slate-500 font-bold text-sm hover:bg-slate-200 transition-all flex items-center gap-2';
@@ -2292,12 +2933,16 @@
       document.getElementById('procModal').classList.remove('hidden'); 
       document.getElementById('procModal').classList.add('flex');
     }
-    function saveProc() {
+    async function saveProc() {
       const idx = Number(document.getElementById('editProcIdx').value);
       const title = document.getElementById('nProcTitle').value.trim();
       if (!title) { alert('請填寫採購案名！'); return; }
+      const prev = idx >= 0 && state.procurements ? state.procurements[idx] : null;
+      const beforeData = prev ? cleanForFirestore(prev) : null;
+      const docId = (prev && prev._id) ? prev._id : genDocId('proc');
+      const procType = document.getElementById('nProcType').value;
       const p = { 
-        type: document.getElementById('nProcType').value, 
+        type: procType, 
         owner: document.getElementById('nProcOwner').value.trim(),
         applyDate: document.getElementById('nProcApplyDate').value,
         category: document.getElementById('nProcCategory').value,
@@ -2314,13 +2959,32 @@
         dueDate: document.getElementById('nProcDue').value, 
         status: document.getElementById('nProcStatus').value, 
         note: document.getElementById('nProcNote').value.trim(), 
-        level: document.getElementById('nProcLevel').value.trim()
+        level: document.getElementById('nProcLevel').value.trim(),
+        order: prev && prev.order != null ? prev.order : -Date.now()
       };
-      if (idx >= 0) state.procurements[idx] = p; else state.procurements.unshift(p);
-      closeProcModal(); pushState('✅ 採購資料已完整儲存');
+      const pageName = procType === '發包採購' ? '發包採購追蹤' : '小額採購及驗收追蹤';
+      const ok = await saveSharedDoc('procurements', docId, p, {
+        pageName,
+        action: prev ? 'update' : 'create',
+        summary: `${prev ? '修改' : '新增'}${procType}「${title}」（狀態：${p.status}）`,
+        beforeData
+      }, '✅ 採購資料已完整儲存');
+      if (ok) closeProcModal();
     }
     function closeProcModal() { document.getElementById('procModal').classList.add('hidden'); }
-    function deleteProc(idx, e) { if (e) e.stopPropagation(); if (confirm('確定刪除此採購案？')) { state.procurements.splice(idx, 1); pushState('已刪除採購'); } }
+    async function deleteProc(idx, e) {
+      if (e) e.stopPropagation();
+      const p = state.procurements && state.procurements[idx];
+      if (!p || !p._id) return;
+      if (!confirm(`確定刪除採購案「${p.title}」？`)) return;
+      const beforeData = cleanForFirestore(p);
+      const pageName = p.type === '發包採購' ? '發包採購追蹤' : '小額採購及驗收追蹤';
+      await removeSharedDoc('procurements', p._id, {
+        pageName,
+        summary: `刪除${p.type || '採購'}「${p.title}」`,
+        beforeData
+      }, '已刪除採購');
+    }
 
     // --- 7.2 設備圖面及庫位：5 大設備系統分類、Drive 縮圖與點擊放大檢視 ---
     function setEqCat(c) { eqCatFilter = c; renderEq(); }
@@ -3434,7 +4098,9 @@
         const st = !hasSch ? (inc ? '⚪ 依規未排' : '⚪ 非本年') : (Object.values(sch).includes('V') ? '🔵 待辦' : '🟢 完工');
         rows.push(`<tr class="${hasSch || inc ? '' : 'opacity-45'}"><td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold whitespace-nowrap">${it.code}</td><td class="py-2.5 px-3 font-bold text-slate-800"><button type="button" onclick="openPmScheduleModal(${i})" title="點擊指定排程日期、切換 V/O、填寫負責人與備註" class="text-left hover:text-sky-700 transition-colors cursor-pointer">${titleHtml}</button>${metaChips.length ? `<div class="flex flex-wrap gap-1 mt-1">${metaChips.join('')}</div>` : ''}</td><td class="py-2.5 px-2 text-slate-500 whitespace-nowrap">${it.cycle || ''}</td><td class="py-2.5 px-2 font-bold ${inc ? 'text-emerald-600' : 'text-slate-400'} text-center">${inc ? 'Y' : 'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600 whitespace-nowrap">${st}</td><td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2"><button type="button" onclick="openPmScheduleModal(${i})" class="text-indigo-600 font-bold hover:underline">排程</button><button type="button" onclick="openPmModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delPmItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`);
       });
-      document.getElementById('pmBody').innerHTML = rows.join('');
+      document.getElementById('pmBody').innerHTML = rows.length > 0
+        ? rows.join('')
+        : `<tr><td colspan="18" class="py-8 text-center text-xs text-slate-400">${sharedLoading.pmItems ? '☁️ 正在從 Firestore 雲端載入即時 PM定檢萬年曆...' : '目前 Firestore 雲端無符合條件之 PM定檢項目（絕不顯示本機假資料）'}</td></tr>`;
     }
 
     function renderOh() {

@@ -268,6 +268,58 @@ if (hasUsersDelAndHrCodes) {
   fail('RULE', 'RULE_09_USER_DELETE_AND_HR_CODES', '缺少帳號永久刪除／即時登出或 Firestore hr_codes 動態代號功能');
 }
 
+const hasRegFix = /try\s*\{[\s\S]*?collection\('users'\)\.doc\(currentAuthUser\.uid\)\.set/.test(loginHtml)
+  && /送出中\.\.\./.test(loginHtml)
+  && /approved:\s*false/.test(loginHtml)
+  && /group:\s*group/.test(loginHtml)
+  && /申請已送出，請等待管理員審核/.test(loginHtml);
+if (hasRegFix) {
+  pass('RULE', 'RULE_10_REGISTRATION_FIX', 'login.html 首次註冊申請已具 try/catch、按鈕載入狀態、users 統一欄位與審核提示');
+} else {
+  fail('RULE', 'RULE_10_REGISTRATION_FIX', 'login.html 首次註冊申請表單驗證、錯誤捕捉或 users 欄位不完整');
+}
+
+const hasSharedNoFakePm = /pmItems:\s*\[\]/.test(indexHtml)
+  && /subscribeSharedCollections/.test(indexHtml)
+  && /collection\('pm_items'\)/.test(indexHtml)
+  && /collection\('procurements'\)/.test(indexHtml)
+  && /collection\('memo_tasks'\)/.test(indexHtml)
+  && /collection\('pm_routines'\)/.test(indexHtml);
+if (hasSharedNoFakePm) {
+  pass('RULE', 'RULE_11_SHARED_COLLECTIONS_REAL_DATA', '4 大開放頁面已獨立使用共享 Firestore 集合並移除本機黃色 V 假資料回退');
+} else {
+  fail('RULE', 'RULE_11_SHARED_COLLECTIONS_REAL_DATA', '4 大開放頁面尚未完整改為共享 Firestore 集合或仍存在假資料回退');
+}
+
+const sidebarHtml = readFileSafe(path.join(ROOT, '.agents', 'ops-workbench', 'ui', 'sidebar.html'));
+const hasAuditCenter = /id="tab-audit"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /collection\('audit_logs'\)/.test(indexHtml)
+  && /orderBy\('createdAt',\s*'desc'\)/.test(indexHtml)
+  && /limit\(50\)/.test(indexHtml)
+  && /pruneOldAuditLogs/.test(indexHtml)
+  && /approveAuditLog/.test(indexHtml)
+  && /revertAuditLog/.test(indexHtml)
+  && /beforeData/.test(indexHtml)
+  && !/公告與工項標題審核/.test(sidebarHtml);
+if (hasAuditCenter) {
+  pass('RULE', 'RULE_12_AUDIT_CENTER_AND_ROLLBACK', '已改造為「同仁操作異動審核與還原中心」(audit_logs 上限 50 筆自動瘦身＋一鍵還原) 並移除派工審核與公告');
+} else {
+  fail('RULE', 'RULE_12_AUDIT_CENTER_AND_ROLLBACK', '同仁操作異動審核與還原中心不完整或 Ops Workbench 仍殘留舊派工／公告區塊');
+}
+
+const rulesText = readFileSafe(path.join(ROOT, 'firestore.rules'));
+const hasFirestoreRules = /rules_version\s*=\s*'2'/.test(rulesText)
+  && /match\s+\/users\/\{userId\}/.test(rulesText)
+  && /match\s+\/procurements\/\{docId\}/.test(rulesText)
+  && /match\s+\/pm_items\/\{docId\}/.test(rulesText)
+  && /match\s+\/audit_logs\/\{docId\}/.test(rulesText)
+  && /match\s+\/control_room\/\{docId\}/.test(rulesText);
+if (hasFirestoreRules) {
+  pass('RULE', 'RULE_13_FIRESTORE_RULES', 'firestore.rules 已建立並完整涵蓋 users、4 大開放集合、audit_logs 與管理員封鎖規則');
+} else {
+  fail('RULE', 'RULE_13_FIRESTORE_RULES', 'firestore.rules 不存在或缺少核心集合安全規則');
+}
+
 if (/出勤工時\s*>=\s*工作時數/.test(ruleMd) && /1635~1805/.test(ruleMd) && /1700/.test(ruleMd) && /危險津貼人資預報/.test(ruleMd)) {
   pass('RULE', 'CONTROL_ROOM_MD', '.agents/rules/control-room.md 內容完整');
 } else {

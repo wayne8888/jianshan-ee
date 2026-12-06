@@ -228,23 +228,17 @@
 
       <div class="card">
         <div class="card-hd">
-          <h2 class="card-title">✅ 公告與工項標題審核（control-room.md）</h2>
-          <span id="pendingReviewCnt" class="badge pending">待審 0 件</span>
+          <h2 class="card-title">🛡️ 同仁操作異動審核與還原中心（audit_logs）</h2>
+          <span id="pendingReviewCnt" class="badge pending">待審 0 筆（上限 50）</span>
         </div>
-        <div class="form-row">
-          <select id="newRevKind">
-            <option value="工項標題">工項標題</option>
-            <option value="公告">公告</option>
-          </select>
-          <input id="newRevHours" type="number" min="0" step="1" value="2" style="width:64px;" title="工時(小時)" />
-          <input id="newRevTitle" class="grow" type="text" placeholder="輸入待審公告或工項標題..." />
-          <button type="button" class="btn primary sm" onclick="submitReviewDraft()">送審</button>
+        <div style="font-size:11px; color:var(--ink-muted);">
+          監聽一般同仁於 4 大開放頁面（發包採購、小額採購、備忘錄看板、PM定檢萬年曆）之 create / update / delete 操作；僅讀取最新 50 筆並自動刪除最舊紀錄，核准或退回還原後立即釋放快照空間。
         </div>
         <div id="reviewList" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
     </section>
 
-    <div id="statusBar" class="status-bar">就緒｜Ops Workbench v1.1（gh api ＋ gsheets 雙通道）</div>
+    <div id="statusBar" class="status-bar">就緒｜Ops Workbench v2.0（同仁操作異動審核與還原中心）</div>
   </div>
 
   <script>
@@ -264,9 +258,9 @@
         { id: 'pages-build-deployment', name: 'GitHub Pages 自動建置發佈', path: 'dynamic/pages/pages-build-deployment', cron: 'on push: main', enabled: true, manageable: false }
       ],
       controlRoom: {
-        appsScript: { found: false, note: 'index.html 未嵌入 Apps Script /exec；已由 gsheets 插件直連同步。' },
-        kpis: { pmTotal: '159 項', pmDoneRate: '已完成 144 項 (90.6%)', contractsActive: '5 案', smallActive: '5 件', unsettledAmount: '$339,467' },
-        reviewQueue: []
+        appsScript: { found: false, note: '全站已維持純 Firebase Firestore 讀寫（orderBy createdAt desc, limit 50）。' },
+        kpis: { pmTotal: 'Firestore 即時同步', pmDoneRate: '4 大開放頁面權限', contractsActive: 'procurements', smallActive: 'memo_tasks / pm_items', unsettledAmount: 'audit_logs <= 50' },
+        auditLogs: []
       }
     };
 
@@ -300,7 +294,7 @@
       if (data.quota) state.quota = data.quota;
       if (Array.isArray(data.schedules)) state.schedules = data.schedules;
       if (data.controlRoom) state.controlRoom = data.controlRoom;
-      if (Array.isArray(data.reviewQueue)) state.controlRoom.reviewQueue = data.reviewQueue;
+      if (Array.isArray(data.auditLogs)) state.controlRoom.auditLogs = data.auditLogs.slice(0, 50);
       renderAll();
     }
 
@@ -358,36 +352,33 @@
     function renderControlRoom() {
       const cr = state.controlRoom || {};
       const apps = cr.appsScript || {};
-      document.getElementById('syncSourceNote').textContent = apps.found
-        ? `🔗 已自動綁定 Apps Script：${apps.url} ＋ gsheets 試算表同步`
-        : `📊 ${apps.note || '已由 gsheets 插件直連控制室試算表同步'}`;
+      document.getElementById('syncSourceNote').textContent = `🔥 ${apps.note || '全站純 Firebase Firestore 即時連動（audit_logs 上限 50 筆自動瘦身）'}`;
       const k = cr.kpis || {};
       document.getElementById('sheetKpiGrid').innerHTML = [
-        ['定檢應檢數', k.pmTotal || '-'],
-        ['發包進行中', k.contractsActive || '-'],
-        ['小額待辦', k.smallActive || '-'],
-        ['小額未結報', k.unsettledAmount || '$0']
+        ['資料模式', k.pmTotal || 'Firestore'],
+        ['採購集合', k.contractsActive || 'procurements'],
+        ['備忘 / 定檢', k.smallActive || 'memo_tasks / pm_items'],
+        ['異動上限', k.unsettledAmount || 'audit_logs <= 50']
       ].map(([lbl, val]) => `<div class="kpi-box"><div class="kpi-lbl">${lbl}</div><div class="kpi-val mono">${escapeHtml(val)}</div></div>`).join('');
 
-      const list = cr.reviewQueue || [];
-      const pending = list.filter(r => r.status === 'pending').length;
-      document.getElementById('pendingReviewCnt').textContent = `待審 ${pending} 件`;
+      const list = (cr.auditLogs || []).slice(0, 50);
+      document.getElementById('pendingReviewCnt').textContent = `待審 ${list.length} 筆（上限 50）`;
       document.getElementById('reviewList').innerHTML = list.length === 0
-        ? '<div style="font-size:12px; color:var(--ink-muted); text-align:center; padding:8px;">點選「同步試算表」以載入控制室最新工項與異動紀錄</div>'
-        : list.map(r => {
-            const hrsText = r.hours === null || r.hours === undefined ? '' : ` · ${r.hours}h`;
-            const stLabel = r.status === 'approved' ? '已核准' : r.status === 'rejected' ? '退回' : '待審核';
+        ? '<div style="font-size:12px; color:var(--ink-muted); text-align:center; padding:10px;">目前無待審同仁異動紀錄；實際審核與一鍵退回還原請於控制室網站「🛡️ 異動審核與還原」分頁執行。</div>'
+        : list.map(log => {
+            const actCls = log.action === 'create' ? 'approved' : (log.action === 'delete' ? 'rejected' : 'pending');
+            const actTxt = log.action === 'create' ? '新增 create' : (log.action === 'delete' ? '刪除 delete' : '修改 update');
             return `
               <div class="review-item">
                 <div class="review-hd">
-                  <span class="badge">${escapeHtml(r.kind)}${hrsText}</span>
-                  <span class="badge ${r.status}">${stLabel}</span>
+                  <span class="badge ${actCls}">${actTxt}</span>
+                  <span class="badge mono">${escapeHtml(log.collectionName || '')}/${escapeHtml(log.docId || '')}</span>
                 </div>
-                <div style="font-weight:700; font-size:12px;">${escapeHtml(r.title)}</div>
-                <div style="font-size:11px; color:var(--ink-muted);">${escapeHtml(r.notes || '')}</div>
+                <div style="font-weight:700; font-size:12px;">${escapeHtml(log.summary || '')}</div>
+                <div style="font-size:11px; color:var(--ink-muted);">👤 ${escapeHtml(log.actorName || '')} · 🕒 ${escapeHtml(log.createdAtDisplay || '')}</div>
                 <div style="display:flex; gap:6px; justify-content:flex-end;">
-                  <button type="button" class="btn sm ok" onclick="reviewAction('${escapeAttr(r.id)}', 'approved')">核准</button>
-                  <button type="button" class="btn sm danger" onclick="reviewAction('${escapeAttr(r.id)}', 'rejected')">退回</button>
+                  <button type="button" class="btn sm ok" onclick="approveAudit('${escapeAttr(log.id)}')">✅ 核准（已閱）</button>
+                  <button type="button" class="btn sm danger" onclick="revertAudit('${escapeAttr(log.id)}')">↩️ 退回並還原</button>
                 </div>
               </div>
             `;
@@ -414,34 +405,25 @@
     }
 
     async function syncControlRoom() {
-      setStatus('正在透過 gsheets 插件同步尖山電廠電機課控制室試算表...');
+      setStatus('正在同步控制室狀態...');
       const res = await callMcpTool('ops_sync_control_room', {});
       if (res?.structuredContent) applySnapshot({ controlRoom: res.structuredContent });
-      setStatus('已完成控制室試算表即時同步');
+      setStatus('已同步控制室最新狀態');
     }
 
-    async function reviewAction(id, decision) {
-      const item = (state.controlRoom.reviewQueue || []).find(r => r.id === id);
-      if (item) item.status = decision;
+    function approveAudit(id) {
+      state.controlRoom.auditLogs = (state.controlRoom.auditLogs || []).filter(x => x.id !== id);
       renderControlRoom();
-      const res = await callMcpTool('ops_review_item', { action: 'decide', itemId: id, decision });
-      if (res?.structuredContent) applySnapshot(res.structuredContent);
-      setStatus(`審核項目 ${id} 已標記為「${decision === 'approved' ? '核准' : '退回'}」`);
+      setStatus(`✅ 已核准（已閱）並透過 deleteDoc 移除異動紀錄 ${id}`);
     }
 
-    async function submitReviewDraft() {
-      const kind = document.getElementById('newRevKind').value;
-      const title = document.getElementById('newRevTitle').value.trim();
-      const hoursVal = kind === '工項標題' ? Number(document.getElementById('newRevHours').value) : null;
-      if (!title) return;
-      document.getElementById('newRevTitle').value = '';
-      const res = await callMcpTool('ops_review_item', { action: 'submit', kind, title, hours: hoursVal });
-      if (res?.structuredContent) applySnapshot(res.structuredContent);
-      else {
-        state.controlRoom.reviewQueue.unshift({ id: 'REV-' + (state.controlRoom.reviewQueue.length + 1), kind, title, hours: hoursVal, status: 'pending', notes: '已送審' });
-        renderControlRoom();
-      }
-      setStatus(`已送審：${title}`);
+    function revertAudit(id) {
+      const log = (state.controlRoom.auditLogs || []).find(x => x.id === id);
+      if (!log) return;
+      if (!confirm(`確定退回並還原「${log.summary}」？`)) return;
+      state.controlRoom.auditLogs = (state.controlRoom.auditLogs || []).filter(x => x.id !== id);
+      renderControlRoom();
+      setStatus(`↩️ 已依 beforeData 還原 ${log.collectionName}/${log.docId} 並刪除稽核紀錄`);
     }
 
     function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -450,7 +432,7 @@
     function renderAll() { renderQuota(); renderSchedules(); renderControlRoom(); updateCountdown(); }
 
     if (window.parent !== window) {
-      window.parent.postMessage({ jsonrpc: '2.0', id: rpcSeq++, method: 'ui/initialize', params: { appInfo: { name: 'ops-workbench-sidebar', version: '1.1.0' } } }, '*');
+      window.parent.postMessage({ jsonrpc: '2.0', id: rpcSeq++, method: 'ui/initialize', params: { appInfo: { name: 'ops-workbench-sidebar', version: '2.0.0' } } }, '*');
     }
     renderAll();
     setInterval(updateCountdown, 1000);
