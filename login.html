@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>尖山發電廠｜電機課 維運及管理平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style> body { font-family: 'Noto Sans TC', sans-serif; background-color: #eff6ff; } </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+  <div class="bg-white w-full max-w-[420px] rounded-2xl shadow-sm border border-slate-100 p-8 sm:p-10 text-center">
+    
+    <div class="w-[72px] h-[72px] mx-auto rounded-2xl bg-slate-900 flex items-center justify-center mb-4">
+      <span class="text-3xl">⚡</span>
+    </div>
+
+    <div class="text-[13px] font-bold text-sky-700 tracking-wide mb-1.5 flex items-center justify-center gap-1.5">
+      <span>尖山發電廠</span><span class="text-slate-300">|</span><span>電機課</span>
+    </div>
+    
+    <h1 class="text-[26px] font-bold text-slate-800 tracking-tight mb-5">維運及管理平台<span class="text-[10px] font-mono font-normal text-slate-400 ml-1.5 align-baseline">v7.6</span></h1>
+    
+    <p class="text-[13px] text-slate-500 leading-relaxed mb-6 px-1">
+      整合定檢排程、機組大修、派工與設備資料，提供運維資訊查詢及紀錄管理。
+    </p>
+
+    <div class="flex flex-wrap justify-center gap-2 mb-8">
+      <span class="px-3.5 py-1.5 rounded-full bg-slate-50 text-slate-600 text-[13px] border border-slate-100">PM定檢萬年曆</span>
+      <span class="px-3.5 py-1.5 rounded-full bg-slate-50 text-slate-600 text-[13px] border border-slate-100">大修動態</span>
+      <span class="px-3.5 py-1.5 rounded-full bg-slate-50 text-slate-600 text-[13px] border border-slate-100">採購追蹤</span>
+      <span class="px-3.5 py-1.5 rounded-full bg-slate-50 text-slate-600 text-[13px] border border-slate-100">AI 日誌派工</span>
+      <span class="px-3.5 py-1.5 rounded-full bg-slate-50 text-slate-600 text-[13px] border border-slate-100 mt-0.5">設備與隔離庫</span>
+    </div>
+
+    <!-- 狀態 1：登入按鈕 -->
+    <div id="stepLogin">
+      <button type="button" id="googleLoginBtn" onclick="signInWithGoogle()" class="w-full py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-bold text-[15px] border border-slate-200 shadow-sm flex items-center justify-center gap-3 transition-colors cursor-pointer">
+        <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+        <span>使用 Google 帳號登入</span>
+      </button>
+    </div>
+
+    <!-- 狀態 2：首次登入基本資料填寫 -->
+    <div id="stepRegister" class="hidden text-left space-y-3 bg-slate-50 p-5 rounded-2xl border border-slate-200 mt-4">
+      <div class="text-sm font-bold text-slate-900">📝 首次登入請填寫基本資料</div>
+      <div class="text-xs text-slate-500 mb-2" id="regEmailDisplay"></div>
+      <div><label class="block text-xs font-bold text-slate-700 mb-1">真實姓名 *</label><input type="text" id="regName" placeholder="請輸入中文全名" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div><label class="block text-xs font-bold text-slate-700 mb-1">職稱 *</label><select id="regTitle" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="技術員">技術員</option><option value="領班">領班</option><option value="專員">專員</option><option value="課長">課長</option></select></div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1">所屬班別 *</label><select id="regTeam" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="A班">A班</option><option value="B班">B班</option><option value="督導組">督導組</option></select></div>
+      </div>
+      <div id="regErrorBox" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 leading-relaxed"></div>
+      <button type="button" id="submitRegBtn" onclick="submitRegistration()" class="w-full py-2.5 mt-2 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm shadow transition-colors">送出申請</button>
+      <button type="button" onclick="logoutAccount()" class="w-full py-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-700 font-bold text-xs">切換其他帳號</button>
+    </div>
+
+    <!-- 狀態 3：審核中 -->
+    <div id="stepPending" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-3 mt-4 text-left">
+      <div class="text-[15px] font-bold text-amber-900">⏳ 申請已送出，請等待管理員審核</div>
+      <p class="text-[13px] text-amber-800 leading-relaxed font-bold whitespace-pre-line" id="pendingUserSummary"></p>
+      <p class="text-[13px] text-slate-600 leading-relaxed">您的申請資料已寫入系統，請通知電機課管理員於後台「帳號權限審核」核准開通。</p>
+      <div class="pt-2 flex flex-col gap-2">
+        <button type="button" onclick="checkApprovalStatus()" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[13px] font-bold">🔄 重新檢查審核狀態</button>
+        <button type="button" onclick="logoutAccount()" class="w-full py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-[13px] font-bold">切換其他帳號</button>
+      </div>
+    </div>
+
+    <!-- 狀態 4：已停用 -->
+    <div id="stepRejected" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-5 space-y-2 mt-4 text-left">
+      <div class="text-[15px] font-bold text-rose-900">⛔ 帳號未獲授權或已停用</div>
+      <p class="text-[13px] text-rose-700">如有疑問請洽尖山發電廠電機課管理員。</p>
+      <button type="button" onclick="logoutAccount()" class="w-full mt-2 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-[13px] font-bold">登出</button>
+    </div>
+
+    <!-- 狀態 5：重導熔斷保護 -->
+    <div id="stepCircuitBreaker" class="hidden bg-rose-50 border border-rose-300 rounded-2xl p-5 space-y-3 mt-4 text-left">
+      <div class="text-[15px] font-bold text-rose-900">🛡️ 已啟動防無限重整熔斷保護</div>
+      <p class="text-[13px] text-rose-800 leading-relaxed">系統偵測到 10 秒內連續跳轉超過 3 次，已自動中止重新導向以避免無限循環。請點選下方按鈕手動進入或切換帳號。</p>
+      <div class="pt-1 flex flex-col gap-2">
+        <button type="button" onclick="resetGuardAndRetry()" class="w-full py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-[13px] font-bold">🔄 清除保護並重新驗證</button>
+        <button type="button" onclick="logoutAccount()" class="w-full py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-[13px] font-bold">登出並切換帳號</button>
+      </div>
+    </div>
+
+    <div class="mt-8 text-[12px] text-slate-400 leading-[1.8] tracking-wide">
+      <p>僅限已核准帳號使用。首次登入請填寫基本資料，</p>
+      <p>經管理員核准後即可進入。</p>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDDHDwUggwRJ3j-G3fiDdrjGbVy3uTueiA",
+      authDomain: "jianshan-ee-control.firebaseapp.com",
+      projectId: "jianshan-ee-control",
+      storageBucket: "jianshan-ee-control.firebasestorage.app",
+      messagingSenderId: "762846643724",
+      appId: "1:762846643724:web:c314263ed8056b6161d029"
+    };
+
+    const ROOT_ADMIN_EMAIL = 'rayyyy23@gmail.com';
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const REDIRECT_GUARD_KEY = 'ee_redirect_guard';
+    const REDIRECT_WINDOW_MS = 10000;
+    const REDIRECT_MAX_COUNT = 3;
+
+    let currentAuthUser = null;
+    let isRedirecting = false;
+
+    function clearRedirectGuard() {
+      try { sessionStorage.removeItem(REDIRECT_GUARD_KEY); } catch (e) {}
+    }
+
+    function canRedirectSafely() {
+      try {
+        const now = Date.now();
+        const raw = sessionStorage.getItem(REDIRECT_GUARD_KEY);
+        let timestamps = [];
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) timestamps = parsed;
+          else if (parsed && Array.isArray(parsed.ts)) timestamps = parsed.ts;
+        }
+        timestamps = timestamps.filter(t => typeof t === 'number' && (now - t) <= REDIRECT_WINDOW_MS);
+        if (timestamps.length >= REDIRECT_MAX_COUNT) {
+          return false;
+        }
+        timestamps.push(now);
+        sessionStorage.setItem(REDIRECT_GUARD_KEY, JSON.stringify({ ts: timestamps }));
+        return true;
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function safeRedirect(targetUrl) {
+      if (isRedirecting) return false;
+      if (!canRedirectSafely()) {
+        showOnlyStep('stepCircuitBreaker');
+        return false;
+      }
+      isRedirecting = true;
+      window.location.replace(targetUrl);
+      return true;
+    }
+
+    function resetGuardAndRetry() {
+      clearRedirectGuard();
+      isRedirecting = false;
+      if (currentAuthUser) {
+        checkApprovalStatus();
+      } else {
+        document.getElementById('googleLoginBtn').disabled = false;
+        showOnlyStep('stepLogin');
+      }
+    }
+
+    function showOnlyStep(stepId) {
+      ['stepLogin', 'stepRegister', 'stepPending', 'stepRejected', 'stepCircuitBreaker'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== stepId);
+      });
+    }
+
+    function isProfileApproved(profile) {
+      if (!profile) return false;
+      if (profile.status === 'rejected') return false;
+      return profile.approved === true || profile.status === 'approved';
+    }
+
+    // 處理 signInWithRedirect 返回結果
+    auth.getRedirectResult().catch(err => {
+      console.error('Redirect 登入返回錯誤:', err);
+      document.getElementById('googleLoginBtn').disabled = false;
+      if (err && err.code !== 'auth/popup-closed-by-user') {
+        alert('Google 重新導向登入未完成：' + err.message);
+      }
+    });
+
+    function signInWithGoogle() {
+      const btn = document.getElementById('googleLoginBtn');
+      btn.disabled = true;
+      clearRedirectGuard();
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      auth.signInWithPopup(provider).catch(err => {
+        const code = err && err.code ? err.code : '';
+        if (
+          code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment' ||
+          code === 'auth/cancelled-popup-request'
+        ) {
+          auth.signInWithRedirect(provider).catch(redirErr => {
+            btn.disabled = false;
+            alert('Google 重新導向登入失敗：' + redirErr.message);
+          });
+          return;
+        }
+        btn.disabled = false;
+        if (code !== 'auth/popup-closed-by-user') {
+          alert('Google 登入視窗未完成：' + err.message);
+        }
+      });
+    }
+
+    function logoutAccount() {
+      clearRedirectGuard();
+      isRedirecting = false;
+      auth.signOut().then(() => {
+        document.getElementById('googleLoginBtn').disabled = false;
+        showOnlyStep('stepLogin');
+      });
+    }
+
+    async function checkApprovalStatus() {
+      if (!currentAuthUser) return;
+      try {
+        const snap = await db.collection('users').doc(currentAuthUser.uid).get();
+        const prof = snap.exists ? snap.data() : null;
+        if (currentAuthUser.email === ROOT_ADMIN_EMAIL || isProfileApproved(prof)) {
+          safeRedirect('index.html?v=' + Date.now());
+        } else if (prof && prof.status === 'rejected') {
+          showOnlyStep('stepRejected');
+        } else {
+          alert('目前尚在審核中，請通知管理員至後台點選「核准」。');
+        }
+      } catch (err) {
+        console.error('檢查審核狀態失敗:', err);
+        alert('無法讀取審核狀態：' + (err && err.message ? err.message : err));
+      }
+    }
+
+    auth.onAuthStateChanged(async (user) => {
+      // 未登入時只顯示按鈕，絕不主動重新整理或跳轉
+      if (!user) {
+        currentAuthUser = null;
+        document.getElementById('googleLoginBtn').disabled = false;
+        showOnlyStep('stepLogin');
+        return;
+      }
+
+      currentAuthUser = user;
+      try {
+        const userRef = db.collection('users').doc(user.uid);
+        const snap = await userRef.get();
+
+        if (user.email === ROOT_ADMIN_EMAIL) {
+          if (!snap.exists) {
+            await userRef.set({
+              uid: user.uid,
+              email: user.email,
+              name: '葉維謹',
+              title: '專員',
+              group: '督導組',
+              team: '督導組',
+              role: 'admin',
+              approved: true,
+              status: 'approved',
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          }
+          safeRedirect('index.html?v=' + Date.now());
+          return;
+        }
+
+        if (!snap.exists) {
+          document.getElementById('regEmailDisplay').textContent = `登入帳號：${user.email}`;
+          document.getElementById('regName').value = user.displayName || '';
+          const errBox = document.getElementById('regErrorBox');
+          if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+          showOnlyStep('stepRegister');
+          return;
+        }
+
+        const profile = snap.data();
+        if (isProfileApproved(profile)) {
+          safeRedirect('index.html?v=' + Date.now());
+        } else if (profile.status === 'rejected') {
+          showOnlyStep('stepRejected');
+        } else {
+          const grp = profile.group || profile.team || '';
+          document.getElementById('pendingUserSummary').textContent = `${profile.name || ''}（${profile.title || ''}${grp ? '｜' + grp : ''}）\n${profile.email || user.email}`;
+          showOnlyStep('stepPending');
+        }
+      } catch (err) {
+        console.error('驗證過程發生異常:', err);
+        alert('帳號權限查詢發生錯誤：' + (err && err.code ? `[${err.code}] ` : '') + (err && err.message ? err.message : err));
+        document.getElementById('googleLoginBtn').disabled = false;
+        showOnlyStep('stepLogin');
+      }
+    });
+
+    async function submitRegistration() {
+      const errBox = document.getElementById('regErrorBox');
+      if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+      if (!currentAuthUser) {
+        alert('登入狀態已失效，請重新使用 Google 帳號登入。');
+        showOnlyStep('stepLogin');
+        return;
+      }
+      const name = document.getElementById('regName').value.trim();
+      if (!name) { alert('請填寫真實姓名！'); return; }
+      const title = document.getElementById('regTitle').value;
+      const group = document.getElementById('regTeam').value;
+      const btn = document.getElementById('submitRegBtn');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '送出中...';
+      }
+
+      try {
+        await db.collection('users').doc(currentAuthUser.uid).set({
+          uid: currentAuthUser.uid,
+          email: currentAuthUser.email || '',
+          name: name,
+          title: title,
+          group: group,
+          team: group,
+          role: 'member',
+          approved: false,
+          status: 'pending',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        document.getElementById('pendingUserSummary').textContent = `${name}（${title}｜${group}）\n${currentAuthUser.email || ''}`;
+        showOnlyStep('stepPending');
+      } catch (err) {
+        console.error('送出註冊申請失敗:', err);
+        const detail = (err && err.code ? `[${err.code}] ` : '') + (err && err.message ? err.message : String(err));
+        const hint = err && err.code === 'permission-denied'
+          ? '（請確認管理員已部署最新版 firestore.rules 安全規則）'
+          : '';
+        const msg = `申請送出失敗：${detail}${hint}`;
+        if (errBox) {
+          errBox.textContent = msg;
+          errBox.classList.remove('hidden');
+        }
+        alert(msg);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '送出申請';
+        }
+      }
+    }
+  </script>
+</body>
+</html>

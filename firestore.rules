@@ -1,0 +1,641 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — 尖山發電廠電機課 維運及管理平台 (jianshan-ee-control)
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (Firebase Auth UID)
+// Fields:
+//   - uid: string (required, 1..128, must equal {userId} and request.auth.uid on self-write, immutable)
+//   - email: string (required, <=254, must equal request.auth.token.email on self-write, immutable)
+//   - name: string (required on self-write, 1..100) - 員工真實姓名
+//   - title: string (optional, <=50) - 職稱 (技術員/領班/專員/課長)
+//   - group: string (optional, <=50) - 組別
+//   - team: string (optional, <=50) - 所屬班別 (A班/B班/督導組)
+//   - role: string (required, 'admin' | 'foreman' | 'member'; strictly 'member' on self-write)
+//   - approved: bool (optional; strictly false if present on self-write)
+//   - status: string (required, 'pending' | 'approved' | 'rejected'; strictly 'pending' on self-write)
+//   - createdAt: timestamp (optional, immutable once set)
+//   - updatedAt / approvedAt: timestamp (admin-only optional)
+//   - approvedBy: string (admin-only optional, <=254)
+//
+// Collection: procurements (發包採購追蹤 & 小額採購及驗收追蹤)
+// Document ID: {docId}
+// Fields:
+//   - title: string (required, 1..300) - 採購案名
+//   - type, owner, applyDate, category, matType, stage, vendor, reqNo, erp, sap, val, dueDate, status, note, level: string (optional, bounded)
+//   - amount, awardAmt: number or string (optional, bounded)
+//   - id, order, createdAt, updatedAt, createdBy, updatedBy: optional metadata
+//
+// Collection: memo_tasks (長期追蹤與設備備忘錄看板)
+// Document ID: {docId}
+// Fields:
+//   - title: string (required, 1..300)
+//   - cat, unit, detail: string (optional, bounded)
+//   - checked: bool (optional)
+//   - id, order, createdAt, updatedAt, createdBy, updatedBy: optional metadata
+//
+// Collection: quick_memos (純文字備忘錄)
+// Document ID: {docId}
+// Fields:
+//   - title: string (required, 1..300)
+//   - content: string (optional, <=10000)
+//   - id, order, createdAt, updatedAt, createdBy, updatedBy: optional metadata
+//
+// Collection: sys_links (跨系統快速連結與帳密庫)
+// Document ID: {docId}
+// Fields:
+//   - name: string (required, 1..200)
+//   - url: string (optional, <=2048; may be empty string for intranet entries)
+//   - acc, pwd, note: string (optional, bounded)
+//   - id, order, createdAt, updatedAt, createdBy, updatedBy: optional metadata
+//
+// Collection: hr_codes (人事出勤與加班代號速查)
+// Document ID: {docId}
+// Fields:
+//   - name: string (required, 1..200)
+//   - code: string (required, 1..100)
+//   - note: string (optional, <=1000)
+//   - color: string (optional, <=30)
+//   - isBanner: bool (optional)
+//   - order, sortOrder: number (optional)
+//   - id, createdAt, updatedAt, createdBy, updatedBy: optional metadata
+//
+// Collection: pm_items (PM定檢萬年曆)
+// Document ID: {docId}
+// Fields:
+//   - code: string (required, 1..100)
+//   - name: string (required, 1..300)
+//   - seq: number or string (optional)
+//   - cycle, rule, scheduledDate, owner, note: string (optional, bounded)
+//   - base, period: number (optional)
+//   - months: list (optional, <=12 items)
+//   - customEdited: bool (optional)
+//   - schedulesByYear, completedAtByYear, scheduledDatesByYear, schedule: map (optional, bounded keys)
+//   - id, order, createdAt, updatedAt, createdBy, updatedBy: optional metadata
+//
+// Collection: pm_routines (每月固定行政例行作業)
+// Document ID: {docId}
+// Fields:
+//   - name: string (required, 1..300)
+//   - seq: number or string (optional)
+//   - dueDay, status, path: string (optional, bounded)
+//   - execDay: number (optional, 1..31)
+//   - id, order, createdAt, updatedAt, createdBy, updatedBy: optional metadata
+//
+// Collection: pm_meta (PM定檢萬年曆年度設定)
+// Document ID: {docId}
+// Fields:
+//   - targetYear: number (optional, 100..300, ROC year)
+//   - note, createdAt, updatedAt, createdBy, updatedBy: optional metadata
+//
+// Collection: audit_logs (同仁操作異動稽核與還原中心)
+// Document ID: {docId}
+// Fields:
+//   - collection, collectionName, pageName, docId, targetId, action, op, label, title, summary, description: string (optional, bounded)
+//   - actorUid, actorEmail, actorName, actorRole, uid, email, userUid, userEmail, userName: string (optional, bounded; UID must match request.auth.uid for non-admins)
+//   - before, after, beforeData, afterData, prevData, nextData, snapshot: map or null (optional, bounded <=60 keys)
+//   - createdAt, timestamp: timestamp or string (optional)
+//   - createdAtDisplay: string (optional, <=64)
+//   - createdAtMs, ts: number (optional)
+//   - reverted: bool (optional)
+//
+// Collection: control_room (管理員專屬：維運總覽月曆、機組大修、日誌與派工、設備圖面與庫位、Apps Script 設定)
+// Document ID: {docId} (e.g. main_state)
+// Access: Admin-only read/write.
+//
+// All other unlisted collections: Admin-only read/write (default locked to non-admins & unauthenticated users).
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Authentication & RBAC Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAuthenticated() {
+      return isSignedIn();
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isRootAdmin() {
+      return isSignedIn()
+        && request.auth.token.get('email', '') == 'rayyyy23@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function userExists() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function userData() {
+      return get(userDocPath()).data;
+    }
+
+    function isAdmin() {
+      return isRootAdmin()
+        || (userExists()
+            && userData().get('role', '') == 'admin'
+            && userData().get('status', '') != 'rejected'
+            && (userData().get('approved', false) == true
+                || userData().get('status', '') == 'approved'));
+    }
+
+    function isApprovedUser() {
+      return isAdmin()
+        || (userExists()
+            && userData().get('status', '') != 'rejected'
+            && (userData().get('approved', false) == true
+                || userData().get('status', '') == 'approved')
+            && userData().get('role', '') in ['admin', 'member', 'foreman']);
+    }
+
+    // ===============================================================
+    // Data Validation & Type-Safety Helper Functions
+    // ===============================================================
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function isRequiredString(data, field, minLen, maxLen) {
+      return (field in data)
+        && data[field] is string
+        && data[field].size() >= minLen
+        && data[field].size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || data[field] is bool;
+    }
+
+    function isOptionalNumber(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || data[field] is number;
+    }
+
+    function isOptionalNumberOrString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || data[field] is number
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || data[field] is timestamp;
+    }
+
+    function isOptionalTimestampOrString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || data[field] is timestamp
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalList(data, field, maxSize) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isOptionalMap(data, field, maxKeys) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is map && data[field].keys().size() <= maxKeys);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 254
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data)
+        || request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data)
+        || request.resource.data.uid == resource.data.get('uid', request.auth.uid);
+    }
+
+    // ===============================================================
+    // Domain Validators (Applied on BOTH create and update)
+    // ===============================================================
+
+    // Self-registration / pending-profile update validator for non-admins
+    function isValidSelfPendingUser(data, userId) {
+      return hasOnlyAllowedFields(data, [
+          'uid', 'email', 'name', 'title', 'group', 'team',
+          'role', 'approved', 'status', 'createdAt'
+        ])
+        && data.get('uid', '') == request.auth.uid
+        && userId == request.auth.uid
+        && request.auth.token.get('email', '') != ''
+        && data.get('email', '') == request.auth.token.get('email', '')
+        && isValidEmail(data.get('email', ''))
+        && data.get('role', '') == 'member'
+        && data.get('approved', false) == false
+        && data.get('status', '') == 'pending'
+        && isRequiredString(data, 'name', 1, 100)
+        && isOptionalString(data, 'title', 50)
+        && isOptionalString(data, 'group', 50)
+        && isOptionalString(data, 'team', 50)
+        && isOptionalTimestamp(data, 'createdAt');
+    }
+
+    // Admin create / update validator for /users/{userId}
+    function isValidAdminUserWrite(data) {
+      return hasOnlyAllowedFields(data, [
+          'uid', 'email', 'name', 'title', 'group', 'team',
+          'role', 'approved', 'status', 'createdAt',
+          'updatedAt', 'approvedAt', 'approvedBy'
+        ])
+        && isOptionalString(data, 'uid', 128)
+        && isOptionalString(data, 'email', 254)
+        && isOptionalString(data, 'name', 100)
+        && isOptionalString(data, 'title', 50)
+        && isOptionalString(data, 'group', 50)
+        && isOptionalString(data, 'team', 50)
+        && (!('role' in data) || data.role in ['admin', 'foreman', 'member'])
+        && isOptionalBool(data, 'approved')
+        && (!('status' in data) || data.status in ['pending', 'approved', 'rejected'])
+        && isOptionalTimestamp(data, 'createdAt')
+        && isOptionalTimestamp(data, 'updatedAt')
+        && isOptionalTimestamp(data, 'approvedAt')
+        && isOptionalString(data, 'approvedBy', 254);
+    }
+
+    function isValidProcurement(data) {
+      return data.keys().size() <= 35
+        && isRequiredString(data, 'title', 1, 300)
+        && isOptionalString(data, 'id', 128)
+        && isOptionalString(data, 'type', 50)
+        && isOptionalString(data, 'owner', 100)
+        && isOptionalString(data, 'applyDate', 40)
+        && isOptionalString(data, 'category', 50)
+        && isOptionalString(data, 'matType', 50)
+        && isOptionalString(data, 'stage', 50)
+        && isOptionalString(data, 'vendor', 200)
+        && isOptionalNumberOrString(data, 'amount', 30)
+        && isOptionalNumberOrString(data, 'awardAmt', 30)
+        && isOptionalString(data, 'reqNo', 100)
+        && isOptionalString(data, 'erp', 100)
+        && isOptionalString(data, 'sap', 100)
+        && isOptionalString(data, 'val', 100)
+        && isOptionalString(data, 'dueDate', 40)
+        && isOptionalString(data, 'status', 60)
+        && isOptionalString(data, 'note', 3000)
+        && isOptionalString(data, 'level', 100)
+        && isOptionalNumber(data, 'order')
+        && isOptionalNumber(data, 'sortOrder')
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isOptionalString(data, 'createdBy', 254)
+        && isOptionalString(data, 'updatedBy', 254);
+    }
+
+    function isValidMemoTask(data) {
+      return data.keys().size() <= 25
+        && isRequiredString(data, 'title', 1, 300)
+        && isOptionalString(data, 'id', 128)
+        && isOptionalString(data, 'cat', 60)
+        && isOptionalString(data, 'unit', 200)
+        && isOptionalString(data, 'detail', 5000)
+        && isOptionalBool(data, 'checked')
+        && isOptionalNumber(data, 'order')
+        && isOptionalNumber(data, 'sortOrder')
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isOptionalString(data, 'createdBy', 254)
+        && isOptionalString(data, 'updatedBy', 254);
+    }
+
+    function isValidQuickMemo(data) {
+      return data.keys().size() <= 20
+        && isRequiredString(data, 'title', 1, 300)
+        && isOptionalString(data, 'id', 128)
+        && isOptionalString(data, 'content', 10000)
+        && isOptionalNumber(data, 'order')
+        && isOptionalNumber(data, 'sortOrder')
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isOptionalString(data, 'createdBy', 254)
+        && isOptionalString(data, 'updatedBy', 254);
+    }
+
+    function isValidSysLink(data) {
+      return data.keys().size() <= 20
+        && isRequiredString(data, 'name', 1, 200)
+        && isOptionalString(data, 'id', 128)
+        && isOptionalString(data, 'url', 2048)
+        && isOptionalString(data, 'acc', 200)
+        && isOptionalString(data, 'pwd', 200)
+        && isOptionalString(data, 'note', 2000)
+        && isOptionalNumber(data, 'order')
+        && isOptionalNumber(data, 'sortOrder')
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isOptionalString(data, 'createdBy', 254)
+        && isOptionalString(data, 'updatedBy', 254);
+    }
+
+    function isValidHrCode(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'code', 'note', 'color', 'isBanner',
+          'order', 'sortOrder', 'createdAt', 'createdBy',
+          'updatedAt', 'updatedBy', 'createdAtMs', 'updatedAtMs'
+        ])
+        && isRequiredString(data, 'name', 1, 200)
+        && isRequiredString(data, 'code', 1, 100)
+        && isOptionalString(data, 'id', 128)
+        && isOptionalString(data, 'note', 1000)
+        && isOptionalString(data, 'color', 30)
+        && isOptionalBool(data, 'isBanner')
+        && isOptionalNumber(data, 'order')
+        && isOptionalNumber(data, 'sortOrder')
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isOptionalNumber(data, 'createdAtMs')
+        && isOptionalNumber(data, 'updatedAtMs')
+        && isOptionalString(data, 'createdBy', 254)
+        && isOptionalString(data, 'updatedBy', 254);
+    }
+
+    function isValidPmItem(data) {
+      return data.keys().size() <= 35
+        && isRequiredString(data, 'code', 1, 100)
+        && isRequiredString(data, 'name', 1, 300)
+        && isOptionalString(data, 'id', 128)
+        && isOptionalNumberOrString(data, 'seq', 30)
+        && isOptionalString(data, 'cycle', 100)
+        && isOptionalString(data, 'rule', 60)
+        && isOptionalNumber(data, 'base')
+        && isOptionalNumber(data, 'period')
+        && isOptionalList(data, 'months', 12)
+        && isOptionalString(data, 'scheduledDate', 40)
+        && isOptionalString(data, 'owner', 100)
+        && isOptionalString(data, 'note', 2000)
+        && isOptionalBool(data, 'customEdited')
+        && isOptionalMap(data, 'schedulesByYear', 50)
+        && isOptionalMap(data, 'completedAtByYear', 50)
+        && isOptionalMap(data, 'scheduledDatesByYear', 50)
+        && isOptionalMap(data, 'schedule', 20)
+        && isOptionalNumber(data, 'order')
+        && isOptionalNumber(data, 'sortOrder')
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isOptionalString(data, 'createdBy', 254)
+        && isOptionalString(data, 'updatedBy', 254);
+    }
+
+    function isValidPmRoutine(data) {
+      return data.keys().size() <= 22
+        && isRequiredString(data, 'name', 1, 300)
+        && isOptionalString(data, 'id', 128)
+        && isOptionalNumberOrString(data, 'seq', 30)
+        && isOptionalString(data, 'dueDay', 100)
+        && (!('execDay' in data)
+            || data.execDay == null
+            || (data.execDay is number && data.execDay >= 1 && data.execDay <= 31))
+        && isOptionalString(data, 'status', 40)
+        && isOptionalString(data, 'path', 500)
+        && isOptionalNumber(data, 'order')
+        && isOptionalNumber(data, 'sortOrder')
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isOptionalString(data, 'createdBy', 254)
+        && isOptionalString(data, 'updatedBy', 254);
+    }
+
+    function isValidPmMeta(data) {
+      return data.keys().size() <= 20
+        && (!('targetYear' in data)
+            || data.targetYear == null
+            || (data.targetYear is number && data.targetYear >= 100 && data.targetYear <= 300))
+        && isOptionalString(data, 'id', 128)
+        && isOptionalString(data, 'note', 1000)
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isOptionalString(data, 'createdBy', 254)
+        && isOptionalString(data, 'updatedBy', 254);
+    }
+
+    function isAuditActorConsistent(data) {
+      return isAdmin()
+        || ((!('actorUid' in data) || data.actorUid == request.auth.uid)
+            && (!('uid' in data) || data.uid == request.auth.uid)
+            && (!('userUid' in data) || data.userUid == request.auth.uid));
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().size() <= 35
+        && isOptionalString(data, 'id', 128)
+        && isOptionalString(data, 'collection', 64)
+        && isOptionalString(data, 'collectionName', 64)
+        && isOptionalString(data, 'pageName', 100)
+        && isOptionalString(data, 'docId', 128)
+        && isOptionalString(data, 'targetId', 128)
+        && isOptionalString(data, 'action', 40)
+        && isOptionalString(data, 'op', 40)
+        && isOptionalString(data, 'label', 200)
+        && isOptionalString(data, 'title', 300)
+        && isOptionalString(data, 'summary', 1000)
+        && isOptionalString(data, 'description', 2000)
+        && isOptionalString(data, 'actorUid', 128)
+        && isOptionalString(data, 'actorEmail', 254)
+        && isOptionalString(data, 'actorName', 100)
+        && isOptionalString(data, 'actorRole', 40)
+        && isOptionalString(data, 'uid', 128)
+        && isOptionalString(data, 'email', 254)
+        && isOptionalString(data, 'userUid', 128)
+        && isOptionalString(data, 'userEmail', 254)
+        && isOptionalString(data, 'userName', 100)
+        && isOptionalMap(data, 'before', 60)
+        && isOptionalMap(data, 'after', 60)
+        && isOptionalMap(data, 'beforeData', 60)
+        && isOptionalMap(data, 'afterData', 60)
+        && isOptionalMap(data, 'prevData', 60)
+        && isOptionalMap(data, 'nextData', 60)
+        && isOptionalMap(data, 'snapshot', 60)
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'timestamp', 64)
+        && isOptionalString(data, 'createdAtDisplay', 64)
+        && isOptionalNumber(data, 'createdAtMs')
+        && isOptionalNumber(data, 'ts')
+        && isOptionalBool(data, 'reverted');
+    }
+
+    function isValidControlRoomDoc(data) {
+      return data is map && data.keys().size() <= 50;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. 使用者帳號與權限 (含 PII：email、真實姓名，嚴格限制僅本人或管理員讀取)
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      // 首次註冊：僅限建立本人 uid 文件，角色鎖定 member、狀態鎖定 pending、不可自設 approved: true
+      allow create: if (isAdmin() && isValidAdminUserWrite(request.resource.data))
+        || (isSignedIn()
+            && isOwner(userId)
+            && uidUnchanged()
+            && isValidSelfPendingUser(request.resource.data, userId));
+
+      // 更新：管理員可審核與調整角色（非最高管理員不得竄改最高管理員）；
+      // 待審核本人僅可於 pending 狀態修正基本資料，絕不可自升權限或解除停用
+      allow update: if (isAdmin()
+            && isValidAdminUserWrite(request.resource.data)
+            && (resource.data.get('email', '') != 'rayyyy23@gmail.com' || isRootAdmin()))
+        || (isSignedIn()
+            && isOwner(userId)
+            && uidNotModified()
+            && resource.data.get('role', 'member') == 'member'
+            && resource.data.get('approved', false) == false
+            && resource.data.get('status', 'pending') == 'pending'
+            && request.resource.data.get('email', '') == resource.data.get('email', '')
+            && (!('createdAt' in resource.data)
+                || request.resource.data.get('createdAt', null) == resource.data.createdAt)
+            && isValidSelfPendingUser(request.resource.data, userId));
+
+      // 刪除：僅限管理員刪除他人帳號，禁止刪除本人帳號及最高管理員帳號
+      allow delete: if isAdmin()
+        && request.auth.uid != userId
+        && resource.data.get('email', '') != 'rayyyy23@gmail.com';
+    }
+
+    // 2. 共享維運集合（僅限已核准帳號讀寫，create 與 update 均套用領域資料驗證）
+
+    // 發包採購追蹤 & 小額採購及驗收追蹤
+    match /procurements/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && isValidProcurement(request.resource.data);
+      allow update: if isApprovedUser() && isValidProcurement(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
+    // 長期追蹤與設備備忘錄看板
+    match /memo_tasks/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && isValidMemoTask(request.resource.data);
+      allow update: if isApprovedUser() && isValidMemoTask(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
+    // 純文字備忘錄
+    match /quick_memos/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && isValidQuickMemo(request.resource.data);
+      allow update: if isApprovedUser() && isValidQuickMemo(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
+    // 跨系統快速連結與帳密庫
+    match /sys_links/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && isValidSysLink(request.resource.data);
+      allow update: if isApprovedUser() && isValidSysLink(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
+    // 人事出勤與加班代號速查
+    match /hr_codes/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && isValidHrCode(request.resource.data);
+      allow update: if isApprovedUser() && isValidHrCode(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
+    // PM定檢萬年曆
+    match /pm_items/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && isValidPmItem(request.resource.data);
+      allow update: if isApprovedUser() && isValidPmItem(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
+    // 每月固定行政例行作業
+    match /pm_routines/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && isValidPmRoutine(request.resource.data);
+      allow update: if isApprovedUser() && isValidPmRoutine(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
+    // PM定檢萬年曆年度設定
+    match /pm_meta/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && isValidPmMeta(request.resource.data);
+      allow update: if isApprovedUser() && isValidPmMeta(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
+    // 同仁操作異動稽核與還原中心
+    // - 已核准同仁可讀取、新增稽核紀錄，並可於超過 50 筆時自動修剪最舊紀錄（delete）
+    // - 禁止一般同仁竄改已寫入的稽核紀錄（update 僅限管理員）
+    match /audit_logs/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser()
+        && isValidAuditLog(request.resource.data)
+        && isAuditActorConsistent(request.resource.data);
+      allow update: if isAdmin() && isValidAuditLog(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
+    // 3. 管理員專屬集合（維運總覽月曆、機組大修、日誌與派工、設備圖面與庫位、Apps Script 設定）
+    match /control_room/{docId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidControlRoomDoc(request.resource.data);
+      allow update: if isAdmin() && isValidControlRoomDoc(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 4. 其餘所有未列管集合（預設封鎖）：僅限管理員可 read, write
+    // 明確排除上方已宣告集合，避免 Firestore 多規則 OR 語意覆蓋 /users 禁止自刪等細部限制
+    match /{collection}/{docPath=**} {
+      allow read, write: if isAdmin()
+        && !(collection in [
+          'users',
+          'procurements',
+          'memo_tasks',
+          'quick_memos',
+          'sys_links',
+          'hr_codes',
+          'pm_items',
+          'pm_routines',
+          'pm_meta',
+          'audit_logs',
+          'control_room'
+        ]);
+    }
+  }
+}

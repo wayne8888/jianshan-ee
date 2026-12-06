@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.1",
+  "plugin": "ops-workbench",
+  "theme": "light-high-contrast",
+  "contextMode": {
+    "enabled": true,
+    "toolLazyLoading": true,
+    "coreTools": [
+      "ops_open_workbench",
+      "ops_get_quota_status",
+      "ops_toggle_schedule",
+      "ops_sync_control_room",
+      "ops_review_item",
+      "ops_cospan_dispatch",
+      "ops_load_tool_schema"
+    ],
+    "deferredToolGroups": {
+      "github-ops": [
+        "ops_list_workflow_runs",
+        "ops_trigger_workflow"
+      ],
+      "audit-ops": [
+        "ops_run_check_deploy",
+        "ops_export_audit_summary"
+      ]
+    }
+  },
+  "cospan": {
+    "enabled": true,
+    "inheritRuleFiles": [
+      ".agents/rules/control-room.md"
+    ],
+    "lanes": [
+      {
+        "id": "lane-auth-sec",
+        "role": "Auth & Security Verifier",
+        "scope": ["login.html", "index.html", ".agents/hooks/"]
+      },
+      {
+        "id": "lane-rwd-ui",
+        "role": "RWD & High-Contrast UI Reviewer",
+        "scope": ["index.html", "login.html"]
+      },
+      {
+        "id": "lane-rules-dispatch",
+        "role": "Control Room Dispatch & Rules Auditor",
+        "scope": ["index.html", ".agents/rules/control-room.md", ".agents/skills/check-deploy/"]
+      }
+    ]
+  },
+  "integrations": {
+    "githubRepo": "wayne8888/jianshan-ee",
+    "controlRoomSpreadsheetId": "",
+    "overhaulSpreadsheetId": "",
+    "appsScriptExecUrl": "",
+    "sheets": {
+      "dispatchRange": "'⚡ 派工與工作日誌'!A1:H22",
+      "overviewRange": "'📊 控制室總覽'!B2:H7",
+      "auditLogRange": "'📜 操作異動紀錄'!A1:F30"
+    }
+  },
+  "defaults": {
+    "repo": "wayne8888/jianshan-ee",
+    "githubFreeLimits": {
+      "privateActionsMonthlyMinutes": 2000,
+      "publicActionsPolicy": "unlimited_standard_runners",
+      "pagesBuildsPerHour": 10,
+      "pagesRepoSizeLimitKB": 1048576,
+      "pagesMonthlyBandwidthGB": 100
+    },
+    "schedules": [
+      {
+        "id": "check-deploy.yml",
+        "name": "Control Room Pre-Deploy Check",
+        "path": ".github/workflows/check-deploy.yml",
+        "cron": "0 0 * * 1-5 (週一~五 08:00 台北)",
+        "enabled": true,
+        "manageable": true
+      },
+      {
+        "id": "nightly-secret-audit.yml",
+        "name": "Nightly Secret & Compliance Audit",
+        "path": ".github/workflows/nightly-secret-audit.yml",
+        "cron": "30 14 * * * (每日 22:30 台北)",
+        "enabled": true,
+        "manageable": true
+      },
+      {
+        "id": "pages-build-deployment",
+        "name": "GitHub Pages 自動建置發佈",
+        "path": "dynamic/pages/pages-build-deployment",
+        "cron": "on push: main",
+        "enabled": true,
+        "manageable": false
+      }
+    ],
+    "reviewQueue": []
+  }
+}

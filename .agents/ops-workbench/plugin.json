@@ -1,0 +1,69 @@
+{
+  "name": "ops-workbench",
+  "displayName": "Ops Workbench (Jianshan EE Live Control Sidebar)",
+  "version": "1.1.0",
+  "description": "MCP App plugin with a high-contrast light single-window interactive sidebar backed by live GitHub CLI (gh api) quota/workflow controls, Google Sheets (gsheets) control room sync, Apps Script /exec auto-discovery, Context Mode tool lazy loading, and Cospan parallel AI dispatch.",
+  "spec": "mcp-app-development/1.0",
+  "author": {
+    "name": "wayne8888"
+  },
+  "license": "MIT",
+  "ui": {
+    "mode": "single-window-sidebar",
+    "theme": "light-high-contrast",
+    "entryResource": "ui://ops-workbench/sidebar",
+    "mimeType": "text/html;profile=mcp-app",
+    "panels": [
+      {
+        "id": "panel-01",
+        "title": "GitHub Actions / Pages 真實額度與分鐘數監控、重置倒數"
+      },
+      {
+        "id": "panel-02",
+        "title": "jianshan-ee GitHub Actions 排程開關 + 控制室試算表同步與工項標題審核"
+      }
+    ]
+  },
+  "integrations": {
+    "github": {
+      "via": "gh api",
+      "repo": "wayne8888/jianshan-ee",
+      "extraCredentialsRequired": false
+    },
+    "gsheets": {
+      "via": "gsheets readonly read",
+      "controlRoomSpreadsheetId": "",
+      "overhaulSpreadsheetId": "",
+      "appsScriptAutoDiscover": true,
+      "extraCredentialsRequired": false
+    }
+  },
+  "contextMode": {
+    "enabled": true,
+    "toolLazyLoading": true,
+    "deferNonEssentialSchemas": true,
+    "maxInitialTools": 6
+  },
+  "cospan": {
+    "enabled": true,
+    "mode": "parallel-dispatch",
+    "maxConcurrentWorkers": 3,
+    "inheritRules": [
+      ".agents/rules/control-room.md"
+    ],
+    "requireRuleVerification": true
+  },
+  "mcpServers": {
+    "ops-workbench": {
+      "command": "node",
+      "args": [
+        ".agents/ops-workbench/server.mjs"
+      ],
+      "transport": "stdio",
+      "env": {
+        "OPS_CONTEXT_MODE": "true",
+        "OPS_COSPAN_ENABLED": "true"
+      }
+    }
+  }
+}
