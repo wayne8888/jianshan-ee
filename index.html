@@ -38,7 +38,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow shrink-0">⚡</div>
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.3</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.4</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -107,7 +107,7 @@
               <h2 class="text-base font-bold text-sky-950">📅 每月維運與待辦提醒月曆</h2>
               <span id="calMonthTitle" class="px-2.5 py-0.5 rounded-lg bg-white border border-sky-200 text-sky-800 font-mono-num font-bold text-xs shadow-2xs">民國 115 年 12 月</span>
             </div>
-            <p class="text-[11px] text-slate-600 mt-1">自動匯聚當月 PM定檢、機組大修排程、採購交貨／開標日；點擊任一日期格子可檢視明細或新增當日提醒（純 Firebase Firestore 即時儲存）</p>
+            <p class="text-[11px] text-slate-600 mt-1">自動匯聚當月 PM定檢（支援指定日期）、行政例行作業、機組大修排程、採購交貨／開標日；點擊任一標籤或日期即可編輯或新增提醒</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <div class="inline-flex items-center bg-white rounded-xl border border-slate-200 p-0.5 shadow-2xs">
@@ -125,6 +125,7 @@
             <span class="font-bold text-slate-500">圖例：</span>
             <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-bold">🔧 PM定檢待辦 (V)</span>
             <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">✅ PM定檢完工 (O)</span>
+            <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-900 border border-teal-300 font-bold">📋 行政例行作業</span>
             <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200 font-bold">🟣 機組大修排程</span>
             <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 font-bold">🛒 採購交貨 / 開標日</span>
             <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200 font-bold">📌 手動日期提醒</span>
@@ -201,16 +202,14 @@
           </div>
 
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
-            <div class="flex items-center gap-2 border-b border-slate-100 pb-2.5"><span class="text-lg">🕒</span><h2 class="text-sm font-bold text-slate-900">人事出勤與加班代號速查</h2></div>
-            <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-600 font-bold">一般維修加班</div><div class="text-base font-mono-num font-bold text-sky-700">代號 10</div></div>
-              <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200"><div class="text-amber-900 font-bold">平日 1.5hr 大修加班</div><div class="text-base font-mono-num font-bold text-amber-700">代號 40</div></div>
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-600 font-bold">休息日出勤 (不支薪)</div><div class="text-base font-mono-num font-bold text-slate-900">代號 47</div></div>
-              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-emerald-900 font-bold">休息日大修 (支薪無餐)</div><div class="text-base font-mono-num font-bold text-emerald-700">代號 49</div></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div class="flex items-center gap-2"><span class="text-lg">🕒</span><h2 class="text-sm font-bold text-slate-900">人事出勤與加班代號速查</h2></div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openHrCodeModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold shadow-2xs">+ 新增代號</button>
+              </div>
             </div>
-            <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800">
-              <b>🧧 假日/新年代號：</b><b>44</b> 補放假日支薪 / <b>47</b> 補休 ｜ <b>73</b> 新年支薪 / <b>74</b> 加發不支薪 / <b>75</b> 不支薪
-            </div>
+            <div id="hrCodesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+            <div id="hrCodesBanners" class="space-y-2"></div>
           </div>
         </div>
 
@@ -331,7 +330,7 @@
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-5 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col"><div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-slate-900">📋 今日工作項次表（單日無上限｜工項≥2h）</h2><span id="dispItemCount" class="text-xs font-bold text-sky-700">共 0 項</span></div><div class="p-3 border-b border-slate-200 bg-white flex flex-wrap gap-2 items-center"><select id="newTaskCat" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold"><option value="">一般工作</option><option value="【大修】">【大修】</option><option value="【定檢】">【定檢】</option><option value="【檢修】">【檢修】</option></select><input type="number" id="newTaskHours" value="2" min="2" step="1" class="w-16 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-mono-num text-center font-bold text-amber-700" title="最小單位 1 小時，一般工項不得低於 2 小時"><input type="text" id="newTaskTitle" placeholder="手動補增新工作..." class="flex-1 min-w-[160px] px-3 py-1.5 border border-slate-300 rounded-lg text-xs"><button type="button" onclick="addDispTask()" class="px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-bold shrink-0">+ 新增</button></div><div class="p-3 space-y-2.5 flex-1 overflow-y-auto bg-slate-50/50" style="max-height:460px" id="dispItemsList"></div></div>
-        <div class="lg:col-span-7 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col"><div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-emerald-950">👥 12人雙工作班工時檢核矩陣（出勤工時 ≥ 工作時數｜點選數字換派工）</h2></div><div class="table-container flex-1"><table class="w-full text-left min-w-[650px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-20">人員</th><th class="py-2.5 px-2 w-24">班別</th><th class="py-2.5 px-2 w-40">出勤時段</th><th class="py-2.5 px-3">指派項次</th><th class="py-2.5 px-2 text-center w-24">工時/出勤</th><th class="py-2.5 px-4 text-right w-24">檢核</th></tr></thead><tbody id="dispBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
+        <div class="lg:col-span-7 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col"><div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-emerald-950">👥 12人雙工作班工時檢核矩陣（出勤工時 ≥ 工作時數｜點選數字換派工）</h2><button type="button" onclick="autoBalanceDispatchHours()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs shrink-0">✨ 自動平衡工時</button></div><div class="table-container flex-1"><table class="w-full text-left min-w-[700px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-20">人員</th><th class="py-2.5 px-2 w-24">班別</th><th class="py-2.5 px-2 w-40">出勤時段</th><th class="py-2.5 px-3">指派項次</th><th class="py-2.5 px-2 text-center w-24">工作/出勤</th><th class="py-2.5 px-4 text-right w-40">檢核狀態</th></tr></thead><tbody id="dispBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
       </div>
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
         <h2 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">📥 一鍵匯出至台電維護系統 (格式自動對位)</h2>
@@ -495,6 +494,52 @@
       <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
         <button type="button" onclick="closeLinkModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
         <button type="button" onclick="saveLink()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">儲存連結</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === 人事出勤與加班代號速查 Modal (Firestore hr_codes 新增/編輯) === -->
+  <div id="hrCodeModal" onclick="if(event.target===this) closeHrCodeModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900" id="hrCodeModalTitle">🕒 新增 / 編輯出勤加班代號</h3>
+        <button type="button" onclick="closeHrCodeModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="editHrCodeId" value="">
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold mb-1 text-slate-700">顯示樣式</label>
+            <select id="nHrIsBanner" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 font-bold">
+              <option value="false">卡片（2 欄格）</option>
+              <option value="true">底部橫幅（全寬說明）</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1 text-slate-700">卡片顏色</label>
+            <select id="nHrColor" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 font-bold">
+              <option value="sky">天藍 (sky)</option>
+              <option value="amber">琥珀黃 (amber)</option>
+              <option value="slate">俐落灰 (slate)</option>
+              <option value="emerald">翡翠綠 (emerald)</option>
+              <option value="rose">玫瑰紅 (rose)</option>
+              <option value="indigo">靛紫 (indigo)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2"><label class="block font-bold mb-1 text-sky-800">代號名稱 *</label><input type="text" id="nHrName" placeholder="如：一般維修加班" class="w-full border border-sky-300 rounded-lg px-3 py-2 font-bold"></div>
+          <div><label class="block font-bold mb-1 text-slate-700">排序</label><input type="number" id="nHrOrder" value="10" min="1" max="999" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
+        </div>
+        <div><label class="block font-bold mb-1 text-indigo-800">代號數字 *</label><input type="text" id="nHrCode" placeholder="如：10、40、44/47/73" class="w-full border border-indigo-300 rounded-lg px-3 py-2 font-mono-num font-bold"></div>
+        <div><label class="block font-bold mb-1 text-slate-700">備註說明（選填）</label><textarea id="nHrNote" rows="3" placeholder="如：補放假日支薪 / 補休說明..." class="w-full border border-slate-300 rounded-lg px-3 py-2 leading-relaxed"></textarea></div>
+      </div>
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="hrCodeDelBtn" onclick="delHrCode()" class="hidden px-3.5 py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold">🗑️ 刪除</button>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" onclick="closeHrCodeModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+          <button type="button" onclick="saveHrCode()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">💾 儲存代號</button>
+        </div>
       </div>
     </div>
   </div>
@@ -688,6 +733,11 @@
             <label class="flex items-center gap-1 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer"><input type="checkbox" class="pm-month-cb" value="12"> 12月</label>
           </div>
         </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block font-bold mb-1 text-indigo-700">📅 指定排程日期（選填，連動首頁月曆）</label><input type="date" id="nPmScheduledDate" class="w-full border border-indigo-200 rounded-lg px-3 py-2 font-mono-num font-bold"></div>
+          <div><label class="block font-bold mb-1 text-slate-700">👤 負責人（選填）</label><input type="text" id="nPmOwner" placeholder="如：曾嘉輝、陳柏宇" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+        </div>
+        <div><label class="block font-bold mb-1 text-slate-700">📝 定檢備註（選填）</label><textarea id="nPmNote" rows="2" placeholder="填寫檢修重點、停電配合或注意事項..." class="w-full border border-slate-300 rounded-lg px-3 py-2 leading-relaxed"></textarea></div>
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
         <button type="button" onclick="closePmModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
@@ -696,8 +746,62 @@
     </div>
   </div>
 
-  <!-- === 每月固定行政例行作業 Modal (新增/編輯) === -->
-  <div id="rtModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+  <!-- === PM定檢單項排程與狀態快速編輯 Modal（雙向連動 PM定檢萬年曆 & 首頁月曆） === -->
+  <div id="pmScheduleModal" onclick="if(event.target===this) closePmScheduleModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex flex-wrap justify-between items-start gap-2 border-b border-slate-100 pb-3">
+        <div class="min-w-0">
+          <div id="pmSchCodeBadge" class="text-[11px] font-mono-num font-bold text-sky-700"></div>
+          <h3 class="text-base font-bold text-slate-900 mt-0.5" id="pmSchTitle">🔧 編輯 PM定檢排程</h3>
+        </div>
+        <button type="button" onclick="closePmScheduleModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg shrink-0">✕</button>
+      </div>
+      <input type="hidden" id="editPmSchIdx" value="-1">
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold mb-1 text-slate-700">排程月份 *</label>
+            <select id="pmSchMonth" onchange="onPmSchMonthChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 font-bold font-mono-num">
+              <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option><option value="4">4 月</option>
+              <option value="5">5 月</option><option value="6">6 月</option><option value="7">7 月</option><option value="8">8 月</option>
+              <option value="9">9 月</option><option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1 text-slate-700">執行狀態 (V / O)</label>
+            <select id="pmSchStatus" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 font-bold">
+              <option value="V">⏳ V（待辦）</option>
+              <option value="O">✅ O（完工）</option>
+              <option value="">⚪ 清除該月排程</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-sky-800">📅 指定排程日期（選填，設定後月曆自動移至該日）</label>
+          <input type="date" id="pmSchDate" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-sky-50/30 font-mono-num font-bold">
+          <div class="text-[10px] text-slate-500 mt-1">留空時預設顯示於當月 1 號；設定具體日期後將立即移動至首頁月曆對應日期格。</div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-slate-700">👤 負責人</label>
+          <input type="text" id="pmSchOwner" placeholder="如：曾嘉輝、陳柏宇、A班" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-slate-700">📝 備註</label>
+          <textarea id="pmSchNote" rows="3" placeholder="填寫檢修重點、停電配合、儀器準備..." class="w-full border border-slate-300 rounded-lg px-3 py-2 leading-relaxed"></textarea>
+        </div>
+      </div>
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="openFullPmModalFromSchedule()" class="text-xs font-bold text-slate-500 hover:text-sky-700 underline">⚙️ 編輯週期規則</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closePmScheduleModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+          <button type="button" onclick="savePmScheduleModal()" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">💾 儲存排程</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- === 每月固定行政例行作業 Modal (新增/編輯，連動首頁月曆) === -->
+  <div id="rtModal" onclick="if(event.target===this) closeRtModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3">
         <h3 class="text-base font-bold text-slate-900" id="rtModalTitle">📋 新增每月行政例行作業</h3>
@@ -705,9 +809,10 @@
       </div>
       <input type="hidden" id="editRtIdx" value="-1">
       <div class="space-y-3 text-xs">
-        <div class="grid grid-cols-2 gap-3">
-          <div><label class="block font-bold mb-1 text-slate-700">項次</label><input type="text" id="nRtSeq" placeholder="如：1 或 R1" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
-          <div><label class="block font-bold mb-1 text-amber-800">期限 *</label><input type="text" id="nRtDueDay" placeholder="如：每月5日前、月底前" class="w-full border border-amber-300 rounded-lg px-3 py-2 font-bold"></div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div><label class="block font-bold mb-1 text-slate-700">項次</label><input type="text" id="nRtSeq" placeholder="如：1" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
+          <div><label class="block font-bold mb-1 text-teal-800">月曆執行日 (號)</label><input type="number" id="nRtExecDay" min="1" max="31" value="1" placeholder="1~31" class="w-full border border-teal-300 rounded-lg px-3 py-2 bg-teal-50/40 font-mono-num font-bold"></div>
+          <div><label class="block font-bold mb-1 text-amber-800">期限 *</label><input type="text" id="nRtDueDay" placeholder="如：每月5日前" class="w-full border border-amber-300 rounded-lg px-3 py-2 font-bold"></div>
         </div>
         <div><label class="block font-bold mb-1 text-sky-800">作業名稱 *</label><input type="text" id="nRtName" placeholder="請輸入每月行政例行作業名稱" class="w-full border border-sky-300 rounded-lg px-3 py-2 font-bold"></div>
         <div><label class="block font-bold mb-1 text-slate-700">目前狀態</label><select id="nRtStatus" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 font-bold"><option value="待辦">待辦</option><option value="完成">完成</option></select></div>
@@ -841,8 +946,19 @@
     let calInitFromTargetYear = false;
     let currentUserRole = null;
     let currentUserEmail = '';
+    let currentUserUid = '';
     let roleAccessApplied = false;
     let initialSheetSynced = false;
+
+    const DEFAULT_HR_CODES = [
+      { id: 'hr_10', order: 1, isBanner: false, name: '一般維修加班', code: '10', note: '', color: 'sky' },
+      { id: 'hr_40', order: 2, isBanner: false, name: '平日 1.5hr 大修加班', code: '40', note: '', color: 'amber' },
+      { id: 'hr_47', order: 3, isBanner: false, name: '休息日出勤 (不支薪)', code: '47', note: '', color: 'slate' },
+      { id: 'hr_49', order: 4, isBanner: false, name: '休息日大修 (支薪無餐)', code: '49', note: '', color: 'emerald' },
+      { id: 'hr_holiday', order: 99, isBanner: true, name: '🧧 假日/新年代號', code: '44 / 47 / 73 / 74 / 75', note: '44 補放假日支薪 / 47 補休 ｜ 73 新年支薪 / 74 加發不支薪 / 75 不支薪', color: 'rose' }
+    ];
+    let hrCodesList = DEFAULT_HR_CODES.map(x => ({ ...x }));
+    let hrCodesSeeded = false;
 
     function isAdminUser() { return currentUserRole === 'admin'; }
 
@@ -998,6 +1114,8 @@
     let isRedirecting = false;
     let mainStateUnsub = null;
     let usersUnsub = null;
+    let selfUserUnsub = null;
+    let hrCodesUnsub = null;
 
     function clearRedirectGuard() {
       try { sessionStorage.removeItem(REDIRECT_GUARD_KEY); } catch (e) {}
@@ -1059,6 +1177,8 @@
     function cleanupListeners() {
       if (mainStateUnsub) { mainStateUnsub(); mainStateUnsub = null; }
       if (usersUnsub) { usersUnsub(); usersUnsub = null; }
+      if (selfUserUnsub) { selfUserUnsub(); selfUserUnsub = null; }
+      if (hrCodesUnsub) { hrCodesUnsub(); hrCodesUnsub = null; }
     }
 
     function showToast(msg) {
@@ -1213,6 +1333,7 @@
           return;
         }
 
+        currentUserUid = user.uid || '';
         currentUserEmail = user.email || '';
         const isAdmin = isRoot || (prof && prof.role === 'admin');
         currentUserRole = isAdmin ? 'admin' : (prof && prof.role ? prof.role : 'member');
@@ -1223,30 +1344,232 @@
           document.getElementById('currentUserBadge').textContent = isRoot ? '葉維謹 (管理員)' : (user.displayName || user.email);
         }
 
-        // 先依角色嚴格隔離介面與路由（一般同仁不渲染任何非採購頁面）
+        // 先依角色嚴格隔離介面與路由
         applyRoleAccess(isAdmin);
 
         if (isAdmin) {
           listenUsersCollection();
         }
+        // 即時監聽自身帳號文件：若遭管理員永久刪除或停用，立即自動登出踢回未授權畫面
+        listenSelfUserDoc(user.uid, isRoot);
 
-        // 確認 Firestore 帳號核准後，才清除重導保護、解除遮罩並訂閱 main_state
+        // 確認 Firestore 帳號核准後，才清除重導保護、解除遮罩並訂閱 main_state 與 hr_codes
         clearRedirectGuard();
         document.getElementById('authGuardOverlay').classList.add('hidden');
         subscribeMainState();
+        subscribeHrCodes();
       } catch (err) {
         console.error('Firestore 權限驗證失敗:', err);
         showAuthOverlayMessage('⚠️ 無法完成帳號權限驗證，請檢查網路或重新登入：' + (err && err.message ? err.message : err));
       }
     });
 
+    function listenSelfUserDoc(uid, isRoot) {
+      if (selfUserUnsub || isRoot || !uid) return;
+      selfUserUnsub = db.collection('users').doc(uid).onSnapshot(async (snap) => {
+        const data = snap.exists ? snap.data() : null;
+        if (!snap.exists || !data || data.status !== 'approved') {
+          cleanupListeners();
+          clearRedirectGuard();
+          showAuthOverlayMessage('⛔ 您的帳號權限已被管理員移除或停用，系統正在登出並返回登入頁面...');
+          try { await auth.signOut(); } catch (e) {}
+          safeRedirect('login.html?revoked=1&t=' + Date.now());
+        }
+      }, err => console.error('Self user 監聽錯誤:', err));
+    }
+
     function listenUsersCollection() {
       if (usersUnsub) return;
       if (!isAdminUser()) return;
-      usersUnsub = db.collection('users').onSnapshot(snap => { const list = []; let pending = 0; snap.forEach(d => { const u = d.data(); list.push(u); if (u.status === 'pending') pending++; }); const badge = document.getElementById('pendingUsersBadge'); if (badge) { if (pending > 0) { badge.textContent = pending; badge.classList.remove('hidden'); } else badge.classList.add('hidden'); } const body = document.getElementById('usersTableBody'); if (!body) return; body.innerHTML = list.map(u => { const isRoot = u.email === ROOT_ADMIN_EMAIL; const st = u.status === 'approved' ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✅ 已核准</span>' : (u.status === 'rejected' ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">⛔ 已停用</span>' : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ 待審核</span>'); return `<tr><td class="py-3 px-4 font-bold text-slate-900">${u.name}</td><td class="py-3 px-4 text-slate-600">${u.title} · ${u.team}</td><td class="py-3 px-4 font-mono-num text-slate-600">${u.email}</td><td class="py-3 px-4 text-center">${st}</td><td class="py-3 px-4 text-center"><select ${isRoot ? 'disabled' : ''} onchange="changeUserRole('${u.uid}',this.value)" class="border border-slate-300 rounded-lg px-2 py-1 font-bold text-xs"><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 管理員</option><option value="foreman" ${u.role === 'foreman' ? 'selected' : ''}>🛠️ 領班</option><option value="member" ${u.role === 'member' ? 'selected' : ''}>👷 一般同仁</option></select></td><td class="py-3 px-4 text-right space-x-1">${isRoot ? '<span class="text-slate-400">最高管理員</span>' : `<button type="button" onclick="setUserStatus('${u.uid}','approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">核准</button><button type="button" onclick="setUserStatus('${u.uid}','rejected')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold">停用</button>`}</td></tr>`; }).join(''); }, err => console.error('Users 監聽錯誤:', err));
+      usersUnsub = db.collection('users').onSnapshot(snap => {
+        const list = [];
+        let pending = 0;
+        snap.forEach(d => {
+          const u = { uid: d.id, ...d.data() };
+          list.push(u);
+          if (u.status === 'pending') pending++;
+        });
+        const badge = document.getElementById('pendingUsersBadge');
+        if (badge) {
+          if (pending > 0) { badge.textContent = pending; badge.classList.remove('hidden'); }
+          else badge.classList.add('hidden');
+        }
+        const body = document.getElementById('usersTableBody');
+        if (!body) return;
+        body.innerHTML = list.map(u => {
+          const isRoot = u.email === ROOT_ADMIN_EMAIL;
+          const isSelf = (u.uid && u.uid === currentUserUid) || (u.email && u.email === currentUserEmail);
+          const st = u.status === 'approved'
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✅ 已核准</span>'
+            : (u.status === 'rejected'
+              ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">⛔ 已停用</span>'
+              : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ 待審核</span>');
+          const safeUid = escapeHtml(u.uid || '');
+          const safeLabel = escapeHtml(u.name || u.email || '此帳號');
+          const actionBtns = isRoot
+            ? '<span class="text-slate-400 font-bold">最高管理員</span>'
+            : (isSelf
+              ? '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 font-bold">本人帳號</span>'
+              : `<button type="button" onclick="setUserStatus('${safeUid}','approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">核准</button><button type="button" onclick="setUserStatus('${safeUid}','rejected')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold">停用</button><button type="button" onclick="deleteUserAccount('${safeUid}','${safeLabel}')" class="px-2.5 py-1 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold shadow-2xs">刪除</button>`);
+          return `<tr><td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(u.name || '-')}</td><td class="py-3 px-4 text-slate-600">${escapeHtml(u.title || '')} · ${escapeHtml(u.team || '')}</td><td class="py-3 px-4 font-mono-num text-slate-600">${escapeHtml(u.email || '')}</td><td class="py-3 px-4 text-center">${st}</td><td class="py-3 px-4 text-center"><select ${isRoot || isSelf ? 'disabled' : ''} onchange="changeUserRole('${safeUid}',this.value)" class="border border-slate-300 rounded-lg px-2 py-1 font-bold text-xs"><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 管理員</option><option value="foreman" ${u.role === 'foreman' ? 'selected' : ''}>🛠️ 領班</option><option value="member" ${u.role === 'member' ? 'selected' : ''}>👷 一般同仁</option></select></td><td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">${actionBtns}</td></tr>`;
+        }).join('');
+      }, err => console.error('Users 監聽錯誤:', err));
     }
-    function setUserStatus(uid, status) { if (!isAdminUser()) return; db.collection('users').doc(uid).update({ status }).then(() => pushState(status === 'approved' ? '✅ 已核准開通' : '⛔ 已停用帳號')); }
-    function changeUserRole(uid, role) { if (!isAdminUser()) return; db.collection('users').doc(uid).update({ role }).then(() => pushState('✅ 已更新角色權限')); }
+    function setUserStatus(uid, status) { if (!isAdminUser()) return; db.collection('users').doc(uid).update({ status }).then(() => showToast(status === 'approved' ? '✅ 已核准開通' : '⛔ 已停用帳號')); }
+    function changeUserRole(uid, role) { if (!isAdminUser()) return; db.collection('users').doc(uid).update({ role }).then(() => showToast('✅ 已更新角色權限')); }
+    async function deleteUserAccount(uid, label) {
+      if (!isAdminUser() || !uid) return;
+      if (uid === currentUserUid) {
+        alert('無法刪除目前登入中的本人管理員帳號！');
+        return;
+      }
+      const ok1 = confirm(`⚠️ 確定要「永久刪除」帳號「${label}」嗎？\n刪除後將無法復原，若對方正開啟網頁將立即被強制登出。`);
+      if (!ok1) return;
+      const ok2 = confirm(`再次確認：確定永久刪除 Firestore users/${uid}（${label}）？`);
+      if (!ok2) return;
+      try {
+        const userDocRef = db.collection('users').doc(uid);
+        await deleteDoc(userDocRef);
+        showToast(`🗑️ 已永久刪除帳號：${label}`);
+      } catch (err) {
+        console.error('刪除帳號失敗:', err);
+        alert('刪除帳號失敗：' + (err && err.message ? err.message : err));
+      }
+    }
+    function deleteDoc(docRef) { return docRef.delete(); }
+
+    // --- 人事出勤與加班代號速查（Firestore hr_codes 動態集合 CRUD） ---
+    function subscribeHrCodes() {
+      if (hrCodesUnsub) return;
+      renderHrCodes();
+      hrCodesUnsub = db.collection('hr_codes').onSnapshot(async (snap) => {
+        if (snap.empty) {
+          hrCodesList = DEFAULT_HR_CODES.map(x => ({ ...x }));
+          renderHrCodes();
+          if (!hrCodesSeeded) {
+            hrCodesSeeded = true;
+            try {
+              const batch = db.batch();
+              DEFAULT_HR_CODES.forEach(item => {
+                batch.set(db.collection('hr_codes').doc(item.id), item);
+              });
+              await batch.commit();
+            } catch (e) {
+              console.warn('初始化 hr_codes 預設資料失敗（暫用本機預設顯示）:', e);
+            }
+          }
+          return;
+        }
+        hrCodesList = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (Number(a.order) || 50) - (Number(b.order) || 50));
+        renderHrCodes();
+      }, err => {
+        console.warn('hr_codes 讀取失敗（降級顯示預設代號）:', err);
+        renderHrCodes();
+      });
+    }
+
+    function renderHrCodes() {
+      const gridEl = document.getElementById('hrCodesGrid');
+      const bannerEl = document.getElementById('hrCodesBanners');
+      if (!gridEl || !bannerEl) return;
+      const colorMap = {
+        sky:     { box: 'bg-sky-50 border-sky-200 hover:border-sky-400', title: 'text-sky-900', code: 'text-sky-700', note: 'text-sky-800' },
+        amber:   { box: 'bg-amber-50 border-amber-200 hover:border-amber-400', title: 'text-amber-900', code: 'text-amber-700', note: 'text-amber-800' },
+        slate:   { box: 'bg-slate-50 border-slate-200 hover:border-slate-400', title: 'text-slate-700', code: 'text-slate-900', note: 'text-slate-600' },
+        emerald: { box: 'bg-emerald-50 border-emerald-200 hover:border-emerald-400', title: 'text-emerald-900', code: 'text-emerald-700', note: 'text-emerald-800' },
+        rose:    { box: 'bg-rose-50 border-rose-200 hover:border-rose-400', title: 'text-rose-900', code: 'text-rose-700', note: 'text-rose-800' },
+        indigo:  { box: 'bg-indigo-50 border-indigo-200 hover:border-indigo-400', title: 'text-indigo-900', code: 'text-indigo-700', note: 'text-indigo-800' }
+      };
+      const cards = (hrCodesList || []).filter(x => !x.isBanner);
+      const banners = (hrCodesList || []).filter(x => Boolean(x.isBanner));
+
+      gridEl.innerHTML = cards.length === 0
+        ? `<div class="col-span-full py-4 text-center text-xs text-slate-400">尚無出勤代號，請點選右上角「+ 新增代號」</div>`
+        : cards.map(item => {
+            const st = colorMap[item.color] || colorMap.slate;
+            const sid = escapeHtml(item.id);
+            return `<div onclick="openHrCodeModal('${sid}')" class="p-2.5 rounded-xl border ${st.box} cursor-pointer transition-colors group relative">
+              <div class="flex items-start justify-between gap-1">
+                <div class="${st.title} font-bold leading-snug">${escapeHtml(item.name || '')}</div>
+                <span class="text-[10px] text-slate-400 group-hover:text-sky-700 font-bold shrink-0">✏️</span>
+              </div>
+              <div class="text-base font-mono-num font-bold ${st.code} mt-0.5">代號 ${escapeHtml(item.code || '')}</div>
+              ${item.note ? `<div class="text-[10px] ${st.note} mt-1 leading-snug">${escapeHtml(item.note)}</div>` : ''}
+            </div>`;
+          }).join('');
+
+      bannerEl.innerHTML = banners.map(item => {
+        const st = colorMap[item.color] || colorMap.rose;
+        const sid = escapeHtml(item.id);
+        return `<div onclick="openHrCodeModal('${sid}')" class="p-2.5 rounded-xl border ${st.box} text-[11px] ${st.note} cursor-pointer transition-colors flex items-start justify-between gap-2 group">
+          <div class="leading-relaxed"><b>${escapeHtml(item.name || '')}：</b>${item.note ? escapeHtml(item.note) : `<b>${escapeHtml(item.code || '')}</b>`}</div>
+          <span class="text-[10px] text-slate-400 group-hover:text-sky-700 font-bold shrink-0">✏️</span>
+        </div>`;
+      }).join('');
+    }
+
+    function closeHrCodeModal() {
+      const modal = document.getElementById('hrCodeModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function openHrCodeModal(id = '') {
+      const existing = id ? (hrCodesList || []).find(x => String(x.id) === String(id)) : null;
+      document.getElementById('hrCodeModalTitle').textContent = existing ? '✏️ 編輯出勤加班代號' : '🕒 新增出勤加班代號';
+      document.getElementById('editHrCodeId').value = existing ? existing.id : '';
+      document.getElementById('nHrIsBanner').value = existing && existing.isBanner ? 'true' : 'false';
+      document.getElementById('nHrColor').value = (existing && existing.color) || 'sky';
+      document.getElementById('nHrName').value = (existing && existing.name) || '';
+      document.getElementById('nHrCode').value = (existing && existing.code) || '';
+      document.getElementById('nHrOrder').value = existing && existing.order != null ? existing.order : ((hrCodesList || []).length + 1);
+      document.getElementById('nHrNote').value = (existing && existing.note) || '';
+      document.getElementById('hrCodeDelBtn').classList.toggle('hidden', !existing);
+      const modal = document.getElementById('hrCodeModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    async function saveHrCode() {
+      const editId = document.getElementById('editHrCodeId').value.trim();
+      const name = document.getElementById('nHrName').value.trim();
+      const code = document.getElementById('nHrCode').value.trim();
+      if (!name || !code) { alert('請填寫代號名稱與代號數字！'); return; }
+      const docId = editId || ('hr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5));
+      const payload = {
+        id: docId,
+        name,
+        code,
+        note: document.getElementById('nHrNote').value.trim(),
+        color: document.getElementById('nHrColor').value || 'sky',
+        isBanner: document.getElementById('nHrIsBanner').value === 'true',
+        order: Number(document.getElementById('nHrOrder').value) || 50
+      };
+      try {
+        await db.collection('hr_codes').doc(docId).set(payload);
+        closeHrCodeModal();
+        showToast(editId ? '✅ 已更新出勤代號' : '✅ 已新增出勤代號');
+      } catch (err) {
+        console.error('儲存 hr_codes 失敗:', err);
+        alert('儲存至 Firestore 失敗：' + (err && err.message ? err.message : err));
+      }
+    }
+
+    async function delHrCode() {
+      const editId = document.getElementById('editHrCodeId').value.trim();
+      if (!editId) return;
+      const item = (hrCodesList || []).find(x => String(x.id) === editId);
+      if (!confirm(`確定刪除代號「${item ? item.name : editId}」嗎？`)) return;
+      try {
+        await deleteDoc(db.collection('hr_codes').doc(editId));
+        closeHrCodeModal();
+        showToast('🗑️ 已刪除出勤代號');
+      } catch (err) {
+        console.error('刪除 hr_codes 失敗:', err);
+        alert('刪除失敗：' + (err && err.message ? err.message : err));
+      }
+    }
 
     function logout() { cleanupListeners(); clearRedirectGuard(); auth.signOut().then(() => safeRedirect('login.html?t=' + Date.now())); }
     function pushState(msg) { db.collection('control_room').doc('main_state').set(state).then(() => { if (msg) showToast(msg); }); }
@@ -1459,13 +1782,25 @@
       if (modal) modal.classList.add('hidden');
     }
 
+    function getPmScheduledDateForMonth(it, rocYear, month) {
+      if (!it) return '';
+      const yKey = String(rocYear);
+      const mKey = String(month);
+      const fromMap = it.scheduledDatesByYear && it.scheduledDatesByYear[yKey] && it.scheduledDatesByYear[yKey][mKey];
+      if (fromMap) return parseFlexibleDate(fromMap);
+      const top = parseFlexibleDate(it.scheduledDate || '');
+      const monthPrefix = `${rocYear + 1911}-${String(month).padStart(2, '0')}-`;
+      if (top && top.startsWith(monthPrefix)) return top;
+      return '';
+    }
+
     function openPmModal(idx = -1) {
       const isEdit = idx >= 0;
       document.getElementById('pmModalTitle').textContent = isEdit ? '✏️ 編輯 PM定檢項目與週期規則' : '➕ 新增 PM定檢項目';
       document.getElementById('editPmIdx').value = idx;
       const it = isEdit
         ? state.pmItems[idx]
-        : { code: '', name: '', rule: 'fixed', cycle: '每年', base: state.targetYear, period: 1, months: [1] };
+        : { code: '', name: '', rule: 'fixed', cycle: '每年', base: state.targetYear, period: 1, months: [1], scheduledDate: '', owner: '', note: '' };
       document.getElementById('nPmCode').value = it.code || '';
       document.getElementById('nPmName').value = it.name || '';
       document.getElementById('nPmRule').value = it.rule || 'fixed';
@@ -1474,6 +1809,12 @@
       document.getElementById('nPmPeriod').value = it.period || 1;
       const selMonths = new Set((it.months || []).map(Number));
       document.querySelectorAll('.pm-month-cb').forEach(cb => { cb.checked = selMonths.has(Number(cb.value)); });
+      const schDateEl = document.getElementById('nPmScheduledDate');
+      const ownerEl = document.getElementById('nPmOwner');
+      const noteEl = document.getElementById('nPmNote');
+      if (schDateEl) schDateEl.value = parseFlexibleDate(it.scheduledDate || '');
+      if (ownerEl) ownerEl.value = it.owner || '';
+      if (noteEl) noteEl.value = it.note || '';
       const modal = document.getElementById('pmModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1489,12 +1830,16 @@
       const base = Number(document.getElementById('nPmBase').value) || state.targetYear;
       const period = Math.max(1, Number(document.getElementById('nPmPeriod').value) || 1);
       const months = Array.from(document.querySelectorAll('.pm-month-cb')).filter(cb => cb.checked).map(cb => Number(cb.value));
+      const scheduledDate = parseFlexibleDate((document.getElementById('nPmScheduledDate') || {}).value || '');
+      const owner = ((document.getElementById('nPmOwner') || {}).value || '').trim();
+      const note = ((document.getElementById('nPmNote') || {}).value || '').trim();
 
       const yr = state.targetYear;
       const yKey = String(yr);
       const prev = idx >= 0 ? state.pmItems[idx] : null;
       const schedulesByYear = prev && prev.schedulesByYear ? { ...prev.schedulesByYear } : {};
       const completedAtByYear = prev && prev.completedAtByYear ? { ...prev.completedAtByYear } : {};
+      const scheduledDatesByYear = prev && prev.scheduledDatesByYear ? JSON.parse(JSON.stringify(prev.scheduledDatesByYear)) : {};
       const prevYearSch = schedulesByYear[yKey] || {};
       const nextYearSch = {};
       const draft = { code, name, rule, cycle, base, period, months };
@@ -1502,6 +1847,17 @@
         const mKey = String(m);
         nextYearSch[mKey] = prevYearSch[mKey] === 'O' ? 'O' : 'V';
       });
+      if (scheduledDate) {
+        const [dY, dM] = scheduledDate.split('-').map(Number);
+        const dRoc = dY - 1911;
+        const dYKey = String(dRoc);
+        const dMKey = String(dM);
+        if (!scheduledDatesByYear[dYKey]) scheduledDatesByYear[dYKey] = {};
+        scheduledDatesByYear[dYKey][dMKey] = scheduledDate;
+        if (dRoc === yr && !nextYearSch[dMKey]) {
+          nextYearSch[dMKey] = prevYearSch[dMKey] === 'O' ? 'O' : 'V';
+        }
+      }
       schedulesByYear[yKey] = nextYearSch;
       if (!completedAtByYear[yKey]) completedAtByYear[yKey] = {};
 
@@ -1514,9 +1870,13 @@
         base,
         period,
         months,
+        scheduledDate,
+        owner,
+        note,
         customEdited: true,
         schedulesByYear,
-        completedAtByYear
+        completedAtByYear,
+        scheduledDatesByYear
       };
 
       if (!state.pmItems) state.pmItems = [];
@@ -1528,6 +1888,132 @@
       renderAll();
       pushState(idx >= 0 ? `✅ 已更新 PM項目 ${code}` : `✅ 已新增 PM項目 ${code}`);
       syncPmToSheet(idx >= 0 ? 'updatePmItem' : 'addPmItem', { prevCode, year: yr, item });
+    }
+
+    function closePmScheduleModal() {
+      const modal = document.getElementById('pmScheduleModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function openPmScheduleModal(idx, monthOpt) {
+      const it = (state.pmItems || [])[idx];
+      if (!it) return;
+      const yr = state.targetYear;
+      const yKey = String(yr);
+      const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
+      let targetMonth = Number(monthOpt);
+      if (!targetMonth || targetMonth < 1 || targetMonth > 12) {
+        const pendingM = Object.keys(sch).map(Number).filter(m => sch[String(m)] === 'V').sort((a, b) => a - b)[0];
+        const anyM = Object.keys(sch).map(Number).filter(m => sch[String(m)] === 'V' || sch[String(m)] === 'O').sort((a, b) => a - b)[0];
+        targetMonth = pendingM || anyM || calMonth || (new Date().getMonth() + 1);
+      }
+      document.getElementById('editPmSchIdx').value = idx;
+      document.getElementById('pmSchCodeBadge').textContent = `${it.code || ''} · 民國 ${yr} 年 · ${it.cycle || ''}`;
+      document.getElementById('pmSchTitle').textContent = `🔧 ${it.name || ''}`;
+      document.getElementById('pmSchMonth').value = String(targetMonth);
+      document.getElementById('pmSchOwner').value = it.owner || '';
+      document.getElementById('pmSchNote').value = it.note || '';
+      onPmSchMonthChange();
+      const modal = document.getElementById('pmScheduleModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function onPmSchMonthChange() {
+      const idx = Number(document.getElementById('editPmSchIdx').value);
+      const it = (state.pmItems || [])[idx];
+      if (!it) return;
+      const yr = state.targetYear;
+      const yKey = String(yr);
+      const m = Number(document.getElementById('pmSchMonth').value) || 1;
+      const mKey = String(m);
+      const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
+      const st = sch[mKey] || sch[m] || '';
+      document.getElementById('pmSchStatus').value = (st === 'O' || st === 'V') ? st : 'V';
+      document.getElementById('pmSchDate').value = getPmScheduledDateForMonth(it, yr, m);
+    }
+
+    function savePmScheduleModal() {
+      const idx = Number(document.getElementById('editPmSchIdx').value);
+      const it = (state.pmItems || [])[idx];
+      if (!it) return;
+      const selMonth = Number(document.getElementById('pmSchMonth').value) || 1;
+      const status = document.getElementById('pmSchStatus').value;
+      const pickedDate = parseFlexibleDate(document.getElementById('pmSchDate').value);
+      const owner = document.getElementById('pmSchOwner').value.trim();
+      const note = document.getElementById('pmSchNote').value.trim();
+
+      let yr = state.targetYear;
+      let targetMonth = selMonth;
+      if (pickedDate) {
+        const [dY, dM] = pickedDate.split('-').map(Number);
+        const dRoc = dY - 1911;
+        if (dRoc >= 100 && dRoc <= 250) yr = dRoc;
+        if (dM >= 1 && dM <= 12) targetMonth = dM;
+      }
+
+      const origYKey = String(state.targetYear);
+      const origMKey = String(selMonth);
+      const yKey = String(yr);
+      const mKey = String(targetMonth);
+
+      if (!it.schedulesByYear) it.schedulesByYear = {};
+      if (!it.completedAtByYear) it.completedAtByYear = {};
+      if (!it.scheduledDatesByYear) it.scheduledDatesByYear = {};
+      if (!it.schedulesByYear[yKey]) it.schedulesByYear[yKey] = {};
+      if (!it.completedAtByYear[yKey]) it.completedAtByYear[yKey] = {};
+      if (!it.scheduledDatesByYear[yKey]) it.scheduledDatesByYear[yKey] = {};
+
+      // 若透過日期選擇器移到同年度不同月份，同步搬移原月份排程日期
+      if (pickedDate && (yKey !== origYKey || mKey !== origMKey)) {
+        if (it.scheduledDatesByYear[origYKey] && it.scheduledDatesByYear[origYKey][origMKey]) {
+          delete it.scheduledDatesByYear[origYKey][origMKey];
+        }
+        if (it.schedulesByYear[origYKey] && it.schedulesByYear[origYKey][origMKey] === 'V') {
+          delete it.schedulesByYear[origYKey][origMKey];
+        }
+      }
+
+      if (status === 'O' || status === 'V') {
+        it.schedulesByYear[yKey][mKey] = status;
+        if (status === 'O') {
+          if (!it.completedAtByYear[yKey][mKey]) {
+            it.completedAtByYear[yKey][mKey] = formatPmTimestamp();
+          }
+        } else {
+          delete it.completedAtByYear[yKey][mKey];
+        }
+      } else {
+        delete it.schedulesByYear[yKey][mKey];
+        delete it.completedAtByYear[yKey][mKey];
+      }
+
+      if (pickedDate && status !== '') {
+        it.scheduledDatesByYear[yKey][mKey] = pickedDate;
+        it.scheduledDate = pickedDate;
+      } else {
+        delete it.scheduledDatesByYear[yKey][mKey];
+        if (it.scheduledDate && it.scheduledDate.startsWith(`${yr + 1911}-${String(targetMonth).padStart(2, '0')}-`)) {
+          it.scheduledDate = '';
+        }
+      }
+
+      it.owner = owner;
+      it.note = note;
+      it.customEdited = true;
+
+      closePmScheduleModal();
+      renderAll();
+      pushState(`✅ 已更新 PM排程「${it.name}」${pickedDate ? ' (' + pickedDate + ')' : ''}`);
+      syncPmToSheet('updatePmItem', { prevCode: it.code, year: yr, item: it });
+    }
+
+    function openFullPmModalFromSchedule() {
+      const idx = Number(document.getElementById('editPmSchIdx').value);
+      closePmScheduleModal();
+      if (idx >= 0) openPmModal(idx);
     }
 
     function delPmItem(idx) {
@@ -1544,7 +2030,7 @@
     function toggleRt(idx) {
       if (!state.routines || !state.routines[idx]) return;
       state.routines[idx].status = state.routines[idx].status === '完成' ? '待辦' : '完成';
-      renderPm();
+      renderAll();
       pushState('行政例行作業已更新');
     }
 
@@ -1560,9 +2046,11 @@
       document.getElementById('editRtIdx').value = idx;
       const r = isEdit
         ? list[idx]
-        : { seq: String(list.length + 1), dueDay: '', name: '', status: '待辦', path: '' };
+        : { seq: String(list.length + 1), dueDay: '', execDay: 1, name: '', status: '待辦', path: '' };
       document.getElementById('nRtSeq').value = r.seq != null ? r.seq : '';
       document.getElementById('nRtDueDay').value = r.dueDay || '';
+      const execDayEl = document.getElementById('nRtExecDay');
+      if (execDayEl) execDayEl.value = Math.min(31, Math.max(1, Number(r.execDay) || 1));
       document.getElementById('nRtName').value = r.name || '';
       document.getElementById('nRtStatus').value = r.status === '完成' ? '完成' : '待辦';
       document.getElementById('nRtPath').value = r.path || '';
@@ -1578,9 +2066,12 @@
       if (!dueDay || !name) { alert('請填寫期限與作業名稱！'); return; }
       if (!Array.isArray(state.routines)) state.routines = [];
       const seqRaw = document.getElementById('nRtSeq').value.trim();
+      const execDayRaw = Number((document.getElementById('nRtExecDay') || {}).value);
+      const execDay = Number.isFinite(execDayRaw) ? Math.min(31, Math.max(1, Math.round(execDayRaw))) : 1;
       const item = {
         seq: seqRaw || String(idx >= 0 ? (idx + 1) : (state.routines.length + 1)),
         dueDay,
+        execDay,
         name,
         status: document.getElementById('nRtStatus').value === '完成' ? '完成' : '待辦',
         path: document.getElementById('nRtPath').value.trim()
@@ -1588,7 +2079,7 @@
       if (idx >= 0) state.routines[idx] = item;
       else state.routines.push(item);
       closeRtModal();
-      renderPm();
+      renderAll();
       pushState(idx >= 0 ? '✅ 已更新每月行政例行作業' : '✅ 已新增每月行政例行作業');
     }
 
@@ -1600,7 +2091,7 @@
         : `確定要刪除例行作業「${r.name}」嗎？`;
       if (!confirm(msg)) return;
       state.routines.splice(idx, 1);
-      renderPm();
+      renderAll();
       pushState('🗑️ 已刪除每月行政例行作業');
     }
 
@@ -2184,6 +2675,112 @@
     function toggleDispTask(sIdx, tId) { const p = state.dispatch.staff[sIdx]; if (p.assignedIds.includes(tId)) p.assignedIds = p.assignedIds.filter(x => x !== tId); else p.assignedIds.push(tId); pushState(); }
     function changeDispShift(sIdx, v) { const p = state.dispatch.staff[sIdx]; p.shift = v; if (SHIFT_HOURS_MAP[v] !== undefined) p.attendHours = SHIFT_HOURS_MAP[v]; pushState(); }
 
+    function autoBalanceDispatchHours() {
+      if (!isAdminUser()) return;
+      const items = (state.dispatch && state.dispatch.items) || [];
+      const staff = (state.dispatch && state.dispatch.staff) || [];
+      if (!staff.length) return;
+
+      const byId = new Map(items.map(it => [it.id, it]));
+      const isSpec = p => ['曾嘉輝', '陳柏宇', '葉維謹'].includes(p.name) || p.role === '專員';
+      const calcSum = p => (p.assignedIds || []).reduce((acc, id) => {
+        const it = byId.get(id);
+        return acc + (it ? getEffectiveItemHours(it) : 0);
+      }, 0);
+
+      // 正規化所有工項工時（差假/出勤鎖定 0h；其餘工項整數 >= 2h）
+      items.forEach(it => {
+        it.hours = isZeroHourDispItem(it) ? 0 : Math.max(2, Math.round(Number(it.hours) || 2));
+      });
+
+      // 先確保工作班不誤勾 3 號文書，且出勤 0h 僅保留 0h 訊息工項
+      staff.forEach(p => {
+        const att = Math.max(0, Math.round(Number(p.attendHours) || 0));
+        const ids = Array.from(new Set((p.assignedIds || []).filter(id => byId.has(id))));
+        if (att === 0) {
+          p.assignedIds = ids.filter(id => isZeroHourDispItem(byId.get(id)));
+        } else {
+          p.assignedIds = ids.filter(id => isSpec(p) || id !== 3);
+        }
+      });
+
+      // Pass 1：若有同仁超時且其勾選的工項 > 2h，優先以 1h 單位往下微調（最低 2h）以盡量保留原勾選工項
+      for (let guard = 0; guard < 200; guard++) {
+        let worstOver = 0;
+        let worstPerson = null;
+        staff.forEach(p => {
+          const att = Math.max(0, Math.round(Number(p.attendHours) || 0));
+          const over = calcSum(p) - att;
+          if (over > worstOver) {
+            worstOver = over;
+            worstPerson = p;
+          }
+        });
+        if (!worstPerson) break;
+        const shrinkable = (worstPerson.assignedIds || [])
+          .map(id => byId.get(id))
+          .filter(it => it && !isZeroHourDispItem(it) && it.hours > 2)
+          .sort((a, b) => b.hours - a.hours);
+        if (!shrinkable.length) break;
+        shrinkable[0].hours -= 1;
+      }
+
+      // Pass 2：確保每位同仁嚴格滿足 出勤工時 >= 工作時數；若出勤 >= 2h 但未指派工作則自動補派合適工項
+      const workItems = items.filter(it => !isZeroHourDispItem(it));
+      staff.forEach(p => {
+        const att = Math.max(0, Math.round(Number(p.attendHours) || 0));
+        if (att <= 0) return;
+        const zeroIds = (p.assignedIds || []).filter(id => isZeroHourDispItem(byId.get(id)));
+        const checkedWorkIds = (p.assignedIds || []).filter(id => {
+          const it = byId.get(id);
+          return it && !isZeroHourDispItem(it) && (isSpec(p) || id !== 3);
+        });
+        const kept = [];
+        let used = 0;
+        // 專員若有勾選 3 號文書則優先保留
+        const orderedChecked = isSpec(p)
+          ? [...checkedWorkIds.filter(id => id === 3), ...checkedWorkIds.filter(id => id !== 3)]
+          : checkedWorkIds;
+        orderedChecked.forEach(id => {
+          const h = getEffectiveItemHours(byId.get(id));
+          if (used + h <= att) {
+            kept.push(id);
+            used += h;
+          }
+        });
+        // 若出勤 >= 2h 卻沒有任何工作時數，從可指派工項中自動補派（不超標）
+        if (att >= 2 && used === 0) {
+          const candidates = workItems.filter(it => isSpec(p) || it.id !== 3);
+          const orderedCand = isSpec(p)
+            ? [...candidates.filter(it => it.id === 3), ...candidates.filter(it => it.id !== 3)]
+            : candidates;
+          orderedCand.forEach(it => {
+            if (!kept.includes(it.id) && used + it.hours <= att) {
+              kept.push(it.id);
+              used += it.hours;
+            }
+          });
+        }
+        p.assignedIds = [...zeroIds, ...kept];
+      });
+
+      // Pass 3：在全員皆不超時的前提下，平均微幅補齊工項整數時數（單位 1h），貼近實際出勤上限
+      for (let guard = 0; guard < 120; guard++) {
+        const growable = workItems
+          .filter(it => {
+            const assignees = staff.filter(p => (p.assignedIds || []).includes(it.id));
+            if (!assignees.length) return false;
+            return assignees.every(p => calcSum(p) + 1 <= Math.max(0, Math.round(Number(p.attendHours) || 0)));
+          })
+          .sort((a, b) => a.hours - b.hours);
+        if (!growable.length) break;
+        growable[0].hours += 1;
+      }
+
+      renderDisp();
+      pushState('✨ 已自動平衡全課 12 人派工工時（全員符合 出勤 ≥ 工作）');
+    }
+
     // --- 全部渲染函式 ---
     function renderAll() {
       if (!isAdminUser()) {
@@ -2266,57 +2863,80 @@
         byDate[dateStr].push(evt);
       };
 
-      // 1. 本月 PM定檢項目（含 V 待辦 / O 完工與完工日期）
+      // 1. 本月 PM定檢項目（優先顯示於指定 scheduledDate，未指定則預設當月 1 號；支援點擊編輯日期/狀態/負責人/備註）
       const monthPmItems = [];
       (state.pmItems || []).forEach((it, idx) => {
         const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
         const comp = (it.completedAtByYear && it.completedAtByYear[yKey]) || {};
-        const v = sch[mKey];
-        if (v === 'V' || v === 'O') {
-          const ts = comp[mKey] || '';
-          monthPmItems.push({ idx, code: it.code, name: it.name, status: v, completedAt: ts });
-          if (v === 'O' && ts) {
+        const v = sch[mKey] || sch[month] || '';
+        const schedDate = getPmScheduledDateForMonth(it, rocYear, month);
+        if (v === 'V' || v === 'O' || (schedDate && schedDate.startsWith(monthPrefix))) {
+          const effStatus = (v === 'O' || v === 'V') ? v : 'V';
+          const ts = comp[mKey] || comp[month] || '';
+          monthPmItems.push({
+            idx,
+            code: it.code,
+            name: it.name,
+            status: effStatus,
+            completedAt: ts,
+            scheduledDate: schedDate,
+            owner: it.owner || '',
+            note: it.note || ''
+          });
+
+          let displayDate = '';
+          if (schedDate && schedDate.startsWith(monthPrefix)) {
+            displayDate = schedDate;
+          } else if (effStatus === 'O' && ts) {
             const tm = ts.match(/^(\d{2})\/(\d{2})/);
             if (tm && Number(tm[1]) === month) {
               const dNum = Math.min(daysInMonth, Math.max(1, Number(tm[2])));
-              pushEvt(formatDateYmd(yearAd, month, dNum), {
-                kind: 'pm_done',
-                badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-                icon: '✅',
-                label: `PM(O) ${it.name}`,
-                sub: `${it.code}｜完工 ${ts}`,
-                action: () => switchTab('pm')
-              });
+              displayDate = formatDateYmd(yearAd, month, dNum);
             }
           }
+          if (!displayDate) displayDate = formatDateYmd(yearAd, month, 1);
+
+          const isO = effStatus === 'O';
+          const subParts = [it.code || ''];
+          if (schedDate) subParts.push(`排程 ${schedDate}`);
+          else subParts.push('預設當月1號（點擊可指定日期）');
+          if (it.owner) subParts.push(`負責人：${it.owner}`);
+          if (isO && ts) subParts.push(`完工 ${ts}`);
+          if (it.note) subParts.push(`備註：${it.note}`);
+
+          pushEvt(displayDate, {
+            kind: 'pm',
+            pmIdx: idx,
+            pmMonth: month,
+            status: effStatus,
+            badge: isO
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+              : 'bg-amber-100 text-amber-900 border-amber-300',
+            icon: isO ? '✅' : '🔧',
+            label: `PM(${effStatus}) ${it.name}`,
+            sub: subParts.filter(Boolean).join('｜')
+          });
         }
       });
-      const pendingPmList = monthPmItems.filter(x => x.status === 'V');
-      if (pendingPmList.length > 0) {
-        const firstDayStr = formatDateYmd(yearAd, month, 1);
-        pendingPmList.slice(0, 2).forEach(pm => {
-          pushEvt(firstDayStr, {
-            kind: 'pm_pending',
-            badge: 'bg-amber-100 text-amber-900 border-amber-200',
-            icon: '🔧',
-            label: `PM(V) ${pm.name}`,
-            sub: `${pm.code}｜本月應檢待辦`,
-            action: () => switchTab('pm')
-          });
-        });
-        if (pendingPmList.length > 2) {
-          pushEvt(firstDayStr, {
-            kind: 'pm_pending_more',
-            badge: 'bg-amber-50 text-amber-800 border-amber-300',
-            icon: '🔧',
-            label: `另有 ${pendingPmList.length - 2} 項本月 PM(V)`,
-            sub: `共 ${pendingPmList.length} 項待辦，可點「PM定檢萬年曆」檢視`,
-            action: () => switchTab('pm')
-          });
-        }
-      }
 
-      // 2. 機組大修排程起訖區間
+      // 2. 每月固定行政例行作業（青綠色標籤，預設每月 1 號，支援點擊修改執行日與內容）
+      (state.routines || []).forEach((r, rtIdx) => {
+        const execDay = Math.min(daysInMonth, Math.max(1, Number(r.execDay) || 1));
+        const dStr = formatDateYmd(yearAd, month, execDay);
+        const isDone = r.status === '完成';
+        pushEvt(dStr, {
+          kind: 'routine',
+          rtIdx,
+          badge: isDone
+            ? 'bg-teal-50 text-teal-800 border-teal-200'
+            : 'bg-teal-100 text-teal-900 border-teal-300',
+          icon: '📋',
+          label: `行政例行：${r.name || ''}`,
+          sub: `期限：${r.dueDay || '每月'}｜月曆日：每月 ${execDay} 號｜狀態：${r.status || '待辦'}${r.path ? '｜' + r.path : ''}`
+        });
+      });
+
+      // 3. 機組大修排程起訖區間
       const oh = state.overhaul || {};
       const ohStart = parseFlexibleDate(oh.startDate);
       const ohEnd = parseFlexibleDate(oh.endDate);
@@ -2358,7 +2978,7 @@
         }
       }
 
-      // 3. 採購案件預定交貨日 / 開標日
+      // 4. 採購案件預定交貨日 / 開標日
       const today = new Date(); today.setHours(0, 0, 0, 0);
       (state.procurements || []).forEach(p => {
         const dueStr = parseFlexibleDate(p.dueDate);
@@ -2394,12 +3014,12 @@
         }
       });
 
-      // 4. 手動新增的日期提醒（純 Firebase Firestore）
+      // 5. 手動新增的日期提醒（純 Firebase Firestore）
       const manualCatStyle = {
         '📌 一般提醒': 'bg-sky-100 text-sky-900 border-sky-200',
         '⚡ 停電檢修': 'bg-rose-100 text-rose-900 border-rose-300',
         '🔬 外部試驗': 'bg-indigo-100 text-indigo-900 border-indigo-200',
-        '📝 交辦事項': 'bg-teal-100 text-teal-900 border-teal-200'
+        '📝 交辦事項': 'bg-cyan-100 text-cyan-900 border-cyan-200'
       };
       (state.calendarEvents || []).forEach(ev => {
         const dStr = parseFlexibleDate(ev.date);
@@ -2430,12 +3050,13 @@
 
       const pmDoneCnt = monthPmItems.filter(x => x.status === 'O').length;
       const pmPendingCnt = monthPmItems.filter(x => x.status === 'V').length;
+      const rtCnt = (state.routines || []).length;
       const manualCnt = Object.values(byDate).reduce((a, arr) => a + arr.filter(x => x.kind === 'manual').length, 0);
       const procCnt = Object.values(byDate).reduce((a, arr) => a + arr.filter(x => x.kind === 'proc' || x.kind === 'proc_bid').length, 0);
       const statsEl = document.getElementById('calMonthStats');
-      if (statsEl) statsEl.textContent = `本月彙整：PM ${monthPmItems.length} 項｜採購 ${procCnt} 筆｜手動提醒 ${manualCnt} 則`;
+      if (statsEl) statsEl.textContent = `本月彙整：PM ${monthPmItems.length} 項｜行政例行 ${rtCnt} 項｜採購 ${procCnt} 筆｜手動提醒 ${manualCnt} 則`;
 
-      // 本月 PM定檢總覽帶（清楚呈現所有本月排定的 PM項目與 V/O 狀態）
+      // 本月 PM定檢總覽帶（支援點擊直接彈出編輯視窗指定幾月幾號、切換 V/O、填寫負責人與備註）
       const pmStrip = document.getElementById('calMonthPmStrip');
       if (pmStrip) {
         if (monthPmItems.length === 0) {
@@ -2443,14 +3064,16 @@
         } else {
           pmStrip.innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="font-bold text-amber-950">🔧 本月排定 PM定檢（共 ${monthPmItems.length} 項｜<span class="text-emerald-700">✅ O 完工 ${pmDoneCnt}</span>／<span class="text-amber-700">⏳ V 待辦 ${pmPendingCnt}</span>）</div>
-              <button type="button" onclick="switchTab('pm')" class="text-sky-700 font-bold hover:underline shrink-0">前往 PM定檢萬年曆編輯 →</button>
+              <div class="font-bold text-amber-950">🔧 本月排定 PM定檢（共 ${monthPmItems.length} 項｜<span class="text-emerald-700">✅ O 完工 ${pmDoneCnt}</span>／<span class="text-amber-700">⏳ V 待辦 ${pmPendingCnt}</span>｜點擊任一項可指定排程日期與編輯）</div>
+              <button type="button" onclick="switchTab('pm')" class="text-sky-700 font-bold hover:underline shrink-0">前往 PM定檢萬年曆 →</button>
             </div>
             <div class="flex flex-wrap gap-1.5 max-h-[96px] overflow-y-auto pr-1">
               ${monthPmItems.map(pm => {
                 const isO = pm.status === 'O';
-                return `<button type="button" onclick="switchTab('pm')" title="${escapeHtml(pm.code)} ${escapeHtml(pm.name)}${pm.completedAt ? '｜完工 ' + escapeHtml(pm.completedAt) : ''}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-colors ${isO ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'}">
+                const dayBadge = pm.scheduledDate ? pm.scheduledDate.slice(5).replace('-', '/') : '';
+                return `<button type="button" onclick="openPmScheduleModal(${pm.idx}, ${calMonth})" title="${escapeHtml(pm.code)} ${escapeHtml(pm.name)}${pm.scheduledDate ? '｜排程 ' + escapeHtml(pm.scheduledDate) : '｜未指定日期（預設1號）'}${pm.owner ? '｜負責人 ' + escapeHtml(pm.owner) : ''}${pm.note ? '｜備註 ' + escapeHtml(pm.note) : ''}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-colors ${isO ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'}">
                   <span class="font-mono-num px-1 rounded ${isO ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'} text-[10px]">${pm.status}</span>
+                  ${dayBadge ? `<span class="font-mono-num text-[10px] text-sky-700 bg-sky-50 px-1 rounded">${escapeHtml(dayBadge)}</span>` : ''}
                   <span class="truncate max-w-[200px]">${escapeHtml(pm.name)}</span>
                   ${isO && pm.completedAt ? `<span class="text-[9px] font-mono-num text-emerald-700">${escapeHtml(pm.completedAt)}</span>` : ''}
                 </button>`;
@@ -2490,7 +3113,15 @@
               <span class="text-[10px] text-slate-300 hover:text-sky-600 font-bold" title="點擊檢視或新增當日提醒">+</span>
             </div>
             <div class="space-y-1 flex-1">
-              ${visibleEvts.map(ev => `<div title="${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`).join('')}
+              ${visibleEvts.map(ev => {
+                if (ev.kind === 'pm') {
+                  return `<div onclick="event.stopPropagation(); openPmScheduleModal(${ev.pmIdx}, ${ev.pmMonth})" title="點擊編輯排程日期與狀態｜${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate hover:brightness-95 ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`;
+                }
+                if (ev.kind === 'routine') {
+                  return `<div onclick="event.stopPropagation(); openRtModal(${ev.rtIdx})" title="點擊修改行政例行執行日與內容｜${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate hover:brightness-95 ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`;
+                }
+                return `<div title="${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`;
+              }).join('')}
               ${moreCnt > 0 ? `<div class="text-[10px] font-bold text-sky-700 pl-1">+ 還有 ${moreCnt} 項...</div>` : ''}
             </div>
           </div>
@@ -2536,6 +3167,24 @@
               <button type="button" onclick="editCalEvent('${safeId}')" class="text-sky-700 font-bold hover:underline">編輯</button>
               <button type="button" onclick="delCalEvent('${safeId}')" class="text-rose-700 font-bold hover:underline">刪除</button>
             </div>
+          </div>`;
+        }
+        if (ev.kind === 'pm') {
+          return `<div class="p-3 rounded-xl border ${ev.badge} flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold">${ev.icon} ${escapeHtml(ev.label)}</div>
+              ${ev.sub ? `<div class="text-[11px] opacity-85 mt-0.5">${escapeHtml(ev.sub)}</div>` : ''}
+            </div>
+            <button type="button" onclick="closeCalDayModal(); openPmScheduleModal(${ev.pmIdx}, ${ev.pmMonth})" class="px-2.5 py-1 rounded-lg bg-white/90 border border-current text-[11px] font-bold hover:bg-white shrink-0">✏️ 編輯排程</button>
+          </div>`;
+        }
+        if (ev.kind === 'routine') {
+          return `<div class="p-3 rounded-xl border ${ev.badge} flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold">${ev.icon} ${escapeHtml(ev.label)}</div>
+              ${ev.sub ? `<div class="text-[11px] opacity-85 mt-0.5">${escapeHtml(ev.sub)}</div>` : ''}
+            </div>
+            <button type="button" onclick="closeCalDayModal(); openRtModal(${ev.rtIdx})" class="px-2.5 py-1 rounded-lg bg-white/90 border border-teal-400 text-teal-900 text-[11px] font-bold hover:bg-white shrink-0">✏️ 修改日期</button>
           </div>`;
         }
         return `<div class="p-3 rounded-xl border ${ev.badge} flex items-start justify-between gap-2">
@@ -2741,7 +3390,10 @@
       const rtList = state.routines || [];
       document.getElementById('rtBody').innerHTML = rtList.length === 0
         ? `<tr><td colspan="6" class="py-5 text-center text-xs text-slate-400">尚無每月固定行政例行作業，請點選右上角「+ 新增例行作業」建立</td></tr>`
-        : rtList.map((r, i) => `<tr><td class="py-2.5 px-4 text-slate-500 font-mono-num">${escapeHtml(r.seq != null ? r.seq : (i + 1))}</td><td class="py-2.5 px-4 font-mono-num font-bold text-amber-700">${escapeHtml(r.dueDay || '')}</td><td class="py-2.5 px-4 font-bold text-slate-800">${escapeHtml(r.name || '')}</td><td class="py-2.5 px-4 text-center"><button type="button" onclick="toggleRt(${i})" class="px-3 py-1 rounded-full font-bold text-[11px] ${r.status === '完成' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm' : 'bg-slate-100 text-slate-600 border border-slate-300'}">${escapeHtml(r.status || '待辦')}</button></td><td class="py-2.5 px-4 text-xs text-slate-500 truncate max-w-[250px]" title="${escapeHtml(r.path || '')}">${escapeHtml(r.path || '')}</td><td class="py-2.5 px-4 text-right whitespace-nowrap space-x-2 text-[11px]"><button type="button" onclick="openRtModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delRtItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`).join('');
+        : rtList.map((r, i) => {
+            const execDay = Math.min(31, Math.max(1, Number(r.execDay) || 1));
+            return `<tr><td class="py-2.5 px-4 text-slate-500 font-mono-num">${escapeHtml(r.seq != null ? r.seq : (i + 1))}</td><td class="py-2.5 px-4 font-mono-num font-bold text-amber-700">${escapeHtml(r.dueDay || '')}<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[10px]">月曆 ${execDay} 號</span></td><td class="py-2.5 px-4 font-bold text-slate-800">${escapeHtml(r.name || '')}</td><td class="py-2.5 px-4 text-center"><button type="button" onclick="toggleRt(${i})" class="px-3 py-1 rounded-full font-bold text-[11px] ${r.status === '完成' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm' : 'bg-slate-100 text-slate-600 border border-slate-300'}">${escapeHtml(r.status || '待辦')}</button></td><td class="py-2.5 px-4 text-xs text-slate-500 truncate max-w-[250px]" title="${escapeHtml(r.path || '')}">${escapeHtml(r.path || '')}</td><td class="py-2.5 px-4 text-right whitespace-nowrap space-x-2 text-[11px]"><button type="button" onclick="openRtModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delRtItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`;
+          }).join('');
       const rows = [];
       pmItems.forEach((it, i) => {
         const inc = isPmIncluded(it, yr);
@@ -2752,27 +3404,35 @@
         if (pmFilter === 'pending' && !Object.values(sch).includes('V')) return;
         if (kw && !String(it.code || '').toLowerCase().includes(kw) && !String(it.name || '').toLowerCase().includes(kw)) return;
         const titleHtml = getPmDisplayName(it, yr);
+        const metaChips = [];
+        if (it.scheduledDate) metaChips.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-mono-num text-[10px]">📅 ${escapeHtml(it.scheduledDate)}</span>`);
+        if (it.owner) metaChips.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px]">👤 ${escapeHtml(it.owner)}</span>`);
+        if (it.note) metaChips.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] truncate max-w-[200px]" title="${escapeHtml(it.note)}">📝 ${escapeHtml(it.note)}</span>`);
         const mC = Array.from({ length: 12 }, (_, mI) => {
           const m = mI + 1;
           const mKey = String(m);
           const v = sch[mKey] || sch[m] || '';
           const ts = comp[mKey] || comp[m] || '';
+          const mSchedDate = getPmScheduledDateForMonth(it, yr, m);
+          const mShortDay = mSchedDate ? mSchedDate.slice(5).replace('-', '/') : '';
           let css = 'bg-white border-slate-200 text-slate-300 hover:bg-slate-100';
           let tip = `${yr}年${m}月：點擊排入待辦 (V)`;
           if (v === 'O') {
             css = 'bg-emerald-100 text-emerald-800 border-emerald-400 font-bold shadow-sm';
-            tip = `${yr}年${m}月 已完工${ts ? '｜完工時間：' + ts : ''}（點擊取消 O 切回 V，Shift+點擊清空）`;
+            tip = `${yr}年${m}月 已完工${mSchedDate ? '｜排程 ' + mSchedDate : ''}${ts ? '｜完工時間：' + ts : ''}（點擊取消 O 切回 V，Shift+點擊清空）`;
           } else if (v === 'V') {
             css = 'bg-amber-100 text-amber-900 border-amber-400 font-bold shadow-sm';
-            tip = `${yr}年${m}月 待辦 (V)（點擊切換為完工 O 並自動記錄時間，Shift+點擊清空）`;
+            tip = `${yr}年${m}月 待辦 (V)${mSchedDate ? '｜排程 ' + mSchedDate : ''}（點擊切換為完工 O 並自動記錄時間，Shift+點擊清空）`;
           }
-          const tsHtml = (v === 'O' && ts)
+          const subTagHtml = (v === 'O' && ts)
             ? `<span class="block text-[9px] leading-tight font-mono-num text-emerald-700 mt-0.5 whitespace-nowrap">${ts}</span>`
-            : '';
-          return `<td class="py-1 px-1 text-center align-top"><div class="inline-flex flex-col items-center"><button type="button" onclick="togglePm(${i},${m},event)" title="${tip}" class="w-7 h-6 rounded border text-[11px] transition-colors ${css}">${v || '-'}</button>${tsHtml}</div></td>`;
+            : (mShortDay
+                ? `<button type="button" onclick="openPmScheduleModal(${i},${m})" title="點擊修改排程日期 (${mSchedDate})" class="block text-[9px] leading-tight font-mono-num text-sky-700 hover:underline mt-0.5 whitespace-nowrap">${mShortDay}</button>`
+                : '');
+          return `<td class="py-1 px-1 text-center align-top"><div class="inline-flex flex-col items-center"><button type="button" onclick="togglePm(${i},${m},event)" title="${tip}" class="w-7 h-6 rounded border text-[11px] transition-colors ${css}">${v || '-'}</button>${subTagHtml}</div></td>`;
         }).join('');
         const st = !hasSch ? (inc ? '⚪ 依規未排' : '⚪ 非本年') : (Object.values(sch).includes('V') ? '🔵 待辦' : '🟢 完工');
-        rows.push(`<tr class="${hasSch || inc ? '' : 'opacity-45'}"><td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold whitespace-nowrap">${it.code}</td><td class="py-2.5 px-3 font-bold text-slate-800">${titleHtml}</td><td class="py-2.5 px-2 text-slate-500 whitespace-nowrap">${it.cycle || ''}</td><td class="py-2.5 px-2 font-bold ${inc ? 'text-emerald-600' : 'text-slate-400'} text-center">${inc ? 'Y' : 'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600 whitespace-nowrap">${st}</td><td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2"><button type="button" onclick="openPmModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delPmItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`);
+        rows.push(`<tr class="${hasSch || inc ? '' : 'opacity-45'}"><td class="py-2.5 px-3 font-mono-num text-sky-700 font-bold whitespace-nowrap">${it.code}</td><td class="py-2.5 px-3 font-bold text-slate-800"><button type="button" onclick="openPmScheduleModal(${i})" title="點擊指定排程日期、切換 V/O、填寫負責人與備註" class="text-left hover:text-sky-700 transition-colors cursor-pointer">${titleHtml}</button>${metaChips.length ? `<div class="flex flex-wrap gap-1 mt-1">${metaChips.join('')}</div>` : ''}</td><td class="py-2.5 px-2 text-slate-500 whitespace-nowrap">${it.cycle || ''}</td><td class="py-2.5 px-2 font-bold ${inc ? 'text-emerald-600' : 'text-slate-400'} text-center">${inc ? 'Y' : 'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600 whitespace-nowrap">${st}</td><td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2"><button type="button" onclick="openPmScheduleModal(${i})" class="text-indigo-600 font-bold hover:underline">排程</button><button type="button" onclick="openPmModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delPmItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`);
       });
       document.getElementById('pmBody').innerHTML = rows.join('');
     }
@@ -2857,14 +3517,28 @@
         const sum = (p.assignedIds || []).reduce((a, id) => { const f = itms.find(w => w.id === id); return a + (f ? getEffectiveItemHours(f) : 0); }, 0);
         const att = Math.round(Number(p.attendHours) || 0);
         const chips = itms.map(w => `<button type="button" onclick="toggleDispTask(${sIdx}, ${w.id})" class="w-7 h-7 rounded-lg font-mono-num text-xs font-bold border ${(p.assignedIds || []).includes(w.id) ? 'bg-sky-600 text-white border-sky-700' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}">${w.id}</button>`).join('');
-        const isShort = att < sum;
-        const res = (att === 0 && sum === 0) ? '⚪ 差假' : (att >= sum && !isShort ? '🟢 達標' : `🔴 出勤缺${sum - att}h`);
+        const isOver = att < sum;
+        const diff = att - sum;
+        let res = '';
+        let sumTone = 'text-slate-700';
+        if (att === 0 && sum === 0) {
+          res = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">⚪ 差假</span>`;
+        } else if (isOver) {
+          sumTone = 'text-rose-700';
+          res = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 whitespace-nowrap" title="指派工作時數超過出勤工時，請取消部分工項或調整工項時數">⚠️ 指派超時 (超額 ${sum - att}h)</span>`;
+        } else if (att >= sum && sum > 0) {
+          sumTone = 'text-emerald-700';
+          res = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">✅ 達標 (餘 ${diff}h)</span>`;
+        } else {
+          sumTone = 'text-amber-700';
+          res = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">⏳ 未派工 (餘 ${att}h)</span>`;
+        }
         const hasCustomShift = p.shift && !SHIFT_OPTIONS.some(o => o.value === p.shift);
         const shiftOptsHtml = [
           ...SHIFT_OPTIONS.map(o => `<option value="${o.value}" ${p.shift === o.value ? 'selected' : ''}>${o.label}</option>`),
           ...(hasCustomShift ? [`<option value="${p.shift}" selected>${p.shift} (自訂)</option>`] : [])
         ].join('');
-        return `<tr><td class="py-3 px-4 font-bold text-slate-900">${p.name}</td><td class="py-3 px-2 text-slate-500">${p.team}</td><td class="py-3 px-2"><select onchange="changeDispShift(${sIdx}, this.value)" class="border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-mono-num bg-slate-50 focus:outline-none">${shiftOptsHtml}</select></td><td class="py-3 px-3"><div class="flex flex-wrap gap-1.5">${chips}</div></td><td class="py-3 px-2 text-center font-mono-num font-bold text-slate-700">${sum} / ${att}</td><td class="py-3 px-4 text-right font-bold text-xs">${res}</td></tr>`;
+        return `<tr class="${isOver ? 'bg-rose-50/40' : ''}"><td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">${p.name}</td><td class="py-3 px-2 text-slate-500 whitespace-nowrap">${p.team}</td><td class="py-3 px-2"><select onchange="changeDispShift(${sIdx}, this.value)" class="border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-mono-num bg-slate-50 focus:outline-none">${shiftOptsHtml}</select></td><td class="py-3 px-3"><div class="flex flex-wrap gap-1.5">${chips}</div></td><td class="py-3 px-2 text-center font-mono-num font-bold ${sumTone} whitespace-nowrap">${sum} / ${att}</td><td class="py-3 px-4 text-right font-bold text-xs">${res}</td></tr>`;
       }).join('');
       const dObj = new Date((state.dispatch.date || '2026-12-04') + 'T00:00:00');
       const head = `${dObj.getMonth() + 1}/${dObj.getDate()}(${['日', '一', '二', '三', '四', '五', '六'][dObj.getDay()]})`;
