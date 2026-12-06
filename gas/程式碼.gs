@@ -29,9 +29,16 @@ const COL_YEAR_STATUS = 22;   // V: 年度狀態
 const COL_COMPLETED_DATE = 23;// W: 完成日期
 const COL_NOTE = 24;          // X: 備註與跨年度週期說明
 
-function jsonOut_(obj) {
+function jsonOut_(obj, callbackName) {
+  const jsonText = JSON.stringify(obj);
+  const cb = String(callbackName || '').trim();
+  if (cb && /^[A-Za-z_$][A-Za-z0-9_$.]{0,60}$/.test(cb)) {
+    return ContentService
+      .createTextOutput(cb + '(' + jsonText + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
   return ContentService
-    .createTextOutput(JSON.stringify(obj))
+    .createTextOutput(jsonText)
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -146,18 +153,19 @@ function assertAdmin_(payload) {
 }
 
 function doGet(e) {
+  const params = (e && e.parameter) || {};
+  const cb = params.callback || '';
   try {
-    const params = (e && e.parameter) || {};
     const action = String(params.action || 'getPmItems');
     if (action === 'ping') {
-      return jsonOut_({ ok: true, title: 'PM定檢萬年曆 API', sheet: PM_SHEET_NAME, version: '2.2' });
+      return jsonOut_({ ok: true, title: 'PM定檢萬年曆與設備圖庫 API', sheet: PM_SHEET_NAME, eqSheet: EQ_SHEET_NAME, version: '2.3' }, cb);
     }
     if (action === 'getPmItems') {
       const sheet = getPmSheet_();
       const targetYear = Number(params.year || sheet.getRange('C3').getValue() || 116);
       const endRow = findPmSectionEndRow_(sheet);
       if (endRow < PM_DATA_START_ROW) {
-        return jsonOut_({ ok: true, year: targetYear, items: [] });
+        return jsonOut_({ ok: true, year: targetYear, items: [] }, cb);
       }
       const rowCount = endRow - PM_DATA_START_ROW + 1;
       const values = sheet.getRange(PM_DATA_START_ROW, 1, rowCount, COL_NOTE).getDisplayValues();
@@ -197,14 +205,14 @@ function doGet(e) {
           completedAt: completedAt
         });
       }
-      return jsonOut_({ ok: true, year: targetYear, count: items.length, items: items });
+      return jsonOut_({ ok: true, year: targetYear, count: items.length, items: items }, cb);
     }
     if (action === 'getEquipments') {
-      return jsonOut_(handleGetEquipments_());
+      return jsonOut_(handleGetEquipments_(), cb);
     }
-    return jsonOut_({ ok: false, error: 'Unsupported action: ' + action });
+    return jsonOut_({ ok: false, error: 'Unsupported action: ' + action }, cb);
   } catch (err) {
-    return jsonOut_({ ok: false, error: err.message });
+    return jsonOut_({ ok: false, error: err.message }, cb);
   }
 }
 

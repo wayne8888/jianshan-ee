@@ -38,7 +38,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow shrink-0">⚡</div>
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.6</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.7</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -368,8 +368,9 @@
               <button type="button" onclick="setEqView('table')" id="eqView-table" class="px-2.5 py-1 rounded-md text-slate-600 font-bold text-xs">📋 表格</button>
             </div>
             <button type="button" id="btnEqSyncSheet" data-admin-only="true" onclick="syncEquipmentsFromSheet(true)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">☁️ 同步試算表圖庫</button>
-            <label class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shadow-sm cursor-pointer">⬆️ 匯入備品 JSON<input type="file" accept=".json" onchange="importEqJson(event)" class="hidden"></label>
-            <button type="button" onclick="openBatchEqModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">📥 批次匯入 (Excel)</button>
+            <button type="button" id="btnEqApiConfig" data-admin-only="true" onclick="configureAppsScriptUrl()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button>
+            <label class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shadow-sm cursor-pointer">📂 匯入 Excel / JSON<input type="file" accept=".xlsx,.xls,.csv,.tsv,.json" onchange="importEqJson(event)" class="hidden"></label>
+            <button type="button" onclick="openBatchEqModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">📋 貼上批次匯入</button>
             <button type="button" onclick="openEqModal()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">+ 新增單筆</button>
           </div>
         </div>
@@ -2196,6 +2197,83 @@
       if (trimmed) syncPmFromSheet(true);
     }
 
+    function fetchAppsScriptJsonp(fullUrl, timeoutMs = 15000) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__eeGasCb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const script = document.createElement('script');
+        let settled = false;
+        const cleanup = () => {
+          settled = true;
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+        const timer = setTimeout(() => {
+          if (settled) return;
+          cleanup();
+          reject(new Error('JSONP 連線逾時（請確認 Apps Script 部署權限為「所有人」）'));
+        }, timeoutMs);
+        window[cbName] = (payload) => {
+          if (settled) return;
+          cleanup();
+          resolve(payload);
+        };
+        script.onerror = () => {
+          if (settled) return;
+          cleanup();
+          reject(new Error('無法載入 Apps Script 端點（權限未設「所有人」、網址已失效或網路阻擋）'));
+        };
+        const sep = fullUrl.includes('?') ? '&' : '?';
+        script.src = `${fullUrl}${sep}callback=${encodeURIComponent(cbName)}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function fetchAppsScriptJson(baseUrl, queryParams = {}) {
+      const qs = new URLSearchParams({ ...queryParams, t: String(Date.now()) }).toString();
+      const fullUrl = `${baseUrl}?${qs}`;
+      try {
+        const resp = await fetch(fullUrl, {
+          method: 'GET',
+          mode: 'cors',
+          credentials: 'omit',
+          redirect: 'follow',
+          cache: 'no-store'
+        });
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status} ${resp.statusText || ''}`.trim());
+        }
+        const text = await resp.text();
+        try {
+          return JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error('Apps Script 回傳非 JSON 內容（常見原因：部署權限未設為「所有人」導致導向 Google 登入頁，或程式碼尚未建立新版本部署）');
+        }
+      } catch (fetchErr) {
+        // 若瀏覽器 CORS / 多帳號轉址造成 Failed to fetch，自動改以 JSONP 備援重試
+        try {
+          return await fetchAppsScriptJsonp(fullUrl);
+        } catch (jsonpErr) {
+          const baseMsg = fetchErr && fetchErr.message ? fetchErr.message : String(fetchErr);
+          throw new Error(`${baseMsg}｜備援通道：${jsonpErr && jsonpErr.message ? jsonpErr.message : jsonpErr}`);
+        }
+      }
+    }
+
+    function formatAppsScriptFetchError(url, err) {
+      const msg = err && err.message ? err.message : String(err);
+      return [
+        `從 Google 試算表同步失敗：${msg}`,
+        '',
+        '【快速排查 3 步驟】',
+        '1. 開啟試算表 → 擴充功能 → Apps Script → 點右上角「部署」→「管理部署作業」→ 確認「誰可以存取」為【所有人 (Anyone)】、「執行身分」為【我】。',
+        '2. 若有更新過程式碼.gs，請在「管理部署作業」點 ✏️ 編輯 → 版本改選【建立新版本】→ 按「部署」。',
+        '3. 也可直接點選「📂 匯入 Excel / JSON」按鈕，直接選擇本機 .xlsx / .csv 檔案同步！',
+        '',
+        `目前綁定端點：${url}`
+      ].join('\n');
+    }
+
     async function syncPmFromSheet(showAlertIfMissing = false) {
       if (!isAdminUser()) return;
       const url = (state.appsScriptUrl || '').trim();
@@ -2207,8 +2285,7 @@
       }
       try {
         showToast('☁️ 正在從 Google 試算表同步 PM定檢萬年曆...');
-        const resp = await fetch(`${url}?action=getPmItems&year=${encodeURIComponent(state.targetYear)}&t=${Date.now()}`);
-        const data = await resp.json();
+        const data = await fetchAppsScriptJson(url, { action: 'getPmItems', year: String(state.targetYear) });
         if (!data || !data.ok || !Array.isArray(data.items)) {
           throw new Error((data && data.error) || '試算表回傳格式異常');
         }
@@ -2246,7 +2323,7 @@
         showToast(`☁️ 已從試算表同步 ${state.pmItems.length} 項 PM定檢項目`);
       } catch (err) {
         console.error('試算表同步失敗:', err);
-        if (showAlertIfMissing) alert('從 Google 試算表同步失敗：' + err.message);
+        if (showAlertIfMissing) alert(formatAppsScriptFetchError(url, err));
       }
     }
 
@@ -3036,38 +3113,150 @@
     }
     function delEq(idx) { if (confirm('確定刪除此設備？')) { state.equipments.splice(idx, 1); renderEq(); pushState('已刪除設備'); } }
     function openBatchEqModal() { document.getElementById('batchEqTextarea').value = ''; document.getElementById('batchEqModal').classList.remove('hidden'); document.getElementById('batchEqModal').classList.add('flex'); }
-    function importEqJson(evt) {
+    function loadSheetJsOnce() {
+      if (window.XLSX) return Promise.resolve(window.XLSX);
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+        s.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error('Excel 解析元件載入失敗'));
+        s.onerror = () => reject(new Error('無法載入 Excel 解析元件（請檢查網路或改用 CSV / JSON 匯入）'));
+        document.head.appendChild(s);
+      });
+    }
+
+    function parseCsvRows(text, delim = ',') {
+      const rows = [];
+      let row = [];
+      let cur = '';
+      let inQuote = false;
+      const clean = String(text || '').replace(/^\uFEFF/, '');
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        if (inQuote) {
+          if (ch === '"' && clean[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQuote = false;
+          else cur += ch;
+        } else if (ch === '"') {
+          inQuote = true;
+        } else if (ch === delim) {
+          row.push(cur.trim());
+          cur = '';
+        } else if (ch === '\n' || ch === '\r') {
+          if (ch === '\r' && clean[i + 1] === '\n') i++;
+          row.push(cur.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = [];
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur !== '' || row.length > 0) {
+        row.push(cur.trim());
+        if (row.some(c => c !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    function mapEqRowArrayToItems(rows) {
+      const out = [];
+      for (let i = 0; i < rows.length; i++) {
+        const cols = (rows[i] || []).map(v => String(v == null ? '' : v).trim());
+        const c0 = cols[0] || '';
+        if (!c0 && !cols[1] && !cols[2]) continue;
+        if (c0 === '設備系統分類' || c0 === '設備名稱' || cols[1] === 'SAP物料編號') continue;
+        const linkVal = cols[6] || '';
+        const is7Col = EQ_SYSTEM_CATEGORIES.includes(c0) || /^[A-Z]{2}\d{6,}/i.test(cols[1] || '') || cols.length >= 6;
+        if (is7Col) {
+          out.push({
+            type: normalizeEqCategory({ type: c0, name: cols[2] || '' }),
+            sapNo: cols[1] || '',
+            name: cols[2] || c0,
+            maker: cols[3] || '',
+            warehouse: cols[4] || '未登錄庫位',
+            stock: cols[5] || '',
+            link: linkVal,
+            images: extractEqImages({ link: linkVal }),
+            unit: '', phase: '', isolation: ''
+          });
+        }
+      }
+      return out;
+    }
+
+    function mergeImportedEquipments(incoming) {
+      if (!Array.isArray(state.equipments)) state.equipments = [];
+      const indexMap = new Map();
+      state.equipments.forEach((x, idx) => {
+        const key = `${(x.sapNo || '').trim()}|${(x.warehouse || '').trim()}|${(x.name || '').trim()}`;
+        indexMap.set(key, idx);
+      });
+      let added = 0;
+      let updated = 0;
+      incoming.forEach(item => {
+        if (!item || !item.name) return;
+        const normItem = {
+          ...item,
+          type: normalizeEqCategory(item),
+          images: Array.isArray(item.images) && item.images.length ? item.images.slice() : extractEqImages(item)
+        };
+        const key = `${(normItem.sapNo || '').trim()}|${(normItem.warehouse || '').trim()}|${(normItem.name || '').trim()}`;
+        if (indexMap.has(key)) {
+          const prevIdx = indexMap.get(key);
+          const prev = state.equipments[prevIdx];
+          // 若既有資料已有 Drive 縮圖連結而匯入檔僅有檔名，自動保留既有縮圖網址
+          const keepImages = normItem.images.length ? normItem.images : (Array.isArray(prev.images) ? prev.images : extractEqImages(prev));
+          const keepLink = extractEqImages({ link: normItem.link }).length ? normItem.link : (prev.link || normItem.link || '');
+          state.equipments[prevIdx] = { ...prev, ...normItem, link: keepLink, images: keepImages };
+          updated++;
+        } else {
+          indexMap.set(key, state.equipments.length);
+          state.equipments.push(normItem);
+          added++;
+        }
+      });
+      renderEq();
+      pushState(`☁️ 匯入完成：新增 ${added} 筆、更新 ${updated} 筆（總計 ${state.equipments.length} 筆，已同步至管理員 Firestore）`);
+    }
+
+    async function importEqJson(evt) {
       if (!isAdminUser()) return;
       const file = evt && evt.target && evt.target.files ? evt.target.files[0] : null;
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
+      const fname = (file.name || '').toLowerCase();
+      try {
+        if (fname.endsWith('.xlsx') || fname.endsWith('.xls')) {
+          showToast('📊 正在解析 Excel 檔案...');
+          const XLSX = await loadSheetJsOnce();
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const targetSheetName = wb.SheetNames.includes('設備圖面及庫位') ? '設備圖面及庫位' : wb.SheetNames[0];
+          const ws = wb.Sheets[targetSheetName];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          const incoming = mapEqRowArrayToItems(rows);
+          if (incoming.length === 0) { alert('Excel 內未讀到有效的 7 欄設備清冊資料！'); return; }
+          mergeImportedEquipments(incoming);
+        } else if (fname.endsWith('.csv') || fname.endsWith('.tsv')) {
+          const text = await file.text();
+          const rows = parseCsvRows(text, fname.endsWith('.tsv') ? '\t' : ',');
+          const incoming = mapEqRowArrayToItems(rows);
+          if (incoming.length === 0) { alert('CSV/TSV 內未讀到有效的設備清冊資料！'); return; }
+          mergeImportedEquipments(incoming);
+        } else {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
           const incoming = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.equipments) ? parsed.equipments : null);
           if (!incoming || incoming.length === 0) { alert('JSON 檔案內無有效設備資料陣列！'); return; }
-          if (!Array.isArray(state.equipments)) state.equipments = [];
-          const seen = new Set(state.equipments.map(x => `${(x.sapNo || '').trim()}|${(x.warehouse || '').trim()}|${(x.name || '').trim()}`));
-          let added = 0;
-          incoming.forEach(item => {
-            if (!item || !item.name) return;
-            const key = `${(item.sapNo || '').trim()}|${(item.warehouse || '').trim()}|${(item.name || '').trim()}`;
-            if (!seen.has(key)) {
-              seen.add(key);
-              state.equipments.push({ ...item, type: normalizeEqCategory(item), images: Array.isArray(item.images) ? item.images.slice() : extractEqImages(item) });
-              added++;
-            }
-          });
-          renderEq();
-          pushState(`☁️ 已安全匯入 ${added} 筆備品至管理員專屬 Firestore（總計 ${state.equipments.length} 筆）`);
-        } catch (err) {
-          alert('JSON 讀取失敗：' + err.message);
-        } finally {
-          if (evt && evt.target) evt.target.value = '';
+          mergeImportedEquipments(incoming);
         }
-      };
-      reader.readAsText(file);
+      } catch (err) {
+        console.error('匯入備品檔案失敗:', err);
+        alert('匯入失敗：' + (err && err.message ? err.message : err));
+      } finally {
+        if (evt && evt.target) evt.target.value = '';
+      }
     }
+
     function processBatchEq() {
       const raw = document.getElementById('batchEqTextarea').value.trim();
       if (!raw) return;
@@ -3117,13 +3306,12 @@
       if (!isAdminUser()) return;
       const url = (state.appsScriptUrl || '').trim();
       if (!isValidAppsScriptUrl(url)) {
-        if (showAlert) alert('尚未綁定 Google Apps Script /exec 網址。請先於「PM定檢萬年曆」點選「⚙️ 試算表API」設定您的程式碼.gs 部署網址。');
+        if (showAlert) alert('尚未綁定 Google Apps Script /exec 網址。請點選右側「⚙️ 試算表API」設定您的程式碼.gs 部署網址，或直接使用「📂 匯入 Excel / JSON」。');
         return;
       }
       try {
         showToast('☁️ 正在從 Google 試算表同步「設備圖面及庫位」...');
-        const resp = await fetch(`${url}?action=getEquipments&t=${Date.now()}`);
-        const data = await resp.json();
+        const data = await fetchAppsScriptJson(url, { action: 'getEquipments' });
         if (!data || !data.ok || !Array.isArray(data.items)) {
           throw new Error((data && data.error) || '試算表回傳格式異常');
         }
@@ -3134,7 +3322,7 @@
         pushState(`☁️ 已從試算表同步 ${data.items.length} 筆設備圖面及庫位`);
       } catch (err) {
         console.error('同步設備圖庫失敗:', err);
-        if (showAlert) alert('從 Google 試算表同步失敗：' + err.message);
+        if (showAlert) alert(formatAppsScriptFetchError(url, err));
       }
     }
 
