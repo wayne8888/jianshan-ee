@@ -38,7 +38,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow shrink-0">⚡</div>
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.7</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.8</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -54,13 +54,15 @@
       </div>
     </div>
     <nav class="p-3 flex gap-1.5 lg:gap-0 lg:block lg:space-y-1 overflow-x-auto whitespace-nowrap lg:whitespace-normal">
+      <!-- 共享首頁：維運總覽儀表板（管理員與已核准同仁皆可使用） -->
+      <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="hidden nav-btn nav-active w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 shrink-0"><span>📊</span><span>維運總覽儀表板</span></button>
       <!-- 一般同仁專用採購導航（僅 role != 'admin' 顯示） -->
       <button type="button" onclick="openProcurementView('發包')" id="nav-proc-contract" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📂</span><span>發包採購追蹤</span></button>
       <button type="button" onclick="openProcurementView('小額')" id="nav-proc-small" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>小額採購及驗收追蹤</span></button>
-      <!-- 管理員全功能導航（一般同仁登入後完全移除不渲染） -->
-      <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" data-admin-only="true" class="hidden nav-btn nav-active w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 shrink-0"><span>📊</span><span>維運總覽儀表板</span></button>
+      <!-- 管理員與已核准同仁共享分頁 -->
       <button type="button" onclick="switchTab('memo')" id="nav-memo" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0 text-left"><span>📝</span><span>長期追蹤與設備備忘錄看板</span></button>
       <button type="button" onclick="switchTab('pm')" id="nav-pm" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📅</span><span>PM定檢萬年曆</span></button>
+      <!-- 管理員專屬導航（一般同仁登入後完全移除不渲染） -->
       <button type="button" onclick="switchTab('overhaul')" id="nav-overhaul" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🔧</span><span>機組大修 (自訂日期)</span></button>
       <button type="button" onclick="switchTab('procurement')" id="nav-procurement" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>採購與發包看板</span></button>
       <button type="button" onclick="switchTab('dispatch')" id="nav-dispatch" data-admin-only="true" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>👥</span><span>日誌與派工 (AI拆解)</span></button>
@@ -93,8 +95,8 @@
     </div>
     <div id="cloudSyncAlert" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 text-xs font-bold leading-relaxed flex flex-wrap items-center justify-between gap-2 shadow-xs"></div>
 
-    <!-- TAB 1: 總覽（6 張核心 KPI 卡片 + 每月維運與待辦提醒月曆） -->
-    <section id="tab-dashboard" data-admin-only="true" class="hidden tab-panel space-y-6">
+    <!-- TAB 1: 總覽（6 張核心 KPI 卡片 + 每月維運與待辦提醒月曆，管理員與已核准同仁皆可使用） -->
+    <section id="tab-dashboard" class="hidden tab-panel space-y-6">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-sky-600 shadow-sm"><div class="text-xs font-bold text-slate-600">🛠️ <span id="dashYrTxt">116</span>年定檢總應檢數</div><div id="kpiTotPm" class="text-2xl font-bold font-mono-num text-slate-900 mt-2">0 項</div><div id="kpiDonePm" class="text-xs font-bold text-sky-700 mt-1 font-mono-num">已完成 0 項 (達成率 0.0%)</div></div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 border-t-4 border-t-amber-500 shadow-sm"><div class="text-xs font-bold text-slate-600">⚠️ 定檢待執行 / 進行中</div><div id="kpiRemPm" class="text-2xl font-bold font-mono-num text-amber-600 mt-2">0 項</div><div id="kpiRemPmSub" class="text-xs text-slate-500 mt-1 font-mono-num">含 0 項工單 (0 次檢核)</div></div>
@@ -112,7 +114,7 @@
               <h2 class="text-base font-bold text-sky-950">📅 每月維運與待辦提醒月曆</h2>
               <span id="calMonthTitle" class="px-2.5 py-0.5 rounded-lg bg-white border border-sky-200 text-sky-800 font-mono-num font-bold text-xs shadow-2xs">民國 115 年 12 月</span>
             </div>
-            <p class="text-[11px] text-slate-600 mt-1">自動匯聚當月 PM定檢（支援指定日期）、行政例行作業、機組大修排程、採購交貨／開標日；點擊任一標籤或日期即可編輯或新增提醒</p>
+            <p class="text-[11px] text-slate-600 mt-1">自動匯聚當月 PM定檢（支援指定日期）、行政例行作業、<span data-admin-only="true">機組大修排程、</span>採購交貨／開標日；點擊任一標籤或日期即可編輯或新增提醒</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <div class="inline-flex items-center bg-white rounded-xl border border-slate-200 p-0.5 shadow-2xs">
@@ -131,7 +133,7 @@
             <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-bold">🔧 PM定檢待辦 (V)</span>
             <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">✅ PM定檢完工 (O)</span>
             <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-900 border border-teal-300 font-bold">📋 行政例行作業</span>
-            <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200 font-bold">🟣 機組大修排程</span>
+            <span data-admin-only="true" class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200 font-bold">🟣 機組大修排程</span>
             <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 font-bold">🛒 採購交貨 / 開標日</span>
             <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200 font-bold">📌 手動日期提醒</span>
           </div>
@@ -425,7 +427,7 @@
               <h2 class="text-base font-bold text-indigo-950">🛡️ 同仁操作異動審核與還原中心</h2>
               <span id="auditCountBadge" class="px-2.5 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-800 font-mono-num text-xs font-bold">待審 0 筆</span>
             </div>
-            <p class="text-[11px] text-slate-600 mt-1">即時監聽一般同仁於 4 大開放頁面（發包採購、小額採購、備忘錄看板、PM定檢萬年曆）之新增／修改／刪除紀錄；僅保留最新 50 筆並自動清除最舊紀錄，核准或還原後立即釋放快照空間。</p>
+            <p class="text-[11px] text-slate-600 mt-1">即時監聽一般同仁於 5 大開放頁面（維運總覽月曆、發包採購、小額採購、備忘錄看板、PM定檢萬年曆）之新增／修改／刪除紀錄；僅保留最新 50 筆並自動清除最舊紀錄，核准或還原後立即釋放快照空間。</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="text" id="auditSearch" oninput="renderAuditLogs()" placeholder="🔍 搜尋操作人、摘要或集合..." class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 sm:w-56 focus:outline-none focus:border-indigo-500">
@@ -433,6 +435,7 @@
         </div>
         <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 text-xs">
           <button type="button" onclick="setAuditFilter('all')" id="auditFilter-all" class="audit-f-btn px-3 py-1 rounded-lg bg-slate-800 text-white font-bold">全部頁面</button>
+          <button type="button" onclick="setAuditFilter('維運總覽儀表板')" id="auditFilter-維運總覽儀表板" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">📊 維運總覽月曆</button>
           <button type="button" onclick="setAuditFilter('發包採購追蹤')" id="auditFilter-發包採購追蹤" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">📂 發包採購追蹤</button>
           <button type="button" onclick="setAuditFilter('小額採購及驗收追蹤')" id="auditFilter-小額採購及驗收追蹤" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">🛒 小額採購</button>
           <button type="button" onclick="setAuditFilter('長期追蹤與設備備忘錄看板')" id="auditFilter-長期追蹤與設備備忘錄看板" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">📝 備忘錄看板</button>
@@ -859,12 +862,12 @@
   </div>
 
   <!-- === 每月月曆：當日明細與手動提醒新增/編輯 Modal === -->
-  <div id="calDayModal" data-admin-only="true" onclick="if(event.target===this) closeCalDayModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+  <div id="calDayModal" onclick="if(event.target===this) closeCalDayModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
       <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
         <div>
           <h3 class="text-base font-bold text-slate-900" id="calDayModalTitle">📅 當日維運與待辦提醒</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">檢視當日大修、採購、PM定檢與手動提醒（直接存入 Firebase Firestore）</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">檢視當日<span data-admin-only="true">大修、</span>採購、PM定檢與手動提醒（直接存入 Firebase Firestore）</p>
         </div>
         <button type="button" onclick="closeCalDayModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
       </div>
@@ -993,7 +996,8 @@
       procurements: true,
       memoTasks: true,
       quickMemos: true,
-      sysLinks: true
+      sysLinks: true,
+      calendarEvents: true
     };
     const cloudSyncErrors = {};
 
@@ -1267,17 +1271,19 @@
       window._tt = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 2400);
     }
 
-    // 嚴格角色權限隔離：一般電機課同仁（role != 'admin'）僅保留 4 大核心頁面（發包採購、小額採購、長期追蹤與設備備忘錄看板、PM定檢萬年曆），其餘管理分頁 DOM 與路由完全移除
+    // 嚴格角色權限隔離：一般電機課同仁（role != 'admin'）保留 5 大核心頁面（維運總覽儀表板、發包採購、小額採購、長期追蹤與設備備忘錄看板、PM定檢萬年曆），其餘管理分頁 DOM 與路由完全移除
     function applyRoleAccess(isAdmin) {
       if (roleAccessApplied) return;
       roleAccessApplied = true;
       if (!isAdmin) {
         document.querySelectorAll('[data-admin-only="true"]').forEach(el => el.remove());
+        const navD = document.getElementById('nav-dashboard');
         const navC = document.getElementById('nav-proc-contract');
         const navS = document.getElementById('nav-proc-small');
         const navM = document.getElementById('nav-memo');
         const navP = document.getElementById('nav-pm');
         const yrBox = document.getElementById('targetYearBox');
+        if (navD) navD.classList.remove('hidden');
         if (navC) navC.classList.remove('hidden');
         if (navS) navS.classList.remove('hidden');
         if (navM) navM.classList.remove('hidden');
@@ -1285,8 +1291,8 @@
         if (yrBox) yrBox.classList.remove('hidden');
         const heroTitle = document.getElementById('heroTitle');
         const heroSub = document.getElementById('heroSubtitle');
-        if (heroTitle) heroTitle.textContent = '採購、備忘錄與 PM定檢萬年曆';
-        if (heroSub) heroSub.textContent = '電機課同仁專屬採購追蹤、長期備忘錄與 PM定檢萬年曆看板（即時同步雲端 Firestore）';
+        if (heroTitle) heroTitle.textContent = '維運總覽、採購、備忘錄與 PM定檢萬年曆';
+        if (heroSub) heroSub.textContent = '電機課同仁專屬維運總覽月曆、採購追蹤、備忘錄與 PM定檢萬年曆看板（即時同步雲端 Firestore）';
         const params = new URLSearchParams(window.location.search);
         const reqTab = (params.get('tab') || '').trim();
         const hash = window.location.hash;
@@ -1298,14 +1304,18 @@
           switchTab('pm');
           return;
         }
-        const initSub = (params.get('sub') === 'small' || params.get('type') === '小額' || hash === '#small') ? '小額' : '發包';
+        if (reqTab === 'procurement' || hash === '#contract' || hash === '#small' || params.get('sub') === 'small' || params.get('type') === '小額') {
+          const initSub = (params.get('sub') === 'small' || params.get('type') === '小額' || hash === '#small') ? '小額' : '發包';
+          openProcurementView(initSub);
+          return;
+        }
         // 清除任何試圖透過網址參數進入未授權頁面的參數
-        if ((params.has('tab') && !['procurement', 'memo', 'pm'].includes(reqTab)) || (hash && !['#small', '#contract', '#memo', '#pm'].includes(hash))) {
+        if ((params.has('tab') && !['dashboard', 'procurement', 'memo', 'pm'].includes(reqTab)) || (hash && !['#dashboard', '#small', '#contract', '#memo', '#pm'].includes(hash))) {
           try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
         }
-        openProcurementView(initSub);
+        switchTab('dashboard');
       } else {
-        document.querySelectorAll('nav [data-admin-only="true"], #nav-memo, #nav-pm, #targetYearBox').forEach(el => el.classList.remove('hidden'));
+        document.querySelectorAll('nav [data-admin-only="true"], #nav-dashboard, #nav-memo, #nav-pm, #targetYearBox').forEach(el => el.classList.remove('hidden'));
         const navC = document.getElementById('nav-proc-contract');
         const navS = document.getElementById('nav-proc-small');
         if (navC) navC.remove();
@@ -1339,16 +1349,20 @@
           switchTab('pm');
           return;
         }
-        if (hash && hash !== '#contract' && hash !== '#small') {
+        if (hash === '#contract' || hash === '#small') {
+          openProcurementView(hash === '#small' ? '小額' : '發包');
+          return;
+        }
+        if (hash && hash !== '#dashboard') {
           try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
         }
-        openProcurementView(hash === '#small' ? '小額' : procFilter);
+        switchTab('dashboard');
       }
     }
     window.addEventListener('hashchange', enforceRouteGuard);
     window.addEventListener('popstate', enforceRouteGuard);
 
-    // --- 4 大共用開放頁面 Firestore 集合即時訂閱 + 同仁異動稽核 (audit_logs) ---
+    // --- 5 大共用開放頁面 Firestore 集合即時訂閱 + 同仁異動稽核 (audit_logs) ---
     async function commitCollectionItems(colName, items, idPrefix) {
       if (!Array.isArray(items) || items.length === 0) return;
       const chunkSize = 400;
@@ -1356,7 +1370,7 @@
         const batch = db.batch();
         items.slice(i, i + chunkSize).forEach((item, offset) => {
           const idx = i + offset;
-          const docId = (item && item._id) ? String(item._id) : `${idPrefix}_${String(idx + 1).padStart(4, '0')}`;
+          const docId = (item && (item._id || item.id)) ? String(item._id || item.id) : `${idPrefix}_${String(idx + 1).padStart(4, '0')}`;
           const payload = cleanForFirestore({ ...item, order: item && item.order != null ? item.order : idx });
           batch.set(db.collection(colName).doc(docId), payload);
         });
@@ -1375,7 +1389,8 @@
           { col: 'quick_memos', items: Array.isArray(d.quickMemos) ? d.quickMemos : DEFAULT_QUICK_MEMOS, prefix: 'qm' },
           { col: 'sys_links', items: Array.isArray(d.sysLinks) ? d.sysLinks : DEFAULT_SYS_LINKS, prefix: 'link' },
           { col: 'pm_items', items: (Array.isArray(d.pmItems) && d.pmItems.length > 0) ? d.pmItems : buildDefaultPmItems(), prefix: 'pm' },
-          { col: 'pm_routines', items: Array.isArray(d.routines) ? d.routines : [], prefix: 'rt' }
+          { col: 'pm_routines', items: Array.isArray(d.routines) ? d.routines : [], prefix: 'rt' },
+          { col: 'calendar_events', items: (Array.isArray(d.calendarEvents) ? d.calendarEvents : []).filter(ev => ev && ev.title && ev.date), prefix: 'cal' }
         ];
         let migratedAny = false;
         for (const t of targets) {
@@ -1515,6 +1530,22 @@
         console.error('pm_meta 訂閱失敗:', err);
         showCloudSyncError('pm_meta', err);
       }));
+
+      // 8. 首頁每月維運與待辦提醒月曆（手動提醒事項）
+      sharedUnsubs.push(db.collection('calendar_events').onSnapshot(snap => {
+        clearCloudSyncError('calendar_events');
+        sharedLoading.calendarEvents = false;
+        state.calendarEvents = snap.docs
+          .map(d => ({ ...d.data(), id: d.id, _id: d.id }))
+          .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+        renderAll();
+      }, err => {
+        sharedLoading.calendarEvents = false;
+        state.calendarEvents = [];
+        console.error('calendar_events 訂閱失敗:', err);
+        showCloudSyncError('calendar_events', err);
+        renderAll();
+      }));
     }
 
     function subscribeMainState() {
@@ -1527,7 +1558,6 @@
             state.overhaul = d.overhaul || { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] };
             state.dispatch = d.dispatch || { date: '2026-12-04', items: [], staff: [] };
             state.equipments = mergeDefaultEquipments(d.equipments);
-            state.calendarEvents = Array.isArray(d.calendarEvents) ? d.calendarEvents : [];
             if (!calInitFromTargetYear && d.targetYear) {
               state.targetYear = Number(d.targetYear) || 116;
               calYear = state.targetYear + 1911;
@@ -1549,7 +1579,6 @@
               overhaul: state.overhaul,
               dispatch: state.dispatch,
               equipments: state.equipments,
-              calendarEvents: state.calendarEvents,
               sharedCollectionsMigrated: true
             }, { merge: true });
             migrateMainStateToSharedCollections({});
@@ -1686,7 +1715,7 @@
         el.innerHTML = `<div class="py-12 text-center bg-white rounded-2xl border border-slate-200 space-y-1.5">
           <div class="text-2xl">🛡️</div>
           <div class="text-sm font-bold text-slate-700">${auditLogsList.length === 0 ? '目前尚無待審核的同仁操作異動紀錄' : '查無符合篩選條件的異動紀錄'}</div>
-          <div class="text-xs text-slate-400">一般同仁於發包採購、小額採購、備忘錄看板或 PM定檢萬年曆進行新增／修改／刪除時，將即時顯示於此處供審核與一鍵還原</div>
+          <div class="text-xs text-slate-400">一般同仁於維運總覽月曆、發包採購、小額採購、備忘錄看板或 PM定檢萬年曆進行新增／修改／刪除時，將即時顯示於此處供審核與一鍵還原</div>
         </div>`;
         return;
       }
@@ -2050,7 +2079,6 @@
         overhaul: state.overhaul,
         dispatch: state.dispatch,
         equipments: state.equipments,
-        calendarEvents: state.calendarEvents || [],
         sharedCollectionsMigrated: true
       };
       setDoc(db.collection('control_room').doc('main_state'), adminPayload, { merge: true })
@@ -2058,9 +2086,9 @@
         .catch(err => console.error('control_room/main_state 寫入失敗:', err));
     }
     function switchTab(id) {
-      const allowedMemberTabs = ['procurement', 'memo', 'pm'];
+      const allowedMemberTabs = ['dashboard', 'procurement', 'memo', 'pm'];
       if (!isAdminUser() && !allowedMemberTabs.includes(id)) {
-        openProcurementView(procFilter);
+        switchTab('dashboard');
         return;
       }
       const targetPanel = document.getElementById('tab-' + id);
@@ -2070,6 +2098,7 @@
       document.querySelectorAll('.nav-btn').forEach(b => { b.classList.remove('nav-active'); b.classList.add('bg-transparent'); });
       const navEl = document.getElementById('nav-' + id);
       if (navEl) navEl.classList.add('nav-active');
+      if (id === 'dashboard') renderDashboard();
       if (id === 'procurement') renderProc();
       if (id === 'memo') renderMemo();
       if (id === 'pm') renderPm();
@@ -2759,6 +2788,7 @@
           await commitCollectionItems('sys_links', state.sysLinks || [], 'link');
           await commitCollectionItems('pm_items', state.pmItems || [], 'pm');
           await commitCollectionItems('pm_routines', state.routines || [], 'rt');
+          await commitCollectionItems('calendar_events', state.calendarEvents || [], 'cal');
           await setDoc(db.collection('pm_meta').doc('config'), { targetYear: Number(state.targetYear) || 116 });
           showToast('✅ 成功還原資料庫並同步所有共用集合！');
           switchTab('dashboard');
@@ -3658,6 +3688,7 @@
     // --- 全部渲染函式 ---
     function renderAll() {
       if (!isAdminUser()) {
+        renderDashboard();
         renderProc();
         renderMemo();
         renderPm();
@@ -3810,50 +3841,57 @@
         });
       });
 
-      // 3. 機組大修排程起訖區間
-      const oh = state.overhaul || {};
-      const ohStart = parseFlexibleDate(oh.startDate);
-      const ohEnd = parseFlexibleDate(oh.endDate);
-      if (ohStart && ohEnd && ohStart <= ohEnd) {
-        const sDt = new Date(ohStart + 'T00:00:00');
-        const eDt = new Date(ohEnd + 'T00:00:00');
-        const ohTasksByDay = {};
-        (oh.tasks || []).forEach(t => {
-          const mt = String(t.title || '').match(/\[Day\s*(\d+)/i);
-          if (mt) {
-            const dn = Number(mt[1]);
-            if (!ohTasksByDay[dn]) ohTasksByDay[dn] = [];
-            ohTasksByDay[dn].push(String(t.title || '').replace(/^\[Day[^\]]*\]\s*/i, '').trim());
-          }
-        });
-        for (let d = 1; d <= daysInMonth; d++) {
-          const curStr = formatDateYmd(yearAd, month, d);
-          if (curStr >= ohStart && curStr <= ohEnd) {
-            const curDt = new Date(curStr + 'T00:00:00');
-            const dayIdx = Math.round((curDt - sDt) / 86400000) + 1;
-            const totalDays = Math.round((eDt - sDt) / 86400000) + 1;
-            const isStart = curStr === ohStart;
-            const isEnd = curStr === ohEnd;
-            const dayTaskList = ohTasksByDay[dayIdx] || [];
-            const titleText = isStart
-              ? `大修開工 ${oh.unit || ''} (Day 1/${totalDays})`
-              : (isEnd ? `大修竣工 ${oh.unit || ''} (Day ${dayIdx}/${totalDays})` : `${oh.unit || '機組'} 大修 Day ${dayIdx}`);
-            pushEvt(curStr, {
-              kind: 'overhaul',
-              badge: (isStart || isEnd)
-                ? 'bg-purple-600 text-white border-purple-700'
-                : 'bg-purple-100 text-purple-800 border-purple-200',
-              icon: '🟣',
-              label: titleText,
-              sub: dayTaskList.length ? dayTaskList.join('；') : `${oh.unit || ''} ${oh.days || ''} (${ohStart} ~ ${ohEnd})`,
-              action: () => switchTab('overhaul')
-            });
+      // 3. 機組大修排程起訖區間（僅管理員檢視）
+      if (isAdminUser()) {
+        const oh = state.overhaul || {};
+        const ohStart = parseFlexibleDate(oh.startDate);
+        const ohEnd = parseFlexibleDate(oh.endDate);
+        if (ohStart && ohEnd && ohStart <= ohEnd) {
+          const sDt = new Date(ohStart + 'T00:00:00');
+          const eDt = new Date(ohEnd + 'T00:00:00');
+          const ohTasksByDay = {};
+          (oh.tasks || []).forEach(t => {
+            const mt = String(t.title || '').match(/\[Day\s*(\d+)/i);
+            if (mt) {
+              const dn = Number(mt[1]);
+              if (!ohTasksByDay[dn]) ohTasksByDay[dn] = [];
+              ohTasksByDay[dn].push(String(t.title || '').replace(/^\[Day[^\]]*\]\s*/i, '').trim());
+            }
+          });
+          for (let d = 1; d <= daysInMonth; d++) {
+            const curStr = formatDateYmd(yearAd, month, d);
+            if (curStr >= ohStart && curStr <= ohEnd) {
+              const curDt = new Date(curStr + 'T00:00:00');
+              const dayIdx = Math.round((curDt - sDt) / 86400000) + 1;
+              const totalDays = Math.round((eDt - sDt) / 86400000) + 1;
+              const isStart = curStr === ohStart;
+              const isEnd = curStr === ohEnd;
+              const dayTaskList = ohTasksByDay[dayIdx] || [];
+              const titleText = isStart
+                ? `大修開工 ${oh.unit || ''} (Day 1/${totalDays})`
+                : (isEnd ? `大修竣工 ${oh.unit || ''} (Day ${dayIdx}/${totalDays})` : `${oh.unit || '機組'} 大修 Day ${dayIdx}`);
+              pushEvt(curStr, {
+                kind: 'overhaul',
+                badge: (isStart || isEnd)
+                  ? 'bg-purple-600 text-white border-purple-700'
+                  : 'bg-purple-100 text-purple-800 border-purple-200',
+                icon: '🟣',
+                label: titleText,
+                sub: dayTaskList.length ? dayTaskList.join('；') : `${oh.unit || ''} ${oh.days || ''} (${ohStart} ~ ${ohEnd})`,
+                action: () => switchTab('overhaul')
+              });
+            }
           }
         }
       }
 
       // 4. 採購案件預定交貨日 / 開標日
       const today = new Date(); today.setHours(0, 0, 0, 0);
+      const goProcType = (pType) => {
+        const t = pType === '發包採購' ? '發包' : '小額';
+        if (isAdminUser()) { switchTab('procurement'); setProcTypeFilter(t); }
+        else { openProcurementView(t); }
+      };
       (state.procurements || []).forEach(p => {
         const dueStr = parseFlexibleDate(p.dueDate);
         const settled = p.status === '已結案' || p.status === '已驗收結報';
@@ -3868,7 +3906,7 @@
             icon: p.type === '發包採購' ? '📂' : '🛒',
             label: `${p.type === '發包採購' ? '發包' : '交貨'}：${p.title}`,
             sub: `${p.status || ''}｜負責人：${p.owner || '未指派'}${p.vendor ? '｜廠商：' + p.vendor : ''}`,
-            action: () => { switchTab('procurement'); setProcTypeFilter(p.type === '發包採購' ? '發包' : '小額'); }
+            action: () => goProcType(p.type)
           });
         }
         // 若備註內含明確開標日期（如 開標 2026/12/10 或 開標 115/12/10）亦自動標示
@@ -3882,7 +3920,7 @@
               icon: '📢',
               label: `開標：${p.title}`,
               sub: `${p.status || ''}｜負責人：${p.owner || '未指派'}`,
-              action: () => { switchTab('procurement'); setProcTypeFilter(p.type === '發包採購' ? '發包' : '小額'); }
+              action: () => goProcType(p.type)
             });
           }
         }
@@ -4005,7 +4043,6 @@
     }
 
     function openCalDayModal(dateStr) {
-      if (!isAdminUser()) return;
       const cleanDate = parseFlexibleDate(dateStr) || getCalDefaultDateStr();
       const [yStr, mStr, dStr] = cleanDate.split('-');
       const yNum = Number(yStr), mNum = Number(mStr), dNum = Number(dStr);
@@ -4082,9 +4119,9 @@
     }
 
     function editCalEvent(id) {
-      const ev = (state.calendarEvents || []).find(x => String(x.id) === String(id));
+      const ev = (state.calendarEvents || []).find(x => String(x.id || x._id) === String(id));
       if (!ev) return;
-      document.getElementById('editCalEventId').value = ev.id;
+      document.getElementById('editCalEventId').value = ev.id || ev._id;
       document.getElementById('nCalDate').value = parseFlexibleDate(ev.date);
       document.getElementById('nCalCat').value = ev.cat || '📌 一般提醒';
       document.getElementById('nCalTitle').value = ev.title || '';
@@ -4093,8 +4130,7 @@
       document.getElementById('calCancelEditBtn').classList.remove('hidden');
     }
 
-    function saveCalEvent() {
-      if (!isAdminUser()) return;
+    async function saveCalEvent() {
       const date = parseFlexibleDate(document.getElementById('nCalDate').value);
       const title = document.getElementById('nCalTitle').value.trim();
       const cat = document.getElementById('nCalCat').value || '📌 一般提醒';
@@ -4102,39 +4138,54 @@
       if (!date || !title) { alert('請填寫提醒日期與提醒主旨！'); return; }
       if (!Array.isArray(state.calendarEvents)) state.calendarEvents = [];
       const editId = document.getElementById('editCalEventId').value.trim();
+      const prev = editId ? state.calendarEvents.find(x => String(x.id || x._id) === editId) : null;
+      const beforeData = prev ? cleanForFirestore(prev) : null;
+      const docId = (prev && (prev._id || prev.id)) ? String(prev._id || prev.id) : genDocId('cal');
       const nowTs = formatPmTimestamp();
-      if (editId) {
-        const idx = state.calendarEvents.findIndex(x => String(x.id) === editId);
-        if (idx >= 0) {
-          state.calendarEvents[idx] = { ...state.calendarEvents[idx], date, cat, title, detail, updatedAt: nowTs };
-        }
-      } else {
-        state.calendarEvents.push({
-          id: 'cal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          date, cat, title, detail,
-          createdBy: currentUserEmail || '',
-          updatedAt: nowTs
-        });
-      }
+      const payload = {
+        id: docId,
+        date,
+        cat,
+        title,
+        detail,
+        createdBy: (prev && prev.createdBy) || currentUserEmail || '',
+        updatedBy: currentUserEmail || '',
+        updatedAt: nowTs
+      };
+      const ok = await saveSharedDoc('calendar_events', docId, payload, {
+        pageName: '維運總覽儀表板',
+        action: prev ? 'update' : 'create',
+        summary: `${prev ? '修改' : '新增'}月曆提醒「${title}」（${date}）`,
+        beforeData
+      }, prev ? '✅ 已更新日期提醒' : '✅ 已新增日期提醒');
+      if (!ok) return;
+      const idx = state.calendarEvents.findIndex(x => String(x.id || x._id) === docId);
+      const nextLocal = { ...payload, _id: docId };
+      if (idx >= 0) state.calendarEvents[idx] = nextLocal;
+      else state.calendarEvents.push(nextLocal);
       const [yStr, mStr] = date.split('-');
       calYear = Number(yStr);
       calMonth = Number(mStr);
       resetCalEventForm(date);
       renderCalDayModalList(date);
       renderDashboardCalendar();
-      pushState(editId ? '✅ 已更新日期提醒' : '✅ 已新增日期提醒');
     }
 
-    function delCalEvent(id) {
-      if (!isAdminUser()) return;
-      const ev = (state.calendarEvents || []).find(x => String(x.id) === String(id));
+    async function delCalEvent(id) {
+      const ev = (state.calendarEvents || []).find(x => String(x.id || x._id) === String(id));
       if (!ev) return;
       if (!confirm(`確定刪除提醒「${ev.title}」嗎？`)) return;
+      const docId = String(ev._id || ev.id);
       const keepDate = parseFlexibleDate(ev.date);
-      state.calendarEvents = (state.calendarEvents || []).filter(x => String(x.id) !== String(id));
+      const ok = await removeSharedDoc('calendar_events', docId, {
+        pageName: '維運總覽儀表板',
+        summary: `刪除月曆提醒「${ev.title}」（${keepDate || ev.date || ''}）`,
+        beforeData: cleanForFirestore(ev)
+      }, '🗑️ 已刪除日期提醒');
+      if (!ok) return;
+      state.calendarEvents = (state.calendarEvents || []).filter(x => String(x.id || x._id) !== docId);
       renderCalDayModalList(keepDate);
       renderDashboardCalendar();
-      pushState('🗑️ 已刪除日期提醒');
     }
 
     function closeCalDayModal() {

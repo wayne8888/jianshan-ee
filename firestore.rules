@@ -90,6 +90,18 @@ rules_version = '2';
 //   - targetYear: number (optional, 100..300, ROC year)
 //   - note, createdAt, updatedAt, createdBy, updatedBy: optional metadata
 //
+// Collection: calendar_events (首頁每月維運與待辦提醒月曆)
+// Document ID: {docId}
+// Fields:
+//   - title: string (required, 1..300)
+//   - date: string (required, 1..40, e.g. YYYY-MM-DD)
+//   - cat: string (optional, <=60)
+//   - detail: string (optional, <=3000)
+//   - id: string (optional, <=128)
+//   - order, sortOrder: number (optional)
+//   - createdAt, updatedAt: timestamp or string (optional, <=64)
+//   - createdBy, updatedBy: string (optional, <=254)
+//
 // Collection: audit_logs (同仁操作異動稽核與還原中心)
 // Document ID: {docId}
 // Fields:
@@ -446,6 +458,21 @@ service cloud.firestore {
         && isOptionalString(data, 'updatedBy', 254);
     }
 
+    function isValidCalendarEvent(data) {
+      return data.keys().size() <= 20
+        && isRequiredString(data, 'title', 1, 300)
+        && isRequiredString(data, 'date', 1, 40)
+        && isOptionalString(data, 'cat', 60)
+        && isOptionalString(data, 'detail', 3000)
+        && isOptionalString(data, 'id', 128)
+        && isOptionalNumber(data, 'order')
+        && isOptionalNumber(data, 'sortOrder')
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isOptionalString(data, 'createdBy', 254)
+        && isOptionalString(data, 'updatedBy', 254);
+    }
+
     function isAuditActorConsistent(data) {
       return isAdmin()
         || ((!('actorUid' in data) || data.actorUid == request.auth.uid)
@@ -599,6 +626,14 @@ service cloud.firestore {
       allow delete: if isApprovedUser();
     }
 
+    // 首頁每月維運與待辦提醒月曆
+    match /calendar_events/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && isValidCalendarEvent(request.resource.data);
+      allow update: if isApprovedUser() && isValidCalendarEvent(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
     // 同仁操作異動稽核與還原中心
     // - 已核准同仁可讀取、新增稽核紀錄，並可於超過 50 筆時自動修剪最舊紀錄（delete）
     // - 禁止一般同仁竄改已寫入的稽核紀錄（update 僅限管理員）
@@ -633,6 +668,7 @@ service cloud.firestore {
           'pm_items',
           'pm_routines',
           'pm_meta',
+          'calendar_events',
           'audit_logs',
           'control_room'
         ]);
