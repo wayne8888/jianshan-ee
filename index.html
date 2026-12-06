@@ -38,7 +38,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow shrink-0">⚡</div>
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.9</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.10</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -880,14 +880,18 @@
       <!-- 新增 / 編輯當日手動提醒表單 -->
       <div class="p-4 rounded-xl bg-sky-50/60 border border-sky-200 space-y-3 text-xs">
         <div class="flex flex-wrap justify-between items-center gap-2">
-          <div class="font-bold text-sky-900" id="calFormHeader">📌 新增當日提醒事項</div>
+          <div class="font-bold text-sky-900" id="calFormHeader">📌 新增當日／區間提醒事項</div>
           <button type="button" id="calCancelEditBtn" onclick="resetCalEventForm()" class="hidden text-[11px] font-bold text-slate-500 hover:text-slate-800 underline">取消編輯改為新增</button>
         </div>
         <input type="hidden" id="editCalEventId" value="">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block font-bold mb-1 text-slate-700">提醒日期 *</label>
-            <input type="date" id="nCalDate" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-white font-mono-num font-bold">
+            <label class="block font-bold mb-1 text-slate-700">開始日期 *</label>
+            <input type="date" id="nCalDate" onchange="syncCalEndDateMin()" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-white font-mono-num font-bold">
+          </div>
+          <div>
+            <label class="block font-bold mb-1 text-slate-700">結束日期 <span class="font-normal text-slate-400">(選填)</span></label>
+            <input type="date" id="nCalEndDate" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-mono-num font-bold" title="留空表示單日提醒；填寫結束日期即可於月曆連續顯示多日區間">
           </div>
           <div>
             <label class="block font-bold mb-1 text-slate-700">提醒類型</label>
@@ -899,6 +903,7 @@
             </select>
           </div>
         </div>
+        <div class="text-[11px] text-slate-500 -mt-1">💡 結束日期留空為單日提醒；若填寫結束日期，月曆將自動於開始～結束期間每日標示天數進度（支援跨月）。</div>
         <div>
           <label class="block font-bold mb-1 text-sky-800">提醒主旨 *</label>
           <input type="text" id="nCalTitle" placeholder="如：綜研所來廠試驗、#5 機停電檢修、課長交辦事項..." class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-white font-bold">
@@ -909,7 +914,7 @@
         </div>
         <div class="flex justify-end gap-2 pt-1">
           <button type="button" onclick="closeCalDayModal()" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">關閉</button>
-          <button type="button" onclick="saveCalEvent()" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">💾 儲存當日提醒</button>
+          <button type="button" onclick="saveCalEvent()" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">💾 儲存提醒</button>
         </div>
       </div>
     </div>
@@ -3959,27 +3964,62 @@
         }
       });
 
-      // 5. 手動新增的日期提醒（純 Firebase Firestore）
+      // 5. 手動新增的日期提醒（支援單日與跨日區間 date ~ endDate，純 Firebase Firestore）
       const manualCatStyle = {
         '📌 一般提醒': 'bg-sky-100 text-sky-900 border-sky-200',
         '⚡ 停電檢修': 'bg-rose-100 text-rose-900 border-rose-300',
         '🔬 外部試驗': 'bg-indigo-100 text-indigo-900 border-indigo-200',
         '📝 交辦事項': 'bg-cyan-100 text-cyan-900 border-cyan-200'
       };
+      const monthStartStr = formatDateYmd(yearAd, month, 1);
+      const monthEndStr = formatDateYmd(yearAd, month, daysInMonth);
       (state.calendarEvents || []).forEach(ev => {
-        const dStr = parseFlexibleDate(ev.date);
-        if (dStr && dStr.startsWith(monthPrefix)) {
-          const cat = ev.cat || '📌 一般提醒';
-          const icon = cat.split(' ')[0] || '📌';
-          pushEvt(dStr, {
+        const startStr = parseFlexibleDate(ev.date);
+        if (!startStr) return;
+        const rawEnd = parseFlexibleDate(ev.endDate);
+        const endStr = (rawEnd && rawEnd >= startStr) ? rawEnd : startStr;
+        if (endStr < monthStartStr || startStr > monthEndStr) return;
+        const cat = ev.cat || '📌 一般提醒';
+        const icon = cat.split(' ')[0] || '📌';
+        const isRange = endStr > startStr;
+        const sDt = new Date(startStr + 'T00:00:00');
+        const eDt = new Date(endStr + 'T00:00:00');
+        const totalDays = Math.round((eDt - sDt) / 86400000) + 1;
+        const rangeText = isRange ? `${startStr} ~ ${endStr}（共 ${totalDays} 天）` : startStr;
+        const baseSub = [isRange ? `區間：${rangeText}` : '', ev.detail || '', !ev.detail ? `${cat}${ev.updatedAt ? '｜更新 ' + ev.updatedAt : ''}` : ''].filter(Boolean).join('｜');
+        if (!isRange) {
+          pushEvt(startStr, {
             kind: 'manual',
-            id: ev.id,
+            id: ev.id || ev._id,
             rawEvent: ev,
+            isRange: false,
+            rangeText,
             badge: manualCatStyle[cat] || 'bg-sky-100 text-sky-900 border-sky-200',
             icon,
             label: ev.title || '',
-            sub: ev.detail || `${cat}${ev.updatedAt ? '｜更新 ' + ev.updatedAt : ''}`
+            sub: baseSub
           });
+        } else {
+          for (let d = 1; d <= daysInMonth; d++) {
+            const curStr = formatDateYmd(yearAd, month, d);
+            if (curStr >= startStr && curStr <= endStr) {
+              const curDt = new Date(curStr + 'T00:00:00');
+              const dayIdx = Math.round((curDt - sDt) / 86400000) + 1;
+              pushEvt(curStr, {
+                kind: 'manual',
+                id: ev.id || ev._id,
+                rawEvent: ev,
+                isRange: true,
+                rangeText,
+                dayIdx,
+                totalDays,
+                badge: manualCatStyle[cat] || 'bg-sky-100 text-sky-900 border-sky-200',
+                icon,
+                label: `${ev.title || ''} (${dayIdx}/${totalDays})`,
+                sub: baseSub
+              });
+            }
+          }
         }
       });
 
@@ -3996,7 +4036,9 @@
       const pmDoneCnt = monthPmItems.filter(x => x.status === 'O').length;
       const pmPendingCnt = monthPmItems.filter(x => x.status === 'V').length;
       const rtCnt = (state.routines || []).length;
-      const manualCnt = Object.values(byDate).reduce((a, arr) => a + arr.filter(x => x.kind === 'manual').length, 0);
+      const manualIdSet = new Set();
+      Object.values(byDate).forEach(arr => arr.forEach(x => { if (x.kind === 'manual') manualIdSet.add(String(x.id || x.label)); }));
+      const manualCnt = manualIdSet.size;
       const procCnt = Object.values(byDate).reduce((a, arr) => a + arr.filter(x => x.kind === 'proc' || x.kind === 'proc_bid').length, 0);
       const statsEl = document.getElementById('calMonthStats');
       if (statsEl) statsEl.textContent = `本月彙整：PM ${monthPmItems.length} 項｜行政例行 ${rtCnt} 項｜採購 ${procCnt} 筆｜手動提醒 ${manualCnt} 則`;
@@ -4075,8 +4117,11 @@
       gridEl.innerHTML = cells.join('');
     }
 
+    let currentCalModalDate = '';
+
     function openCalDayModal(dateStr) {
       const cleanDate = parseFlexibleDate(dateStr) || getCalDefaultDateStr();
+      currentCalModalDate = cleanDate;
       const [yStr, mStr, dStr] = cleanDate.split('-');
       const yNum = Number(yStr), mNum = Number(mStr), dNum = Number(dStr);
       const rocYr = yNum - 1911;
@@ -4104,7 +4149,8 @@
           const safeId = escapeHtml(ev.id);
           return `<div class="p-3 rounded-xl border ${ev.badge} flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <div class="text-xs font-bold">${escapeHtml(ev.rawEvent.cat || '📌 一般提醒')} · ${escapeHtml(ev.label)}</div>
+              <div class="text-xs font-bold">${escapeHtml(ev.rawEvent.cat || '📌 一般提醒')} · ${escapeHtml(ev.rawEvent.title || ev.label)}</div>
+              ${ev.isRange ? `<div class="text-[11px] font-mono-num font-bold opacity-85 mt-0.5">📆 提醒區間：${escapeHtml(ev.rangeText)}（第 ${ev.dayIdx}/${ev.totalDays} 天）</div>` : ''}
               ${ev.rawEvent.detail ? `<div class="text-[11px] opacity-85 mt-1 whitespace-pre-wrap">${escapeHtml(ev.rawEvent.detail)}</div>` : ''}
             </div>
             <div class="flex gap-2 shrink-0 text-[11px]">
@@ -4141,34 +4187,63 @@
       }).join('');
     }
 
+    function syncCalEndDateMin() {
+      const startEl = document.getElementById('nCalDate');
+      const endEl = document.getElementById('nCalEndDate');
+      if (!startEl || !endEl) return;
+      const s = startEl.value;
+      endEl.min = s || '';
+      if (s && endEl.value && endEl.value < s) {
+        endEl.value = s;
+      }
+    }
+
     function resetCalEventForm(dateStr) {
       document.getElementById('editCalEventId').value = '';
       if (dateStr) document.getElementById('nCalDate').value = dateStr;
+      const endEl = document.getElementById('nCalEndDate');
+      if (endEl) {
+        endEl.value = '';
+        endEl.min = document.getElementById('nCalDate').value || '';
+      }
       document.getElementById('nCalCat').value = '📌 一般提醒';
       document.getElementById('nCalTitle').value = '';
       document.getElementById('nCalDetail').value = '';
-      document.getElementById('calFormHeader').textContent = '📌 新增當日提醒事項';
+      document.getElementById('calFormHeader').textContent = '📌 新增當日／區間提醒事項';
       document.getElementById('calCancelEditBtn').classList.add('hidden');
     }
 
     function editCalEvent(id) {
       const ev = (state.calendarEvents || []).find(x => String(x.id || x._id) === String(id));
       if (!ev) return;
+      const startDate = parseFlexibleDate(ev.date);
+      const endDate = parseFlexibleDate(ev.endDate);
       document.getElementById('editCalEventId').value = ev.id || ev._id;
-      document.getElementById('nCalDate').value = parseFlexibleDate(ev.date);
+      document.getElementById('nCalDate').value = startDate;
+      const endEl = document.getElementById('nCalEndDate');
+      if (endEl) {
+        endEl.min = startDate || '';
+        endEl.value = (endDate && endDate > startDate) ? endDate : '';
+      }
       document.getElementById('nCalCat').value = ev.cat || '📌 一般提醒';
       document.getElementById('nCalTitle').value = ev.title || '';
       document.getElementById('nCalDetail').value = ev.detail || '';
-      document.getElementById('calFormHeader').textContent = '✏️ 編輯當日提醒事項';
+      document.getElementById('calFormHeader').textContent = '✏️ 編輯提醒事項';
       document.getElementById('calCancelEditBtn').classList.remove('hidden');
     }
 
     async function saveCalEvent() {
       const date = parseFlexibleDate(document.getElementById('nCalDate').value);
+      const rawEndDate = parseFlexibleDate((document.getElementById('nCalEndDate') || {}).value);
       const title = document.getElementById('nCalTitle').value.trim();
       const cat = document.getElementById('nCalCat').value || '📌 一般提醒';
       const detail = document.getElementById('nCalDetail').value.trim();
-      if (!date || !title) { alert('請填寫提醒日期與提醒主旨！'); return; }
+      if (!date || !title) { alert('請填寫開始日期與提醒主旨！'); return; }
+      if (rawEndDate && rawEndDate < date) {
+        alert('結束日期不可早於開始日期，請重新確認！');
+        return;
+      }
+      const endDate = (rawEndDate && rawEndDate > date) ? rawEndDate : '';
       if (!Array.isArray(state.calendarEvents)) state.calendarEvents = [];
       const editId = document.getElementById('editCalEventId').value.trim();
       const prev = editId ? state.calendarEvents.find(x => String(x.id || x._id) === editId) : null;
@@ -4178,6 +4253,7 @@
       const payload = {
         id: docId,
         date,
+        endDate,
         cat,
         title,
         detail,
@@ -4185,10 +4261,11 @@
         updatedBy: currentUserEmail || '',
         updatedAt: nowTs
       };
+      const dateDesc = endDate ? `${date} ~ ${endDate}` : date;
       const ok = await saveSharedDoc('calendar_events', docId, payload, {
         pageName: '維運總覽儀表板',
         action: prev ? 'update' : 'create',
-        summary: `${prev ? '修改' : '新增'}月曆提醒「${title}」（${date}）`,
+        summary: `${prev ? '修改' : '新增'}月曆提醒「${title}」（${dateDesc}）`,
         beforeData
       }, prev ? '✅ 已更新日期提醒' : '✅ 已新增日期提醒');
       if (!ok) return;
@@ -4196,11 +4273,12 @@
       const nextLocal = { ...payload, _id: docId };
       if (idx >= 0) state.calendarEvents[idx] = nextLocal;
       else state.calendarEvents.push(nextLocal);
+      const displayDate = currentCalModalDate || date;
       const [yStr, mStr] = date.split('-');
       calYear = Number(yStr);
       calMonth = Number(mStr);
-      resetCalEventForm(date);
-      renderCalDayModalList(date);
+      resetCalEventForm(displayDate);
+      renderCalDayModalList(displayDate);
       renderDashboardCalendar();
     }
 
@@ -4209,14 +4287,17 @@
       if (!ev) return;
       if (!confirm(`確定刪除提醒「${ev.title}」嗎？`)) return;
       const docId = String(ev._id || ev.id);
-      const keepDate = parseFlexibleDate(ev.date);
+      const startDate = parseFlexibleDate(ev.date);
+      const endDate = parseFlexibleDate(ev.endDate);
+      const dateDesc = (endDate && endDate > startDate) ? `${startDate} ~ ${endDate}` : (startDate || ev.date || '');
       const ok = await removeSharedDoc('calendar_events', docId, {
         pageName: '維運總覽儀表板',
-        summary: `刪除月曆提醒「${ev.title}」（${keepDate || ev.date || ''}）`,
+        summary: `刪除月曆提醒「${ev.title}」（${dateDesc}）`,
         beforeData: cleanForFirestore(ev)
       }, '🗑️ 已刪除日期提醒');
       if (!ok) return;
       state.calendarEvents = (state.calendarEvents || []).filter(x => String(x.id || x._id) !== docId);
+      const keepDate = currentCalModalDate || startDate;
       renderCalDayModalList(keepDate);
       renderDashboardCalendar();
     }

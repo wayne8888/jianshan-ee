@@ -95,6 +95,7 @@ rules_version = '2';
 // Fields:
 //   - title: string (required, 1..300)
 //   - date: string (required, 1..40, e.g. YYYY-MM-DD)
+//   - endDate: string (optional, <=40, e.g. YYYY-MM-DD or empty string)
 //   - cat: string (optional, <=60)
 //   - detail: string (optional, <=3000)
 //   - id: string (optional, <=128)
@@ -462,6 +463,7 @@ service cloud.firestore {
       return data.keys().size() <= 20
         && isRequiredString(data, 'title', 1, 300)
         && isRequiredString(data, 'date', 1, 40)
+        && isOptionalString(data, 'endDate', 40)
         && isOptionalString(data, 'cat', 60)
         && isOptionalString(data, 'detail', 3000)
         && isOptionalString(data, 'id', 128)
