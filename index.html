@@ -38,7 +38,7 @@
         <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow shrink-0">⚡</div>
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.8</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.9</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -593,13 +593,15 @@
           <div class="flex items-center gap-2 border-b border-slate-200 pb-2 mb-2"><span class="text-lg">📁</span><h4 class="font-bold text-slate-800">案件基本資料</h4></div>
           <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div><label class="block text-xs font-bold text-slate-600 mb-1">採購類別</label><select id="nProcType" onchange="toggleProcFields()" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold focus:border-sky-500"><option value="發包採購">📂 發包採購</option><option value="小額採購">🛒 小額採購</option></select></div>
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">採購性質 *</label><select id="nProcCategory" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold focus:border-sky-500"><option value="財物">📦 財物</option><option value="勞務">🛠️ 勞務</option><option value="工程">🏗️ 工程</option></select></div>
             <div class="md:col-span-2"><label class="block text-xs font-bold text-sky-800 mb-1">採購案名 / 品名 *</label><input type="text" id="nProcTitle" class="w-full border border-sky-300 rounded-lg px-3 py-2 font-bold bg-sky-50/30 focus:border-sky-500"></div>
-            <div><label class="block text-xs font-bold text-slate-600 mb-1">負責人</label><input type="text" id="nProcOwner" placeholder="如: 葉維謹" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:border-sky-500"></div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="smallOnlyFields">
-            <div><label class="block text-xs font-bold text-slate-600 mb-1">申請日期 (小額用)</label><input type="date" id="nProcApplyDate" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-mono-num"></div>
-            <div><label class="block text-xs font-bold text-slate-600 mb-1">採購性質</label><select id="nProcCategory" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"><option value="財物">財物</option><option value="勞務">勞務</option><option value="工程">工程</option></select></div>
-            <div><label class="block text-xs font-bold text-slate-600 mb-1">物料類別</label><select id="nProcMatType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"><option value="一般物料">一般物料</option><option value="專用配件">專用配件</option></select></div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">負責人</label><input type="text" id="nProcOwner" placeholder="如: 葉維謹" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:border-sky-500"></div>
+            <div id="smallOnlyFields" class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">申請日期 (小額用)</label><input type="date" id="nProcApplyDate" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-mono-num"></div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">物料類別 (小額用)</label><select id="nProcMatType" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"><option value="一般物料">一般物料</option><option value="專用配件">專用配件</option></select></div>
+            </div>
           </div>
         </div>
         <div class="bg-indigo-50/40 p-4 rounded-xl border border-indigo-100 space-y-4">
@@ -1121,6 +1123,18 @@
       if (txt.includes('第四階段') || txt.includes('開標') || txt.includes('決行') || txt.includes('履約')) return '第四階段';
       if (txt.includes('第五階段') || txt.includes('驗收') || txt.includes('結案')) return '第五階段';
       return '第一階段';
+    }
+
+    function detectProcCategory(p) {
+      const raw = String((p && p.category) || '').trim();
+      if (raw.includes('財物') || raw.includes('財務')) return '財物';
+      if (raw.includes('勞務')) return '勞務';
+      if (raw.includes('工程')) return '工程';
+      const txt = `${(p && p.title) || ''} ${(p && p.note) || ''}`;
+      if (/工程|施工|改善案|建置案|統包/.test(txt)) return '工程';
+      if (/勞務|檢修工作|維修工作|維護工作|保養工作|定檢工作|大修.*工作|委外|清洗|校驗|檢測工作|技術服務|代操作|巡檢/.test(txt)) return '勞務';
+      if (/採購|備品|配件|材料|設備|工具|馬達|電纜|變壓器|開關|比流器|計|儀|墊片|電動閥|標示牌|熱風機|梯/.test(txt)) return '財物';
+      return '未分類';
     }
 
     const EQ_SYSTEM_CATEGORIES = [
@@ -2769,7 +2783,7 @@
       const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_${yr}年PM定檢萬年曆.csv`; a.click();
     }
-    function exportProcCsv() { if (!isAdminUser()) return; const headers = ['類別', '階段', '採購案名', '負責人', '廠商', '預估金額', '決標金額', 'PR單號', 'ERP單號', 'SAP單號', '驗收單號', '交貨日', '狀態', '核定層級', '備註']; const rows = (state.procurements || []).map(p => [p.type, p.stage || '', `"${p.title}"`, p.owner || '', `"${p.vendor || ''}"`, p.amount || 0, p.awardAmt || 0, p.reqNo || '', p.erp || '', p.sap || '', p.val || '', p.dueDate || '', p.status, p.level || '', `"${p.note || ''}"`].join(',')); const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_採購清冊_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); }
+    function exportProcCsv() { if (!isAdminUser()) return; const headers = ['類別', '採購性質', '階段', '採購案名', '負責人', '廠商', '預估金額', '決標金額', 'PR單號', 'ERP單號', 'SAP單號', '驗收單號', '交貨日', '狀態', '核定層級', '備註']; const rows = (state.procurements || []).map(p => [p.type, detectProcCategory(p), p.stage || '', `"${p.title}"`, p.owner || '', `"${p.vendor || ''}"`, p.amount || 0, p.awardAmt || 0, p.reqNo || '', p.erp || '', p.sap || '', p.val || '', p.dueDate || '', p.status, p.level || '', `"${p.note || ''}"`].join(',')); const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_採購清冊_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); }
     function restoreJson(evt) {
       if (!isAdminUser()) return;
       const file = evt.target.files[0];
@@ -3008,7 +3022,8 @@
       toggleProcFields(); 
       document.getElementById('nProcOwner').value = p.owner || '';
       document.getElementById('nProcApplyDate').value = p.applyDate || '';
-      document.getElementById('nProcCategory').value = p.category || '財物';
+      const detCat = detectProcCategory(p);
+      document.getElementById('nProcCategory').value = ['財物', '勞務', '工程'].includes(detCat) ? detCat : '財物';
       document.getElementById('nProcMatType').value = p.matType || '一般物料';
       document.getElementById('nProcStage').value = detectContractStage(p);
       document.getElementById('nProcTitle').value = p.title || ''; 
@@ -3029,6 +3044,24 @@
       document.getElementById('nProcNote').value = p.note || ''; 
       document.getElementById('procModal').classList.remove('hidden'); 
       document.getElementById('procModal').classList.add('flex');
+    }
+    async function quickUpdateProcCategory(idx, newCat) {
+      const p = state.procurements && state.procurements[idx];
+      if (!p || !p._id || !['財物', '勞務', '工程'].includes(newCat)) return;
+      const beforeData = cleanForFirestore(p);
+      const oldCat = detectProcCategory(p);
+      const updated = { ...beforeData, category: newCat };
+      const pageName = p.type === '發包採購' ? '發包採購追蹤' : '小額採購及驗收追蹤';
+      const ok = await saveSharedDoc('procurements', p._id, updated, {
+        pageName,
+        action: 'update',
+        summary: `調整${p.type || '採購'}「${p.title}」性質：${oldCat} → ${newCat}`,
+        beforeData
+      }, `✅ 已將「${p.title}」分類為【${newCat}】`);
+      if (ok) {
+        p.category = newCat;
+        renderProc();
+      }
     }
     async function saveProc() {
       const idx = Number(document.getElementById('editProcIdx').value);
@@ -3063,7 +3096,7 @@
       const ok = await saveSharedDoc('procurements', docId, p, {
         pageName,
         action: prev ? 'update' : 'create',
-        summary: `${prev ? '修改' : '新增'}${procType}「${title}」（狀態：${p.status}）`,
+        summary: `${prev ? '修改' : '新增'}${procType}「${title}」（${p.category}｜狀態：${p.status}）`,
         beforeData
       }, '✅ 採購資料已完整儲存');
       if (ok) closeProcModal();
@@ -4380,6 +4413,30 @@
 
     function renderProc() {
       const ps = state.procurements || [];
+      const catColorMap = {
+        '財物': 'bg-sky-50 text-sky-800 border-sky-200',
+        '勞務': 'bg-violet-50 text-violet-800 border-violet-200',
+        '工程': 'bg-amber-50 text-amber-800 border-amber-200',
+        '未分類': 'bg-slate-100 text-slate-600 border-slate-200'
+      };
+      const buildCatOptions = (items, allLabel, currentVal) => {
+        const counts = { '財物': 0, '勞務': 0, '工程': 0, '未分類': 0 };
+        items.forEach(item => {
+          const cat = detectProcCategory(item);
+          counts[cat] = (counts[cat] || 0) + 1;
+        });
+        const opts = [
+          `<option value="">${allLabel} (${items.length})</option>`,
+          `<option value="財物">📦 財物 (${counts['財物']})</option>`,
+          `<option value="勞務">🛠️ 勞務 (${counts['勞務']})</option>`,
+          `<option value="工程">🏗️ 工程 (${counts['工程']})</option>`
+        ];
+        if (counts['未分類'] > 0) {
+          opts.push(`<option value="未分類">❔ 未分類 (${counts['未分類']})</option>`);
+        }
+        return { html: opts.join(''), validVal: (currentVal === '未分類' && counts['未分類'] === 0) ? '' : currentVal };
+      };
+
       if (procFilter === '發包') {
         const contracts = ps.filter(p => p.type === '發包採購');
         const stages = [
@@ -4392,11 +4449,23 @@
           { k: '全案廢標作廢', l: `廢標作廢 (${contracts.filter(c => detectContractStage(c) === '全案廢標作廢').length})` }
         ];
         document.getElementById('procContractFilterBtns').innerHTML = stages.map(s => `<button type="button" onclick="setProcStageFilter('${s.k}')" class="px-3 py-1.5 rounded-full text-[11px] font-bold transition-all ${procStageFilter === s.k ? 'bg-slate-800 text-white shadow-md' : 'bg-white text-slate-500 hover:bg-slate-100 border border-slate-200'}">${s.l}</button>`).join('');
-        const catFilter = document.getElementById('contractCatFilter').value;
-        const filtered = contracts.filter(c => (procStageFilter === 'all' || detectContractStage(c) === procStageFilter) && (catFilter === '' || c.category === catFilter));
+        const stagePool = contracts.filter(c => procStageFilter === 'all' || detectContractStage(c) === procStageFilter);
+        const catSelEl = document.getElementById('contractCatFilter');
+        const prevCatVal = catSelEl.value;
+        const built = buildCatOptions(stagePool, '全部類別', prevCatVal);
+        catSelEl.innerHTML = built.html;
+        catSelEl.value = built.validVal;
+        const catFilter = catSelEl.value;
+        const filtered = stagePool.filter(c => catFilter === '' || detectProcCategory(c) === catFilter);
+        if (filtered.length === 0) {
+          document.getElementById('procBodyContract').innerHTML = `<tr><td colspan="8" class="py-10 text-center text-xs text-slate-400">查無符合篩選條件的發包採購案件</td></tr>`;
+          return;
+        }
         document.getElementById('procBodyContract').innerHTML = filtered.map(p => {
           const trueIdx = state.procurements.indexOf(p);
           const stg = detectContractStage(p);
+          const cat = detectProcCategory(p);
+          const catCls = catColorMap[cat] || catColorMap['未分類'];
           const refNos = [];
           if(p.reqNo) refNos.push(`PR: ${p.reqNo}`);
           if(p.erp && p.erp !== '非經') refNos.push(`ERP: ${p.erp}`);
@@ -4408,7 +4477,8 @@
           if(stg === '第三階段') stageColor = 'bg-amber-100 text-amber-800 border-amber-300';
           if(stg === '第四階段') stageColor = 'bg-emerald-100 text-emerald-800 border-emerald-300';
           if(stg === '全案廢標作廢') stageColor = 'bg-rose-100 text-rose-800 border-rose-300';
-          return `<tr class="hover:bg-slate-50 cursor-pointer" onclick="openProcModal(${trueIdx})"><td class="py-3 px-4"><div class="font-bold text-slate-900">${p.title}</div>${p.note ? `<div class="text-[11px] text-amber-700 mt-1 truncate max-w-[240px]">📝 ${p.note}</div>` : ''}</td><td class="py-3 px-4"><span class="inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold ${stageColor} mb-1">${stg}</span><div class="text-slate-600 font-bold">${p.vendor || '-'}</div></td><td class="py-3 px-4 text-right"><div class="text-[11px] text-slate-500">預 ${p.amount ? '$'+Number(p.amount).toLocaleString() : '-'}</div><div class="text-xs font-bold text-emerald-700 mt-0.5">決 ${p.awardAmt ? '$'+Number(p.awardAmt).toLocaleString() : '-'}</div></td><td class="py-3 px-4 font-mono-num text-[10px] text-slate-600 leading-relaxed">${refNos.length ? refNos.join('<br>') : '-'}</td><td class="py-3 px-4 text-xs font-bold text-slate-600">${p.level || '-'}</td><td class="py-3 px-4 text-center font-mono-num text-slate-500">${p.dueDate || '-'}</td><td class="py-3 px-4 text-center"><div class="font-bold text-sky-800 mb-1">👤 ${p.owner || '未指派'}</div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-200 bg-white">${p.status}</span></td><td class="py-3 px-4 text-right"><button type="button" onclick="deleteProc(${trueIdx}, event)" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`;
+          const catSelect = `<select onclick="event.stopPropagation()" onchange="quickUpdateProcCategory(${trueIdx}, this.value)" title="快速切換採購性質（財物／勞務／工程）" class="px-1.5 py-0.5 rounded border text-[10px] font-bold cursor-pointer focus:outline-none ${catCls}"><option value="財物" ${cat === '財物' ? 'selected' : ''}>📦 財物</option><option value="勞務" ${cat === '勞務' ? 'selected' : ''}>🛠️ 勞務</option><option value="工程" ${cat === '工程' ? 'selected' : ''}>🏗️ 工程</option>${cat === '未分類' ? '<option value="未分類" selected>❔ 未分類</option>' : ''}</select>`;
+          return `<tr class="hover:bg-slate-50 cursor-pointer" onclick="openProcModal(${trueIdx})"><td class="py-3 px-4"><div class="flex items-start gap-1.5 flex-wrap">${catSelect}<div class="font-bold text-slate-900 flex-1 min-w-[160px]">${escapeHtml(p.title)}</div></div>${p.note ? `<div class="text-[11px] text-amber-700 mt-1 truncate max-w-[260px]">📝 ${escapeHtml(p.note)}</div>` : ''}</td><td class="py-3 px-4"><span class="inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold ${stageColor} mb-1">${stg}</span><div class="text-slate-600 font-bold">${escapeHtml(p.vendor || '-')}</div></td><td class="py-3 px-4 text-right"><div class="text-[11px] text-slate-500">預 ${p.amount ? '$'+Number(p.amount).toLocaleString() : '-'}</div><div class="text-xs font-bold text-emerald-700 mt-0.5">決 ${p.awardAmt ? '$'+Number(p.awardAmt).toLocaleString() : '-'}</div></td><td class="py-3 px-4 font-mono-num text-[10px] text-slate-600 leading-relaxed">${refNos.length ? refNos.map(escapeHtml).join('<br>') : '-'}</td><td class="py-3 px-4 text-xs font-bold text-slate-600">${escapeHtml(p.level || '-')}</td><td class="py-3 px-4 text-center font-mono-num text-slate-500">${escapeHtml(p.dueDate || '-')}</td><td class="py-3 px-4 text-center"><div class="font-bold text-sky-800 mb-1">👤 ${escapeHtml(p.owner || '未指派')}</div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-200 bg-white">${escapeHtml(p.status || '')}</span></td><td class="py-3 px-4 text-right"><button type="button" onclick="deleteProc(${trueIdx}, event)" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`;
         }).join('');
       } else {
         const smalls = ps.filter(p => p.type === '小額採購');
@@ -4418,12 +4488,22 @@
         document.getElementById('smallKpiAccept').textContent = activeSmalls.filter(p => p.status === '通知採購驗收').length;
         document.getElementById('smallKpiDone').textContent = smalls.filter(p => p.status === '已驗收結報').length;
         document.getElementById('smallKpiAmt').textContent = '$' + smalls.reduce((a, b) => a + (Number(b.amount)||0), 0).toLocaleString();
-        const catF = document.getElementById('smallCatFilter').value;
+        const smallCatEl = document.getElementById('smallCatFilter');
+        const prevSmallCat = smallCatEl.value;
+        const builtSmall = buildCatOptions(smalls, '所有採購性質', prevSmallCat);
+        smallCatEl.innerHTML = builtSmall.html;
+        smallCatEl.value = builtSmall.validVal;
+        const catF = smallCatEl.value;
         const matF = document.getElementById('smallMatFilter').value;
-        const filtered = smalls.filter(c => (catF === '' || c.category === catF) && (matF === '' || c.matType === matF));
+        const filtered = smalls.filter(c => (catF === '' || detectProcCategory(c) === catF) && (matF === '' || c.matType === matF));
+        if (filtered.length === 0) {
+          document.getElementById('procBodySmall').innerHTML = `<tr><td colspan="15" class="py-10 text-center text-xs text-slate-400">查無符合篩選條件的小額採購案件</td></tr>`;
+          return;
+        }
         document.getElementById('procBodySmall').innerHTML = filtered.map((p, i) => {
           const trueIdx = state.procurements.indexOf(p);
-          return `<tr class="hover:bg-slate-50 cursor-pointer whitespace-nowrap" onclick="openProcModal(${trueIdx})"><td class="py-3 px-3 text-slate-500">${i+1}</td><td class="py-3 px-3 font-mono-num text-slate-600">${p.applyDate || '-'}</td><td class="py-3 px-4 font-bold text-slate-900 truncate max-w-[250px]">${p.title}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-200 bg-white shadow-sm">${p.status}</span></td><td class="py-3 px-3 font-bold text-sky-800">${p.owner || '-'}</td><td class="py-3 px-3 text-slate-600">${p.category || '-'}</td><td class="py-3 px-3 text-slate-600">${p.matType || '-'}</td><td class="py-3 px-3 font-mono-num text-slate-600">${p.reqNo || '-'}</td><td class="py-3 px-3 font-mono-num text-slate-600">${p.erp || '非經'}</td><td class="py-3 px-4 text-right font-mono-num font-bold text-slate-800">${p.amount ? '$'+Number(p.amount).toLocaleString() : '-'}</td><td class="py-3 px-4 text-slate-600">${p.level || '-'}</td><td class="py-3 px-4 text-slate-700 font-bold">${p.vendor || '-'}</td><td class="py-3 px-4 text-right font-mono-num font-bold text-emerald-700">${p.awardAmt ? '$'+Number(p.awardAmt).toLocaleString() : '-'}</td><td class="py-3 px-4 text-center font-mono-num text-slate-600">${p.dueDate || '-'}</td><td class="py-3 px-3 text-right"><button type="button" onclick="deleteProc(${trueIdx}, event)" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`;
+          const cat = detectProcCategory(p);
+          return `<tr class="hover:bg-slate-50 cursor-pointer whitespace-nowrap" onclick="openProcModal(${trueIdx})"><td class="py-3 px-3 text-slate-500">${i+1}</td><td class="py-3 px-3 font-mono-num text-slate-600">${escapeHtml(p.applyDate || '-')}</td><td class="py-3 px-4 font-bold text-slate-900 truncate max-w-[250px]">${escapeHtml(p.title)}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-200 bg-white shadow-sm">${escapeHtml(p.status || '')}</span></td><td class="py-3 px-3 font-bold text-sky-800">${escapeHtml(p.owner || '-')}</td><td class="py-3 px-3 text-slate-600 font-bold">${escapeHtml(cat)}</td><td class="py-3 px-3 text-slate-600">${escapeHtml(p.matType || '-')}</td><td class="py-3 px-3 font-mono-num text-slate-600">${escapeHtml(p.reqNo || '-')}</td><td class="py-3 px-3 font-mono-num text-slate-600">${escapeHtml(p.erp || '非經')}</td><td class="py-3 px-4 text-right font-mono-num font-bold text-slate-800">${p.amount ? '$'+Number(p.amount).toLocaleString() : '-'}</td><td class="py-3 px-4 text-slate-600">${escapeHtml(p.level || '-')}</td><td class="py-3 px-4 text-slate-700 font-bold">${escapeHtml(p.vendor || '-')}</td><td class="py-3 px-4 text-right font-mono-num font-bold text-emerald-700">${p.awardAmt ? '$'+Number(p.awardAmt).toLocaleString() : '-'}</td><td class="py-3 px-4 text-center font-mono-num text-slate-600">${escapeHtml(p.dueDate || '-')}</td><td class="py-3 px-3 text-right"><button type="button" onclick="deleteProc(${trueIdx}, event)" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`;
         }).join('');
       }
     }
