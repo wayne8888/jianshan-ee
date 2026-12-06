@@ -141,7 +141,7 @@ if (cardHeaderWrapCount >= 6) {
   fail('RWD', 'CARD_HEADERS_WRAP', `卡片標題列套用 flex-wrap gap-2 不足（目前僅 ${cardHeaderWrapCount} 處）`);
 }
 
-for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'rtModal', 'calDayModal']) {
+for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'hrCodeModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'pmScheduleModal', 'rtModal', 'calDayModal']) {
   const modalRe = new RegExp(`id="${modalId}"[^>]*>[\\s\\S]{0,240}max-h-\\[90vh\\][^>]*overflow-y-auto`);
   if (modalRe.test(indexHtml)) {
     pass('RWD', `MODAL_${modalId}`, `${modalId} 已加入 max-h-[90vh] overflow-y-auto`);
@@ -151,12 +151,12 @@ for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'eqModal', 'b
 }
 
 // =========================================================================
-// 4. RULE-01 ~ RULE-08 — 工時、權限隔離、PM定檢萬年曆、圖庫與首頁月曆檢核
+// 4. RULE-01 ~ RULE-09 — 工時、權限隔離、PM定檢萬年曆、圖庫、首頁月曆與帳號/代號管理檢核
 // =========================================================================
-if (/att\s*>=\s*sum/.test(indexHtml) && /att\s*<\s*sum/.test(indexHtml)) {
-  pass('RULE', 'RULE_01_ATTEND_GTE_WORK', '派工與儀表板已改為「出勤工時 >= 工作時數」（單位 1h）');
+if (/att\s*>=\s*sum/.test(indexHtml) && /att\s*<\s*sum/.test(indexHtml) && /指派超時/.test(indexHtml) && /autoBalanceDispatchHours/.test(indexHtml)) {
+  pass('RULE', 'RULE_01_ATTEND_GTE_WORK', '派工矩陣已採用「出勤工時 >= 工作時數」（指派超時警告＋一鍵自動平衡工時）');
 } else {
-  fail('RULE', 'RULE_01_ATTEND_GTE_WORK', '派工與儀表板尚未套用「出勤工時 >= 工作時數」檢核邏輯');
+  fail('RULE', 'RULE_01_ATTEND_GTE_WORK', '派工矩陣缺少「出勤工時 >= 工作時數」、指派超時提示或自動平衡工時功能');
 }
 
 if (/isZeroHourDispItem/.test(indexHtml) && /min="2"/.test(indexHtml) && /normalizeDispHours/.test(indexHtml)) {
@@ -212,10 +212,10 @@ if (!/SAP 預防保養定檢萬年曆/.test(indexHtml) && !/PM定檢萬年曆與
   fail('RULE', 'RULE_06_PM_RENAME', '仍殘留舊稱「SAP 預防保養定檢萬年曆」或「PM定檢萬年曆與雜事」');
 }
 
-if (/formatPmTimestamp/.test(indexHtml) && /completedAtByYear/.test(indexHtml) && /openPmModal/.test(indexHtml) && /rule === 'odd'/.test(indexHtml) && /rule === 'even'/.test(indexHtml)) {
-  pass('RULE', 'RULE_06_PM_CRUD_AND_TS', 'PM定檢萬年曆已支援動態新增／修改週期（每年/單數年/雙數年）／刪除及 O 完工時間戳記 (MM/DD HH:mm)');
+if (/formatPmTimestamp/.test(indexHtml) && /completedAtByYear/.test(indexHtml) && /openPmModal/.test(indexHtml) && /openPmScheduleModal/.test(indexHtml) && /scheduledDate/.test(indexHtml) && /rule === 'odd'/.test(indexHtml) && /rule === 'even'/.test(indexHtml)) {
+  pass('RULE', 'RULE_06_PM_CRUD_AND_TS', 'PM定檢萬年曆已支援動態週期、指定排程日期 (scheduledDate) 與 O 完工時間戳記 (MM/DD HH:mm)');
 } else {
-  fail('RULE', 'RULE_06_PM_CRUD_AND_TS', 'PM定檢萬年曆缺少動態 CRUD、單雙年週期或 O 完工時間戳記實作');
+  fail('RULE', 'RULE_06_PM_CRUD_AND_TS', 'PM定檢萬年曆缺少動態 CRUD、scheduledDate 或 O 完工時間戳記實作');
 }
 
 if (!/課內固定技術參數速查/.test(indexHtml) && /id="quickMemoList"/.test(indexHtml) && /openQuickMemoModal/.test(indexHtml) && /saveQuickMemo/.test(indexHtml)) {
@@ -248,13 +248,24 @@ const hasDashCal = /id="calGrid"/.test(indexHtml)
   && /renderDashboardCalendar/.test(indexHtml)
   && /openCalDayModal/.test(indexHtml)
   && /saveCalEvent/.test(indexHtml)
+  && /行政例行：/.test(indexHtml)
   && !/id="dashAlertBody"/.test(indexHtml)
   && !/id="dashStageBars"/.test(indexHtml)
   && !/id="dashStaffBody"/.test(indexHtml);
 if (hasDashCal) {
-  pass('RULE', 'RULE_08_DASHBOARD_CALENDAR', '首頁已簡化為 6 張核心 KPI＋每月維運與待辦提醒月曆（純 Firestore 儲存手動提醒）');
+  pass('RULE', 'RULE_08_DASHBOARD_CALENDAR', '首頁已簡化為 6 張核心 KPI＋每月維運與待辦提醒月曆（同步行政例行、PM指定日期與手動提醒）');
 } else {
-  fail('RULE', 'RULE_08_DASHBOARD_CALENDAR', '首頁儀表板月曆尚未完整替換舊有三個下方區塊');
+  fail('RULE', 'RULE_08_DASHBOARD_CALENDAR', '首頁儀表板月曆尚未完整連動行政例行作業或仍殘留舊區塊');
+}
+
+const hasUsersDelAndHrCodes = /function deleteUserAccount/.test(indexHtml)
+  && /listenSelfUserDoc/.test(indexHtml)
+  && /collection\('hr_codes'\)/.test(indexHtml)
+  && /openHrCodeModal/.test(indexHtml);
+if (hasUsersDelAndHrCodes) {
+  pass('RULE', 'RULE_09_USER_DELETE_AND_HR_CODES', '帳號審核已支援永久刪除與即時踢出登出，且人事出勤代號速查已改為 Firestore hr_codes 動態編輯');
+} else {
+  fail('RULE', 'RULE_09_USER_DELETE_AND_HR_CODES', '缺少帳號永久刪除／即時登出或 Firestore hr_codes 動態代號功能');
 }
 
 if (/出勤工時\s*>=\s*工作時數/.test(ruleMd) && /1635~1805/.test(ruleMd) && /1700/.test(ruleMd) && /危險津貼人資預報/.test(ruleMd)) {
