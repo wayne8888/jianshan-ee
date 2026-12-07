@@ -48,7 +48,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.4</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.5</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -174,7 +174,7 @@
 
     <!-- TAB 1.2: 📓 電機課工作日誌（全課即時協作，經典 Word 紙張排版） -->
     <section id="tab-worklog" class="hidden tab-panel space-y-4">
-      <!-- 逾期滿兩年待歸檔黃色提醒橫幅（由程式自動比對系統民國年動態顯示） -->
+      <!-- 逾期滿三年待歸檔黃色提醒橫幅（由程式自動比對系統民國年動態顯示） -->
       <div id="worklogArchiveBanner" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-400 p-4 shadow-sm space-y-2.5"></div>
 
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
@@ -189,6 +189,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openTodayWorkLog()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">➕ 填寫／編輯今日日誌</button>
             <button type="button" onclick="openNewWorkLogInline()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📅 補填其他日期</button>
+            <button type="button" id="worklogBatchColorBtn" data-admin-only="true" onclick="batchAutoColorLegacyWorkLogs()" class="hidden px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-2xs" title="將所有尚未儲存色碼之舊純文字日誌依 5 大分類規則自動套色並永久寫入 Firestore">🎨 舊日誌批次寫入色碼</button>
             <button type="button" id="worklogExportDocBtn" onclick="exportWorkLogsDoc()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 text-xs font-bold shadow-2xs">📄 匯出目前篩選年份 Word 檔 (.doc)</button>
           </div>
         </div>
@@ -1025,7 +1026,7 @@
     </div>
   </div>
 
-  <!-- === 🗑️ 電機課工作日誌：滿兩年歷史資料歸零清除二次確認 Modal === -->
+  <!-- === 🗑️ 電機課工作日誌：滿三年歷史資料歸零清除二次確認 Modal === -->
   <div id="worklogPurgeModal" onclick="if(event.target===this) closeWorkLogPurgeModal()" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border-2 border-rose-300">
       <div class="flex flex-wrap justify-between items-center gap-2 border-b border-rose-100 pb-3">
@@ -5751,13 +5752,17 @@
     }
 
     // 向下相容舊純文字格式（content）與新結構化格式（items: [{ text, color }]）
+    // 舊純文字紀錄自動依頂部 5 大顏色規範套色顯示／匯出，既有 items 則完整保留已存色碼
+    const WORKLOG_RETENTION_YEARS = 3;
+
     function getWorkLogItems(wl) {
       if (!wl) return [];
       if (Array.isArray(wl.items) && wl.items.length > 0) {
         return wl.items
           .map(entry => {
             if (typeof entry === 'string') {
-              return { text: entry.trim(), color: '#000000' };
+              const t = entry.trim();
+              return { text: t, color: autoDetectWorkLogColor(t) };
             }
             if (entry && typeof entry === 'object') {
               return {
@@ -5775,7 +5780,68 @@
         .split('\n')
         .map(line => line.trim())
         .filter(Boolean)
-        .map(text => ({ text, color: '#000000' }));
+        .map(text => ({ text, color: autoDetectWorkLogColor(text) }));
+    }
+
+    function getUncoloredLegacyWorkLogs(allLogs) {
+      return (allLogs || []).filter(wl => {
+        const hasStructuredItems = Array.isArray(wl.items) && wl.items.length > 0;
+        if (!hasStructuredItems) {
+          return String(wl.content || '').trim().length > 0;
+        }
+        // 若先前曾以全黑儲存但其中包含可自動判色之關鍵字工項，亦納入可補套清單
+        const items = getWorkLogItems(wl);
+        if (items.length === 0) return false;
+        const allBlack = items.every(it => normalizeWorkLogColor(it.color) === '#000000');
+        if (!allBlack) return false;
+        return items.some(it => autoDetectWorkLogColor(it.text) !== '#000000');
+      });
+    }
+
+    async function batchAutoColorLegacyWorkLogs() {
+      if (!isAdminUser()) return;
+      const targets = getUncoloredLegacyWorkLogs(state.workLogs || []);
+      if (targets.length === 0) {
+        showToast('✅ 所有歷史工作日誌皆已套用色碼，無需補寫');
+        return;
+      }
+      if (!confirm(`偵測到 ${targets.length} 天尚未寫入分類色碼之歷史工作日誌。\n\n系統將依頂部 5 大顏色規範（重要/大修/檢修/定檢/會議 + 一般黑）批次套色並寫入 Firestore（items 欄位），且保留原有編輯人與時間紀錄；已手動設定過顏色之日誌不受影響。\n\n是否立即執行批次套色寫入？`)) return;
+
+      const btn = document.getElementById('worklogBatchColorBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = `⏳ 正在批次寫入色碼 (0/${targets.length})...`;
+      }
+      try {
+        const chunkSize = 350;
+        let done = 0;
+        for (let i = 0; i < targets.length; i += chunkSize) {
+          const chunk = targets.slice(i, i + chunkSize);
+          const batch = db.batch();
+          chunk.forEach(wl => {
+            const docId = String(wl._id || wl.id || wl.date);
+            if (!docId) return;
+            const rawLines = (Array.isArray(wl.items) && wl.items.length > 0)
+              ? wl.items.map(x => (typeof x === 'string' ? x : (x && x.text) || '')).map(s => String(s).trim()).filter(Boolean)
+              : String(wl.content || '').replace(/\r\n/g, '\n').split('\n').map(s => s.trim()).filter(Boolean);
+            const coloredItems = rawLines
+              .slice(0, 300)
+              .map(text => ({ text, color: autoDetectWorkLogColor(text) }));
+            const ref = db.collection('work_logs').doc(docId);
+            batch.set(ref, { items: coloredItems }, { merge: true });
+          });
+          await batch.commit();
+          done += chunk.length;
+          if (btn) btn.textContent = `⏳ 正在批次寫入色碼 (${done}/${targets.length})...`;
+        }
+        showToast(`🎨 已完成 ${targets.length} 天歷史工作日誌自動套色並同步雲端！`);
+      } catch (err) {
+        console.error('批次補套舊日誌色碼失敗:', err);
+        alert('批次套色寫入失敗（請確認已發布最新 firestore.rules）：\n' + (err && err.message ? err.message : err));
+      } finally {
+        if (btn) btn.disabled = false;
+        renderWorkLogs(true);
+      }
     }
 
     function getCurrentSystemRocYear() {
@@ -5849,7 +5915,7 @@
       const map = new Map();
       (allLogs || []).forEach(w => {
         const ry = getWorkLogRocYear(w.date);
-        if (ry != null && ry <= curRoc - 2) {
+        if (ry != null && ry <= curRoc - WORKLOG_RETENTION_YEARS) {
           map.set(ry, (map.get(ry) || 0) + 1);
         }
       });
@@ -5871,7 +5937,7 @@
         const exported = worklogExportedYears.has(rocY);
         return `<div class="flex flex-wrap items-center justify-between gap-3 ${expired.length > 1 ? 'pb-2.5 last:pb-0 border-b last:border-b-0 border-amber-300/70' : ''}">
           <div class="flex-1 min-w-[240px] text-xs sm:text-[13px] text-amber-950 leading-relaxed">
-            <span class="font-bold">⚠️ 系統偵測到尚有【民國 ${rocY} 年】已滿兩年之歷史日誌（共 ${cnt} 天，現行系統民國 ${curRoc} 年最多保留 ${curRoc} 與 ${curRoc - 1} 兩年），請先匯出 Word 檔備份後再執行歸零清除，以維持系統流暢。</span>
+            <span class="font-bold">⚠️ 系統偵測到尚有【民國 ${rocY} 年】已滿三年之歷史日誌（共 ${cnt} 天，現行系統民國 ${curRoc} 年最多保留 ${curRoc}、${curRoc - 1}、${curRoc - 2} 三年），請先匯出 Word 檔備份後再執行歸零清除，以維持系統流暢。</span>
             ${exported ? '<span class="inline-block ml-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-bold">✅ 本次已匯出 Word 檔</span>' : ''}
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -5971,7 +6037,7 @@
           collectionName: 'work_logs',
           docId: `archive_purge_roc_${rocY}`,
           action: 'delete',
-          summary: `歸檔清除民國 ${rocY} 年滿兩年工作日誌（共 ${targetLogs.length} 筆）`,
+          summary: `歸檔清除民國 ${rocY} 年滿三年工作日誌（共 ${targetLogs.length} 筆）`,
           beforeData: null
         });
         if (worklogSelectedYear === String(rocY)) {
@@ -6112,8 +6178,20 @@
       const allLogs = (state.workLogs || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
       const countEl = document.getElementById('worklogCountBadge');
 
-      // 逾期滿兩年待歸檔黃色提醒橫幅
+      // 逾期滿三年待歸檔黃色提醒橫幅
       renderWorkLogArchiveBanner(allLogs);
+
+      // 管理員專用：若資料庫仍有尚未儲存色碼之舊純文字日誌，顯示一鍵批次套色寫入按鈕
+      const batchColorBtn = document.getElementById('worklogBatchColorBtn');
+      if (batchColorBtn) {
+        const legacyTargets = isAdminUser() ? getUncoloredLegacyWorkLogs(allLogs) : [];
+        if (legacyTargets.length > 0 && !sharedLoading.workLogs) {
+          batchColorBtn.classList.remove('hidden');
+          batchColorBtn.textContent = `🎨 舊日誌批次寫入色碼 (${legacyTargets.length} 天)`;
+        } else {
+          batchColorBtn.classList.add('hidden');
+        }
+      }
 
       // 動態產生純民國年份篩選選項，並預設選中最新年度（例如民國 115 年）
       const yearSel = document.getElementById('worklogYearFilter');
