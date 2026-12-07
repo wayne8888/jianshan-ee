@@ -141,7 +141,7 @@ if (cardHeaderWrapCount >= 6) {
   fail('RWD', 'CARD_HEADERS_WRAP', `卡片標題列套用 flex-wrap gap-2 不足（目前僅 ${cardHeaderWrapCount} 處）`);
 }
 
-for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'hrCodeModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'pmScheduleModal', 'rtModal', 'calDayModal']) {
+for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'hrCodeModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'pmScheduleModal', 'rtModal', 'calDayModal', 'worklogModal', 'worklogAppendModal', 'worklogImportModal']) {
   const modalRe = new RegExp(`id="${modalId}"[^>]*>[\\s\\S]{0,240}max-h-\\[90vh\\][^>]*overflow-y-auto`);
   if (modalRe.test(indexHtml)) {
     pass('RWD', `MODAL_${modalId}`, `${modalId} 已加入 max-h-[90vh] overflow-y-auto`);
@@ -184,6 +184,10 @@ const hasRoleIsolation = /applyRoleAccess/.test(indexHtml)
 const hasMemberSharedTabs = /id="nav-dashboard"(?![^>]*data-admin-only)[^>]*>[\s\S]*?維運總覽儀表板/.test(indexHtml)
   && /id="tab-dashboard"(?![^>]*data-admin-only)/.test(indexHtml)
   && /id="calDayModal"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="nav-worklog"(?![^>]*data-admin-only)[^>]*>[\s\S]*?電機課工作日誌/.test(indexHtml)
+  && /id="tab-worklog"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="worklogModal"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="worklogAppendModal"(?![^>]*data-admin-only)/.test(indexHtml)
   && /id="nav-memo"(?![^>]*data-admin-only)[^>]*>[\s\S]*?長期追蹤與設備備忘錄看板/.test(indexHtml)
   && /id="tab-memo"(?![^>]*data-admin-only)/.test(indexHtml)
   && /id="memoModal"(?![^>]*data-admin-only)/.test(indexHtml)
@@ -194,7 +198,7 @@ const hasMemberSharedTabs = /id="nav-dashboard"(?![^>]*data-admin-only)[^>]*>[\s
   && /id="pmModal"(?![^>]*data-admin-only)/.test(indexHtml)
   && /id="rtModal"(?![^>]*data-admin-only)/.test(indexHtml);
 if (hasRoleIsolation && hasMemberSharedTabs) {
-  pass('RULE', 'RULE_05_ROLE_ISOLATION', '已實作一般同仁可見「維運總覽儀表板」、採購、「長期追蹤與設備備忘錄看板」與「PM定檢萬年曆」，其餘管理分頁完全移除並防網址繞過');
+  pass('RULE', 'RULE_05_ROLE_ISOLATION', '已實作一般同仁可見「維運總覽儀表板」、「電機課工作日誌」、採購、「備忘錄看板」與「PM定檢萬年曆」，其餘管理分頁完全移除並防網址繞過');
 } else {
   fail('RULE', 'RULE_05_ROLE_ISOLATION', `角色權限隔離或共用分頁設定不符（roleIsolation=${hasRoleIsolation}, memberShared=${hasMemberSharedTabs}）`);
 }
@@ -301,11 +305,12 @@ const hasSharedNoFakePm = /pmItems:\s*\[\]/.test(indexHtml)
   && /collection\('procurements'\)/.test(indexHtml)
   && /collection\('memo_tasks'\)/.test(indexHtml)
   && /collection\('pm_routines'\)/.test(indexHtml)
-  && /collection\('calendar_events'\)/.test(indexHtml);
+  && /collection\('calendar_events'\)/.test(indexHtml)
+  && /collection\('work_logs'\)/.test(indexHtml);
 if (hasSharedNoFakePm) {
-  pass('RULE', 'RULE_11_SHARED_COLLECTIONS_REAL_DATA', '5 大開放頁面（含維運總覽月曆）已獨立使用共享 Firestore 集合並移除本機黃色 V 假資料回退');
+  pass('RULE', 'RULE_11_SHARED_COLLECTIONS_REAL_DATA', '6 大開放頁面（含維運總覽月曆與電機課工作日誌）已獨立使用共享 Firestore 集合並移除本機黃色 V 假資料回退');
 } else {
-  fail('RULE', 'RULE_11_SHARED_COLLECTIONS_REAL_DATA', '5 大開放頁面尚未完整改為共享 Firestore 集合或仍存在假資料回退');
+  fail('RULE', 'RULE_11_SHARED_COLLECTIONS_REAL_DATA', '6 大開放頁面尚未完整改為共享 Firestore 集合或仍存在假資料回退');
 }
 
 const sidebarHtml = readFileSafe(path.join(ROOT, '.agents', 'ops-workbench', 'ui', 'sidebar.html'));
@@ -330,12 +335,22 @@ const hasFirestoreRules = /rules_version\s*=\s*'2'/.test(rulesText)
   && /match\s+\/procurements\/\{docId\}/.test(rulesText)
   && /match\s+\/pm_items\/\{docId\}/.test(rulesText)
   && /match\s+\/calendar_events\/\{docId\}/.test(rulesText)
+  && /match\s+\/work_logs\/\{docId\}/.test(rulesText)
   && /match\s+\/audit_logs\/\{docId\}/.test(rulesText)
   && /match\s+\/control_room\/\{docId\}/.test(rulesText);
 if (hasFirestoreRules) {
-  pass('RULE', 'RULE_13_FIRESTORE_RULES', 'firestore.rules 已建立並完整涵蓋 users、5 大開放集合（含 calendar_events）、audit_logs 與管理員封鎖規則');
+  pass('RULE', 'RULE_13_FIRESTORE_RULES', 'firestore.rules 已建立並完整涵蓋 users、6 大開放集合（含 calendar_events 與 work_logs）、audit_logs 與管理員封鎖規則');
 } else {
   fail('RULE', 'RULE_13_FIRESTORE_RULES', 'firestore.rules 不存在或缺少核心集合安全規則');
+}
+
+const hasFavicon = fs.existsSync(path.join(ROOT, 'favicon.svg'))
+  && /href="favicon\.svg"/.test(indexHtml)
+  && /href="favicon\.svg"/.test(loginHtml);
+if (hasFavicon) {
+  pass('RULE', 'RULE_15_CUSTOM_FAVICON', '已建立專屬電廠閃電圖示 favicon.svg 並套用於 index.html 與 login.html');
+} else {
+  fail('RULE', 'RULE_15_CUSTOM_FAVICON', '缺少 favicon.svg 或 HTML 尚未引入圖示');
 }
 
 if (/出勤工時\s*>=\s*工作時數/.test(ruleMd) && /1635~1805/.test(ruleMd) && /1700/.test(ruleMd) && /危險津貼人資預報/.test(ruleMd)) {

@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0369a1" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="favicon.svg" />
   <title>尖山發電廠｜電機課 維運及管理平台</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -35,10 +38,10 @@
   <aside class="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0 z-10">
     <div class="px-4 py-5 border-b border-slate-100">
       <div class="flex items-center gap-2.5 mb-4">
-        <div class="w-10 h-10 rounded-xl hero-banner text-white flex items-center justify-center font-bold text-lg shadow shrink-0">⚡</div>
+        <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v7.10</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.0</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -54,8 +57,9 @@
       </div>
     </div>
     <nav class="p-3 flex gap-1.5 lg:gap-0 lg:block lg:space-y-1 overflow-x-auto whitespace-nowrap lg:whitespace-normal">
-      <!-- 共享首頁：維運總覽儀表板（管理員與已核准同仁皆可使用） -->
+      <!-- 共享首頁：維運總覽儀表板 & 協作工作日誌（管理員與已核准同仁皆可使用） -->
       <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="hidden nav-btn nav-active w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 shrink-0"><span>📊</span><span>維運總覽儀表板</span></button>
+      <button type="button" onclick="switchTab('worklog')" id="nav-worklog" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📓</span><span>電機課工作日誌</span></button>
       <!-- 一般同仁專用採購導航（僅 role != 'admin' 顯示） -->
       <button type="button" onclick="openProcurementView('發包')" id="nav-proc-contract" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>📂</span><span>發包採購追蹤</span></button>
       <button type="button" onclick="openProcurementView('小額')" id="nav-proc-small" class="hidden nav-btn w-auto lg:w-full inline-flex lg:flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm text-slate-600 hover:bg-slate-50 shrink-0"><span>🛒</span><span>小額採購及驗收追蹤</span></button>
@@ -161,6 +165,64 @@
       </div>
     </section>
 
+    <!-- TAB 1.2: 📓 電機課工作日誌（全課即時協作，取代原 Google 文件） -->
+    <section id="tab-worklog" class="hidden tab-panel space-y-5">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900">📓 電機課工作日誌（全課即時協作）</h2>
+              <span id="worklogCountBadge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 font-mono-num text-xs font-bold">共 0 天</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">所有已核准同仁皆可即時新增、補充或編輯每日工作內容；點「➕ 補充工項」可安全附加至尾端不互蓋</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openTodayWorkLog()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">➕ 填寫／編輯今日日誌</button>
+            <button type="button" onclick="openWorkLogModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📅 補填其他日期</button>
+            <button type="button" data-admin-only="true" onclick="openWorkLogImportModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">📥 匯入原 Google 文件</button>
+            <button type="button" onclick="exportWorkLogsTxt()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold">⬇️ 匯出全文 (.txt)</button>
+          </div>
+        </div>
+
+        <!-- 常用工程符號與工項代碼速查（一鍵複製） -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-[11px]">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-bold text-slate-600 mr-1">⚡ 常用符號（點擊複製）：</span>
+            <button type="button" onclick="copyText('ϕ')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">ϕ</button>
+            <button type="button" onclick="copyText('μ')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">μ</button>
+            <button type="button" onclick="copyText('Ω')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">Ω</button>
+            <button type="button" onclick="copyText('ψ')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">ψ</button>
+            <button type="button" onclick="copyText('℃')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">℃</button>
+            <button type="button" onclick="copyText('％')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">％</button>
+            <button type="button" onclick="copyText('mm²')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">mm²</button>
+            <button type="button" onclick="copyText('kg/cm²')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">kg/cm²</button>
+            <button type="button" onclick="copyText('100+MΩ')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">100+MΩ</button>
+            <button type="button" onclick="copyText('Y-Δ')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">Y-Δ</button>
+            <button type="button" onclick="copyText('■重要')" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold text-rose-800">■重要</button>
+            <button type="button" onclick="copyText('■大修')" class="px-2 py-0.5 rounded bg-purple-50 hover:bg-purple-100 border border-purple-200 font-bold text-purple-800">■大修</button>
+            <button type="button" onclick="copyText('■檢修')" class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 border border-amber-200 font-bold text-amber-800">■檢修</button>
+            <button type="button" onclick="copyText('■定檢')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 font-bold text-emerald-800">■定檢</button>
+            <button type="button" onclick="copyText('■會議')" class="px-2 py-0.5 rounded bg-sky-50 hover:bg-sky-100 border border-sky-200 font-bold text-sky-800">■會議</button>
+          </div>
+          <div class="text-slate-500 leading-relaxed">
+            <b class="text-slate-700">📌 工項代碼：</b>1X差假｜2X檢修噪音｜3X檢修｜4X檢修高空｜5X高空｜6X風機｜7X其他｜8X定檢噪音｜9X定檢　｜　<b class="text-amber-800">🔊 海泵 90 分貝 3h</b>　｜　<button type="button" onclick="switchTab('memo')" class="text-sky-700 font-bold hover:underline">📝 前往「備忘錄看板」查閱完整注意事項 →</button>
+          </div>
+        </div>
+
+        <!-- 搜尋與月份篩選列 -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <input type="text" id="worklogSearch" oninput="renderWorkLogs()" placeholder="🔍 搜尋日期、同仁姓名、機組或工作內容（如：#8、避雷器、GIS）..." class="flex-1 min-w-[220px] bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-xs focus:outline-none focus:border-sky-500">
+          <select id="worklogMonthFilter" onchange="renderWorkLogs()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 bg-white">
+            <option value="">全部月份</option>
+          </select>
+          <button type="button" id="worklogShowAllBtn" onclick="toggleWorkLogShowAll()" class="hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200">🔽 顯示全部</button>
+        </div>
+      </div>
+
+      <!-- 日誌卡片清單 -->
+      <div id="worklogList" class="space-y-4"></div>
+    </section>
+
     <!-- TAB 1.5: 長期追蹤與設備備忘錄看板 (管理員與一般同仁皆可檢視與維護) -->
     <section id="tab-memo" class="hidden tab-panel space-y-6">
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -172,10 +234,13 @@
               <span class="text-xl">⚠️</span>
               <div>
                 <h2 class="text-base font-bold text-slate-900">長期追蹤與設備備忘錄看板</h2>
-                <p class="text-[11px] text-slate-500">記錄跨月待修設備、待料追蹤、變壓器分接頭與重要檢修提醒</p>
+                <p class="text-[11px] text-slate-500">記錄跨月待修設備、待料追蹤、變壓器分接頭與原工作日誌各項注意事項</p>
               </div>
             </div>
-            <button type="button" onclick="openMemoModal()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm">+ 新增追蹤項目</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="importWorkLogPrecautionsToMemo()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold shadow-2xs" title="一鍵將原 115 年工作日誌頂端設備追蹤與注意事項匯入雲端（自動略過重複項）">📥 匯入工作日誌注意事項</button>
+              <button type="button" onclick="openMemoModal()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm">+ 新增追蹤項目</button>
+            </div>
           </div>
 
           <div class="flex flex-wrap gap-2">
@@ -427,7 +492,7 @@
               <h2 class="text-base font-bold text-indigo-950">🛡️ 同仁操作異動審核與還原中心</h2>
               <span id="auditCountBadge" class="px-2.5 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-800 font-mono-num text-xs font-bold">待審 0 筆</span>
             </div>
-            <p class="text-[11px] text-slate-600 mt-1">即時監聽一般同仁於 5 大開放頁面（維運總覽月曆、發包採購、小額採購、備忘錄看板、PM定檢萬年曆）之新增／修改／刪除紀錄；僅保留最新 50 筆並自動清除最舊紀錄，核准或還原後立即釋放快照空間。</p>
+            <p class="text-[11px] text-slate-600 mt-1">即時監聽一般同仁於 6 大開放頁面（維運總覽月曆、電機課工作日誌、發包採購、小額採購、備忘錄看板、PM定檢萬年曆）之新增／修改／刪除紀錄；僅保留最新 50 筆並自動清除最舊紀錄，核准或還原後立即釋放快照空間。</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="text" id="auditSearch" oninput="renderAuditLogs()" placeholder="🔍 搜尋操作人、摘要或集合..." class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 sm:w-56 focus:outline-none focus:border-indigo-500">
@@ -436,6 +501,7 @@
         <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 text-xs">
           <button type="button" onclick="setAuditFilter('all')" id="auditFilter-all" class="audit-f-btn px-3 py-1 rounded-lg bg-slate-800 text-white font-bold">全部頁面</button>
           <button type="button" onclick="setAuditFilter('維運總覽儀表板')" id="auditFilter-維運總覽儀表板" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">📊 維運總覽月曆</button>
+          <button type="button" onclick="setAuditFilter('電機課工作日誌')" id="auditFilter-電機課工作日誌" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">📓 工作日誌</button>
           <button type="button" onclick="setAuditFilter('發包採購追蹤')" id="auditFilter-發包採購追蹤" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">📂 發包採購追蹤</button>
           <button type="button" onclick="setAuditFilter('小額採購及驗收追蹤')" id="auditFilter-小額採購及驗收追蹤" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">🛒 小額採購</button>
           <button type="button" onclick="setAuditFilter('長期追蹤與設備備忘錄看板')" id="auditFilter-長期追蹤與設備備忘錄看板" class="audit-f-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">📝 備忘錄看板</button>
@@ -920,6 +986,121 @@
     </div>
   </div>
 
+  <!-- === 📓 電機課工作日誌：新增 / 完整編輯 Modal === -->
+  <div id="worklogModal" onclick="if(event.target===this) closeWorkLogModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900" id="worklogModalTitle">📓 新增電機課工作日誌</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">全課即時共同維護，儲存後立即同步雲端 Firestore</p>
+        </div>
+        <button type="button" onclick="closeWorkLogModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="editWorkLogId" value="">
+      <input type="hidden" id="editWorkLogBaseUpdatedAtMs" value="">
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+          <div>
+            <label class="block font-bold mb-1 text-sky-900">日誌日期 *</label>
+            <input type="date" id="nWlDate" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-white font-mono-num font-bold">
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="insertWorkLogStaffNames()" class="px-3 py-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs">👥 一鍵帶入全課出勤名單</button>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-amber-800">🏖️ 【差假訊息】</label>
+          <textarea id="nWlLeave" rows="2" placeholder="如：曾嘉輝0800~1200補假，歐正崑0800~1630特休..." class="w-full border border-amber-300 rounded-lg px-3 py-2 bg-amber-50/30 leading-relaxed"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-sky-800">👷 【出勤訊息】</label>
+          <textarea id="nWlAttend" rows="2" placeholder="如：曾嘉輝、王奕豪、劉英能...1635~1805大修加班" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-sky-50/30 leading-relaxed"></textarea>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+            <label class="font-bold text-slate-800">🛠️ 工作內容與經過（每行一項）</label>
+            <div class="flex flex-wrap gap-1">
+              <button type="button" onclick="insertWlSymbol('ϕ')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">ϕ</button>
+              <button type="button" onclick="insertWlSymbol('Ω')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">Ω</button>
+              <button type="button" onclick="insertWlSymbol('℃')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">℃</button>
+              <button type="button" onclick="insertWlSymbol('100+MΩ')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">100+MΩ</button>
+              <button type="button" onclick="insertWlSymbol('mm²')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">mm²</button>
+              <button type="button" onclick="insertWlSymbol('Y-Δ')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">Y-Δ</button>
+              <button type="button" onclick="insertWlSymbol('(噪音)')" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">(噪音)</button>
+              <button type="button" onclick="insertWlSymbol('(高空)')" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold">(高空)</button>
+            </div>
+          </div>
+          <textarea id="nWlContent" rows="9" placeholder="【文書作業例行文書處理】&#10;#8 D/G大修工作~..." class="w-full border border-slate-300 rounded-lg px-3 py-2.5 bg-white leading-relaxed font-sans"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="closeWorkLogModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+        <button type="button" onclick="saveWorkLog()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">💾 儲存工作日誌</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === 📓 電機課工作日誌：防覆蓋快速補充工項 Modal === -->
+  <div id="worklogAppendModal" onclick="if(event.target===this) closeWorkLogAppendModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-emerald-900" id="appendWorkLogTitle">➕ 補充工作項目</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">自動讀取雲端最新版本並附加至尾端，多位同仁同時填寫絕不互蓋</p>
+        </div>
+        <button type="button" onclick="closeWorkLogAppendModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="appendWorkLogDate" value="">
+      <div class="space-y-2.5 text-xs">
+        <div class="flex flex-wrap gap-1">
+          <button type="button" onclick="insertWlSymbol('100+MΩ','nWlAppendText')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">100+MΩ</button>
+          <button type="button" onclick="insertWlSymbol('Ω','nWlAppendText')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">Ω</button>
+          <button type="button" onclick="insertWlSymbol('℃','nWlAppendText')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">℃</button>
+          <button type="button" onclick="insertWlSymbol('(噪音)','nWlAppendText')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">(噪音)</button>
+          <button type="button" onclick="insertWlSymbol('(高空)','nWlAppendText')" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold">(高空)</button>
+        </div>
+        <textarea id="nWlAppendText" rows="5" placeholder="請輸入您本日負責執行的工作內容（可填寫多行）..." class="w-full border border-emerald-300 rounded-lg px-3 py-2.5 bg-emerald-50/20 leading-relaxed"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeWorkLogAppendModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
+        <button type="button" onclick="saveWorkLogAppend()" class="px-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">✅ 安全附加至本日日誌</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === 📓 電機課工作日誌：匯入原 Google 文件歷史日誌 Modal（管理員專用） === -->
+  <div id="worklogImportModal" data-admin-only="true" onclick="if(event.target===this) closeWorkLogImportModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-indigo-950">📥 匯入原 Google 文件工作日誌</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">在 Google 文件按「檔案 → 下載 → 純文字 (.txt)」上傳，或直接全選複製貼上，即可一鍵搬移整年日誌至 Firestore</p>
+        </div>
+        <button type="button" onclick="closeWorkLogImportModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <label class="font-bold text-slate-700">所屬民國年：</label>
+            <input type="number" id="wlImportRocYear" value="115" min="100" max="200" class="w-20 border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono-num font-bold text-center">
+          </div>
+          <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shadow-xs">📂 選擇 .txt / .md / .json 檔案<input type="file" accept=".txt,.md,.json" onchange="loadWorkLogImportFile(event)" class="hidden"></label>
+        </div>
+        <textarea id="wlImportRaw" rows="7" placeholder="或直接在此貼上原 Google 文件全文（Ctrl+A → Ctrl+C → Ctrl+V）..." class="w-full border border-slate-300 rounded-xl p-3 bg-slate-50 font-mono-num text-[11px] leading-relaxed"></textarea>
+        <label class="flex items-center gap-2 text-xs text-slate-700 font-bold cursor-pointer">
+          <input type="checkbox" id="wlImportTopNotesChk" checked class="w-4 h-4 accent-indigo-600 rounded">
+          <span>同時將文件最上方的排程／差假備忘文字存至「純文字備忘錄」（自動過濾含密碼列）</span>
+        </label>
+        <div id="wlImportPreview"></div>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="closeWorkLogImportModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">關閉</button>
+        <button type="button" onclick="previewWorkLogImport()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">🔍 預覽解析結果</button>
+        <button type="button" onclick="executeWorkLogImport()" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">☁️ 確認批次匯入雲端</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -975,7 +1156,8 @@
       sysLinks: [],
       memoTasks: [],
       quickMemos: [],
-      calendarEvents: []
+      calendarEvents: [],
+      workLogs: []
     };
     let pmFilter = 'all';
     let procFilter = '發包';
@@ -984,6 +1166,7 @@
     let auditFilter = 'all';
     let eqCatFilter = 'all';
     let eqViewMode = 'card';
+    let worklogShowAll = false;
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth() + 1;
     let calInitFromTargetYear = false;
@@ -1004,7 +1187,8 @@
       memoTasks: true,
       quickMemos: true,
       sysLinks: true,
-      calendarEvents: true
+      calendarEvents: true,
+      workLogs: true
     };
     const cloudSyncErrors = {};
 
@@ -1297,12 +1481,14 @@
       if (!isAdmin) {
         document.querySelectorAll('[data-admin-only="true"]').forEach(el => el.remove());
         const navD = document.getElementById('nav-dashboard');
+        const navW = document.getElementById('nav-worklog');
         const navC = document.getElementById('nav-proc-contract');
         const navS = document.getElementById('nav-proc-small');
         const navM = document.getElementById('nav-memo');
         const navP = document.getElementById('nav-pm');
         const yrBox = document.getElementById('targetYearBox');
         if (navD) navD.classList.remove('hidden');
+        if (navW) navW.classList.remove('hidden');
         if (navC) navC.classList.remove('hidden');
         if (navS) navS.classList.remove('hidden');
         if (navM) navM.classList.remove('hidden');
@@ -1310,11 +1496,15 @@
         if (yrBox) yrBox.classList.remove('hidden');
         const heroTitle = document.getElementById('heroTitle');
         const heroSub = document.getElementById('heroSubtitle');
-        if (heroTitle) heroTitle.textContent = '維運總覽、採購、備忘錄與 PM定檢萬年曆';
-        if (heroSub) heroSub.textContent = '電機課同仁專屬維運總覽月曆、採購追蹤、備忘錄與 PM定檢萬年曆看板（即時同步雲端 Firestore）';
+        if (heroTitle) heroTitle.textContent = '維運總覽、工作日誌、採購、備忘錄與 PM定檢萬年曆';
+        if (heroSub) heroSub.textContent = '電機課同仁專屬維運總覽月曆、協作工作日誌、採購追蹤、備忘錄與 PM定檢萬年曆（即時同步雲端 Firestore）';
         const params = new URLSearchParams(window.location.search);
         const reqTab = (params.get('tab') || '').trim();
         const hash = window.location.hash;
+        if (reqTab === 'worklog' || hash === '#worklog') {
+          switchTab('worklog');
+          return;
+        }
         if (reqTab === 'memo' || hash === '#memo') {
           switchTab('memo');
           return;
@@ -1329,19 +1519,19 @@
           return;
         }
         // 清除任何試圖透過網址參數進入未授權頁面的參數
-        if ((params.has('tab') && !['dashboard', 'procurement', 'memo', 'pm'].includes(reqTab)) || (hash && !['#dashboard', '#small', '#contract', '#memo', '#pm'].includes(hash))) {
+        if ((params.has('tab') && !['dashboard', 'worklog', 'procurement', 'memo', 'pm'].includes(reqTab)) || (hash && !['#dashboard', '#worklog', '#small', '#contract', '#memo', '#pm'].includes(hash))) {
           try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
         }
         switchTab('dashboard');
       } else {
-        document.querySelectorAll('nav [data-admin-only="true"], #nav-dashboard, #nav-memo, #nav-pm, #targetYearBox').forEach(el => el.classList.remove('hidden'));
+        document.querySelectorAll('nav [data-admin-only="true"], #nav-dashboard, #nav-worklog, #nav-memo, #nav-pm, #targetYearBox').forEach(el => el.classList.remove('hidden'));
         const navC = document.getElementById('nav-proc-contract');
         const navS = document.getElementById('nav-proc-small');
         if (navC) navC.remove();
         if (navS) navS.remove();
         const params = new URLSearchParams(window.location.search);
         const reqTab = (params.get('tab') || window.location.hash.replace(/^#/, '') || 'dashboard').trim();
-        const validAdminTabs = ['dashboard', 'memo', 'pm', 'overhaul', 'procurement', 'dispatch', 'equipment', 'users', 'audit', 'backup'];
+        const validAdminTabs = ['dashboard', 'worklog', 'memo', 'pm', 'overhaul', 'procurement', 'dispatch', 'equipment', 'users', 'audit', 'backup'];
         switchTab(validAdminTabs.includes(reqTab) ? reqTab : 'dashboard');
       }
     }
@@ -1360,6 +1550,10 @@
       if (!roleAccessApplied) return;
       if (!isAdminUser()) {
         const hash = window.location.hash;
+        if (hash === '#worklog') {
+          switchTab('worklog');
+          return;
+        }
         if (hash === '#memo') {
           switchTab('memo');
           return;
@@ -1381,7 +1575,7 @@
     window.addEventListener('hashchange', enforceRouteGuard);
     window.addEventListener('popstate', enforceRouteGuard);
 
-    // --- 5 大共用開放頁面 Firestore 集合即時訂閱 + 同仁異動稽核 (audit_logs) ---
+    // --- 6 大共用開放頁面 Firestore 集合即時訂閱 + 同仁異動稽核 (audit_logs) ---
     async function commitCollectionItems(colName, items, idPrefix) {
       if (!Array.isArray(items) || items.length === 0) return;
       const chunkSize = 400;
@@ -1563,6 +1757,22 @@
         state.calendarEvents = [];
         console.error('calendar_events 訂閱失敗:', err);
         showCloudSyncError('calendar_events', err);
+        renderAll();
+      }));
+
+      // 9. 電機課工作日誌（全課即時協作）
+      sharedUnsubs.push(db.collection('work_logs').onSnapshot(snap => {
+        clearCloudSyncError('work_logs');
+        sharedLoading.workLogs = false;
+        state.workLogs = snap.docs
+          .map(d => ({ ...d.data(), id: d.id, _id: d.id }))
+          .sort((a, b) => String(b.date || b.id || '').localeCompare(String(a.date || a.id || '')));
+        renderAll();
+      }, err => {
+        sharedLoading.workLogs = false;
+        state.workLogs = [];
+        console.error('work_logs 訂閱失敗:', err);
+        showCloudSyncError('work_logs', err);
         renderAll();
       }));
     }
@@ -2105,7 +2315,7 @@
         .catch(err => console.error('control_room/main_state 寫入失敗:', err));
     }
     function switchTab(id) {
-      const allowedMemberTabs = ['dashboard', 'procurement', 'memo', 'pm'];
+      const allowedMemberTabs = ['dashboard', 'worklog', 'procurement', 'memo', 'pm'];
       if (!isAdminUser() && !allowedMemberTabs.includes(id)) {
         switchTab('dashboard');
         return;
@@ -2118,6 +2328,7 @@
       const navEl = document.getElementById('nav-' + id);
       if (navEl) navEl.classList.add('nav-active');
       if (id === 'dashboard') renderDashboard();
+      if (id === 'worklog') renderWorkLogs();
       if (id === 'procurement') renderProc();
       if (id === 'memo') renderMemo();
       if (id === 'pm') renderPm();
@@ -2808,6 +3019,9 @@
           await commitCollectionItems('pm_items', state.pmItems || [], 'pm');
           await commitCollectionItems('pm_routines', state.routines || [], 'rt');
           await commitCollectionItems('calendar_events', state.calendarEvents || [], 'cal');
+          if (Array.isArray(state.workLogs) && state.workLogs.length > 0) {
+            await commitCollectionItems('work_logs', state.workLogs, 'wl');
+          }
           await setDoc(db.collection('pm_meta').doc('config'), { targetYear: Number(state.targetYear) || 116 });
           showToast('✅ 成功還原資料庫並同步所有共用集合！');
           switchTab('dashboard');
@@ -3727,12 +3941,13 @@
     function renderAll() {
       if (!isAdminUser()) {
         renderDashboard();
+        renderWorkLogs();
         renderProc();
         renderMemo();
         renderPm();
         return;
       }
-      renderDashboard(); renderMemo(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq();
+      renderDashboard(); renderWorkLogs(); renderMemo(); renderPm(); renderOh(); renderProc(); renderDisp(); renderEq();
     }
 
     function parseFlexibleDate(str) {
@@ -4723,6 +4938,594 @@
               <td class="py-2.5 px-4 text-right space-x-2 whitespace-nowrap"><button type="button" onclick="openEqModal(${trueIdx})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delEq(${trueIdx})" class="text-rose-600 font-bold hover:underline">刪除</button></td>
             </tr>`;
           }).join('');
+    }
+
+    // =========================================================================
+    // 📓 電機課工作日誌（全課即時協作）＋ 原工作日誌注意事項一鍵匯入備忘錄看板
+    // =========================================================================
+    const WORKLOG_STAFF_DEFAULT = '曾嘉輝、陳柏宇、葉維謹、劉英能、王奕豪、莊侑晨、歐正崑、林彥宇、李瑋勳、陳傑橙、郭宇翊';
+    const WORKLOG_QUICK_SYMBOLS = ['ϕ', 'μ', 'Ω', 'ψ', '℃', '％', 'mm²', 'kg/cm²', '100+MΩ', 'Y-Δ', '■重要', '■大修', '■檢修', '■定檢', '■會議'];
+    const WORKLOG_WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+    const WORKLOG_MONTH_ZH = ['', '一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+
+    // 從 115 年工作日誌頂端整理之非機敏設備追蹤與技術注意事項（不含帳密、個資電話或內網敏感路徑）
+    const WORKLOG_PRESET_MEMO_TASKS = [
+      { cat: '大修預排', unit: '#1~11 MTR / #1 DTR', title: '115年規劃全面汰換避雷器 (絕緣低下 1000MΩ)', detail: '須注意機組別：#1 DTR H1/H3、#1 MTR H3、#3 MTR H3/H0、#7 MTR H0、#9 MTR H3/H0、#10 MTR H3、#11 MTR H1；材料處預計十二月完成避雷器驗收，明年再通知交貨。', checked: false },
+      { cat: '大修預排', unit: '#4 機組', title: '#4機組部分加熱器須於大修發電機吊出時檢查更換', detail: '依據 115/03/30 工作日誌紀錄，待 #4 機組大修發電機吊出時同步檢查並更換部分加熱器。', checked: false },
+      { cat: '大修預排', unit: '#8 / #10 / #12 D/G', title: '大修追蹤事項：#8機大修併抽轉子 (預排60日曆天) 與滑油泵馬達重繞調整', detail: '• 2026/11/30 ~ 2027/01/28 #8機大修併發電機抽轉子（預排60日曆天）\n• 大修 #08D/G 引擎潤滑油B台（重繞更新），本次改作 #12D/G 引擎潤滑油B台\n• 大修 #10D/G 引擎潤滑油B台（重繞更新），本次改作 #12D/G 引擎潤滑油A台', checked: false },
+      { cat: '待料/委商', unit: '#2、#3、#9 MTR', title: '#2、#3、#9 MTR 鐵捲門機構捲筒斷裂檢修追蹤', detail: '114/11/19 確認屬於機械結構故障，已委請供應組安排廠商排程進行檢修。', checked: false },
+      { cat: '待料/委商', unit: '#5 鍋爐', title: '#5機鍋爐進口檔板電動閥失源／驅動器更換追蹤', detail: '現場控制盤電源正常、電動閥本體指示燈未亮，疑似接觸不良失源無法操作；追蹤驅動器新品更換及廢油水室鼓風機 B-001A 空載測試回裝。', checked: false },
+      { cat: '待料/委商', unit: '二期海泵室', title: '尖山電廠二期海泵室高壓盤設備及直流系統電纜採購乙批 (含安裝)', detail: '追蹤採購審查、交貨與現場安裝排程。', checked: false },
+      { cat: '待料/委商', unit: '海水電解室', title: '次氯酸鈉產生器採購與交貨追蹤（交貨期限 116/04/27）', detail: '9/11 流標、9/18 第二次公告、9/29 決標；工期 210 日曆天，交貨期限 116/04/27（文翔主驗）。', checked: false },
+      { cat: '異常追蹤', unit: '#1 海泵', title: '#1海泵出口電動閥 SW-004 自動無法全開（控制電路查修）', detail: '啟動 #1 海泵時出口電動閥 SW-004 自動模式下無法全開，需查修控制電路。', checked: false },
+      { cat: '異常追蹤', unit: '二期 #5~#8 機', title: '二期 #5~#8 潤滑油淨化模組更換漏電斷路器 75A NFB', detail: '排程更換二期 #5~#8 機潤滑油淨化模組 75A 漏電斷路器。', checked: false },
+      { cat: '定期提醒', unit: '#6 / #8 / #10 / #12 D/G', title: '主／輔滑油泵馬達泵體軸承潤滑脂補充作業進度', detail: '• #6D/G A、B台（大修）\n• #8D/G A、B台（大修）\n• #10D/G A已補充、B台（重繞更新）\n• #12D/G B台（重繞更新）', checked: false },
+      { cat: '待料/委商', unit: 'GIS / 開關場', title: 'SF6 含水量/SO2 試驗（改委南修處）＆ 69kV 電驛 GE B90 韌體/FPGA 升級', detail: '• SF6 含水量/SO2 試驗：因原單位排程無法配合，11/6 起改委託南修處辦理。\n• 聯絡供電區處洽約 69kV 保護電驛（GE B90）弱點改善韌體及 FPGA 升級事宜。', checked: false },
+      { cat: '待料/委商', unit: '全廠軸承 / MCC12 / #5MTR', title: '近期重點改善：SKF LGHP2 滑脂採購、MCC12 換裝 ELCB、#5MTR 外牆警示牌', detail: '• SKF 潤滑油條（LGHP 2/0.4 十隻、LGHP 2/5 兩罐，高溫長壽命軸承滑脂）及集中採購無備品之軸承（億寶軸承報價單待執行）\n• MCC12 集塵卸料機 NFB 更換為 ELCB（無鑽頭待購買，採購中）\n• #5MTR 外牆警示牌字跡模糊改善（工安星級評鑑建議改善事項，告示牌採購中）\n• 12.5MVA 主變壓器採購帶安裝 2 台財物／技術規範書 V1 追蹤', checked: false },
+      { cat: '定期提醒', unit: '全廠高壓系統', title: 'PMU 線上系統裝設勘察（綜研所通知明年裝設）', detail: '115/07/28 綜研所通知預計明年裝設 PMU 線上系統，安裝前會再約時間勘察場地（待執行）。', checked: false },
+      { cat: '技術備忘', unit: '廢油淨油機 / 直流系統', title: '廢油淨油機控制箱留存（廠房3樓儲藏室）＆ 直流電源諧波分析已停辦', detail: '• 廢油淨油機 2 台電源及控制箱已於 115/08/28 拆除，置於廠房 3 樓儲藏室並貼標籤「勿直接丟棄」。\n• 直流電源諧波分析（七月）：綜研所已於 114 年停止執行該委託。', checked: true }
+    ];
+
+    const WORKLOG_PRESET_QUICK_MEMOS = [
+      { title: '工項代碼與常用工程符號速查', content: '工項分類代碼：\n1X 差假｜2X 檢修噪音｜3X 檢修｜4X 檢修高空｜5X 高空｜6X 風機｜7X 其他｜8X 定檢噪音｜9X 定檢\n噪音提醒：海泵 90 分貝 3h\n常用符號：ϕ μ Ω ψ ℃ ％ mm² kg/cm² 100+MΩ Y-Δ\n標籤顏色：■重要 ■大修 ■檢修 ■定檢 ■會議' },
+      { title: '重要備品放置位置（斷路器保護電驛／高壓熔絲）', content: '• 一期斷路器新式保護電驛備品：裝置於 B4 ACB5 SPARE。\n• 高壓熔絲 24kV 2A 63kA 共 12 支（物料編號 1012020004）：放置於控制室三樓西側備品室。' },
+      { title: '海水電解室變壓整流器控制箱保管規定（不可報廢）', content: '海水電解室變壓整流器組控制箱舊品目前放置於「緊供發電機前空地」，【不可報廢】！\n原因：現場變壓器本體尚位於海水電解室現場，須待該變壓器本體故障無法使用時，才可連同控制箱一併報廢。' },
+      { title: '變壓器分接頭與電壓量測紀錄（HCB1 / HCB2）', content: '115/09/05 量測紀錄：\n【修理工廠 HCB1】\n• 一次側電壓 11.95kV，一次側分接頭 3 位置（量測二次側電壓 467V）\n• 200kVA 變壓器 220/127V：一次側分接頭 2-5 位置（二次側 216V）\n• 75kVA 變壓器 190/110V：一次側分接頭 2-5 位置（二次側 186V）\n\n【行政大樓 HCB2】\n• 一次側電壓 11.95kV，一次側分接頭 3 位置（量測二次側電壓 485V）\n• 200kVA 變壓器 220/127V：一次側分接頭 2-5 位置（二次側 215V）\n• 75kVA 變壓器 190/110V：一次側分接頭 2-5 位置（二次側 188V）' },
+      { title: '馬達接線盒定檢提醒與材料廠商資訊', content: '• 主（輔）滑油泵馬達接線盒定檢一年兩次（預計七月份執行二期主滑油泵接線盒定檢）。\n• ⚠️ 重要原則：即使量測設備絕緣正常，還是要打開接線盒觀察線路是否正常！\n• 馬達端蓋材料廠商：權乙電材企業有限公司（https://www.cyeeco.com.tw/index.html）' },
+      { title: '115年標準作業書修訂與機組大修預定排程', content: '• 115年標準作業書修訂：「01_發電機檢查作業標準書_v03_檢查表」修訂新增「發電機相間絕緣」。\n• 機組大修預定排程：\n  - 115/12：#8 D/G（第 6 次）\n  - 116/02：#3 D/G（第 8 次）\n  - 116/11：#10 機（第 6 次）' },
+      { title: '派工追蹤習慣與電業查驗上傳路徑提醒', content: '• 派工追蹤事項請養成習慣填寫於工班白板上，以便班員知悉工作項目及掌握進度。\n• 115 年電業查驗（工研院）填報資料：請放本課共用資料夾「I_稽核、查核相關資料\\電業查驗\\115年電業查驗\\工研院」，並上傳發電處策劃組技術課「工研院要求提供電業設備最新處理情形/填報資料上傳」。\n• 系統帳密與門禁資訊請由右側「跨系統快速連結與帳密庫」查閱維護。' }
+    ];
+
+    async function importWorkLogPrecautionsToMemo() {
+      const existingTasks = new Set((state.memoTasks || []).map(x => String(x.title || '').trim()));
+      const existingMemos = new Set((state.quickMemos || []).map(x => String(x.title || '').trim()));
+      const newTasks = WORKLOG_PRESET_MEMO_TASKS.filter(t => !existingTasks.has(t.title.trim()));
+      const newMemos = WORKLOG_PRESET_QUICK_MEMOS.filter(m => !existingMemos.has(m.title.trim()));
+      if (newTasks.length === 0 && newMemos.length === 0) {
+        showToast('✅ 原工作日誌注意事項皆已存在於看板中，無需重複匯入');
+        return;
+      }
+      if (!confirm(`即將從「115年電機課工作日誌」匯入尚未建立的注意事項至本看板（自動略過重複項目）：\n\n• 長期追蹤與設備項目：新增 ${newTasks.length} 筆\n• 純文字技術備忘錄：新增 ${newMemos.length} 筆\n\n是否立即匯入雲端資料庫？`)) return;
+      try {
+        const nowTs = formatPmTimestamp();
+        const baseOrder = Date.now();
+        for (let i = 0; i < newTasks.length; i++) {
+          const t = newTasks[i];
+          const docId = genDocId('memo');
+          await saveSharedDoc('memo_tasks', docId, { ...t, order: -(baseOrder + i) }, {
+            pageName: '長期追蹤與設備備忘錄看板',
+            action: 'create',
+            summary: `匯入原工作日誌長期追蹤「${t.title}」`,
+            beforeData: null
+          });
+        }
+        for (let i = 0; i < newMemos.length; i++) {
+          const m = newMemos[i];
+          const docId = genDocId('qm');
+          await saveSharedDoc('quick_memos', docId, { ...m, updatedAt: nowTs, order: -(baseOrder + i) }, {
+            pageName: '長期追蹤與設備備忘錄看板',
+            action: 'create',
+            summary: `匯入原工作日誌備忘錄「${m.title}」`,
+            beforeData: null
+          });
+        }
+        showToast(`✅ 已匯入 ${newTasks.length} 筆長期追蹤與 ${newMemos.length} 筆備忘錄`);
+      } catch (err) {
+        console.error('匯入注意事項失敗:', err);
+        alert('匯入失敗：' + (err && err.message ? err.message : err));
+      }
+    }
+
+    function formatWorkLogWeekday(dateStr) {
+      const clean = parseFlexibleDate(dateStr);
+      if (!clean) return '';
+      const dt = new Date(clean + 'T00:00:00');
+      if (isNaN(dt.getTime())) return '';
+      return WORKLOG_WEEKDAYS[dt.getDay()] || '';
+    }
+
+    function formatWorkLogHeader(dateStr) {
+      const clean = parseFlexibleDate(dateStr);
+      if (!clean) return dateStr || '';
+      const [yStr, mStr, dStr] = clean.split('-');
+      const wk = formatWorkLogWeekday(clean);
+      const mZh = WORKLOG_MONTH_ZH[Number(mStr)] || '';
+      return `${mStr}/${dStr}(${wk})__________________________________________________${mZh}`;
+    }
+
+    function formatWorkLogFullText(wl) {
+      if (!wl) return '';
+      const lines = [formatWorkLogHeader(wl.date)];
+      lines.push(`【差假訊息】${(wl.leaveMsg || '').trim()}`);
+      lines.push(`【出勤訊息】${(wl.attendMsg || '').trim()}`);
+      const body = String(wl.content || '').trim();
+      if (body) lines.push(body);
+      return lines.join('\n');
+    }
+
+    function toggleWorkLogShowAll() {
+      worklogShowAll = !worklogShowAll;
+      renderWorkLogs();
+    }
+
+    function renderWorkLogs() {
+      const listEl = document.getElementById('worklogList');
+      if (!listEl) return;
+      const allLogs = (state.workLogs || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      const countEl = document.getElementById('worklogCountBadge');
+      if (countEl) countEl.textContent = `共 ${allLogs.length} 天`;
+
+      // 動態產生月份篩選選項
+      const monthSel = document.getElementById('worklogMonthFilter');
+      if (monthSel) {
+        const prevVal = monthSel.value;
+        const months = [...new Set(allLogs.map(w => String(w.date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+        const opts = [`<option value="">全部月份 (${allLogs.length} 天)</option>`];
+        months.forEach(ym => {
+          const [yStr, mStr] = ym.split('-');
+          const rocY = Number(yStr) - 1911;
+          const cnt = allLogs.filter(w => String(w.date || '').startsWith(ym)).length;
+          opts.push(`<option value="${escapeHtml(ym)}">民國 ${rocY} 年 ${Number(mStr)} 月 (${cnt} 天)</option>`);
+        });
+        monthSel.innerHTML = opts.join('');
+        if (prevVal && months.includes(prevVal)) monthSel.value = prevVal;
+      }
+
+      if (sharedLoading.workLogs) {
+        listEl.innerHTML = `<div class="py-10 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-400">⏳ 正在同步雲端 Firestore 電機課工作日誌...</div>`;
+        return;
+      }
+
+      const kw = ((document.getElementById('worklogSearch') || {}).value || '').trim().toLowerCase();
+      const mFilter = (monthSel && monthSel.value) || '';
+      const filtered = allLogs.filter(w => {
+        if (mFilter && !String(w.date || '').startsWith(mFilter)) return false;
+        if (kw) {
+          const hay = `${w.date || ''} ${w.leaveMsg || ''} ${w.attendMsg || ''} ${w.content || ''} ${w.updatedBy || ''}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      const showAllBtn = document.getElementById('worklogShowAllBtn');
+      const limitCount = (kw || mFilter || worklogShowAll) ? filtered.length : 30;
+      const visible = filtered.slice(0, limitCount);
+      if (showAllBtn) {
+        if (!kw && !mFilter && filtered.length > 30) {
+          showAllBtn.classList.remove('hidden');
+          showAllBtn.textContent = worklogShowAll ? '🔼 僅顯示最新 30 天' : `🔽 顯示全部 ${filtered.length} 天`;
+        } else {
+          showAllBtn.classList.add('hidden');
+        }
+      }
+
+      if (visible.length === 0) {
+        listEl.innerHTML = `<div class="py-12 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
+          <div class="text-3xl">📓</div>
+          <div class="text-sm font-bold text-slate-700">${allLogs.length === 0 ? '雲端尚無工作日誌紀錄' : '查無符合條件的工作日誌'}</div>
+          <div class="text-xs text-slate-400">${allLogs.length === 0 ? '請點選上方「➕ 填寫／編輯今日日誌」開始協作，或由管理員點選「📥 匯入原 Google 文件」一次搬移歷史紀錄' : '請嘗試更換搜尋關鍵字或月份篩選'}</div>
+        </div>`;
+        return;
+      }
+
+      const now = new Date();
+      const todayStr = formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      const adminFlag = isAdminUser();
+
+      listEl.innerHTML = visible.map(wl => {
+        const docId = escapeHtml(wl._id || wl.id || wl.date);
+        const cleanDate = parseFlexibleDate(wl.date) || wl.date || '';
+        const [yStr, mStr, dStr] = cleanDate.split('-');
+        const rocYr = yStr ? (Number(yStr) - 1911) : '';
+        const wk = formatWorkLogWeekday(cleanDate);
+        const isToday = cleanDate === todayStr;
+        const contentLines = String(wl.content || '').split('\n').filter(l => l.trim().length > 0);
+        const bodyHtml = contentLines.length === 0
+          ? `<div class="text-xs text-slate-400 italic">（尚無工作內容，請點選「➕ 補充工項」或「✏️ 編輯」填寫）</div>`
+          : contentLines.map(ln => {
+              const trimmed = ln.trim();
+              if (/^【.*】/.test(trimmed)) {
+                return `<div class="font-bold text-sky-900 bg-sky-50/70 border-l-3 border-sky-500 px-2.5 py-1 rounded-r text-xs">${escapeHtml(trimmed)}</div>`;
+              }
+              return `<div class="text-xs sm:text-[13px] text-slate-800 leading-relaxed pl-2 border-l-2 border-slate-200">${escapeHtml(trimmed)}</div>`;
+            }).join('');
+
+        return `<article class="bg-white rounded-2xl border ${isToday ? 'border-sky-400 ring-2 ring-sky-100' : 'border-slate-200'} shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 ${isToday ? 'bg-sky-50/80 border-sky-200' : 'bg-slate-50/80 border-slate-200'} border-b flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-xl ${isToday ? 'bg-sky-600 text-white' : 'bg-slate-800 text-white'} font-mono-num font-bold text-xs shadow-2xs">${escapeHtml(mStr && dStr ? `${mStr}/${dStr}(${wk})` : cleanDate)}</span>
+              <span class="text-xs font-bold text-slate-700">${rocYr ? `民國 ${rocYr} 年 ${Number(mStr)} 月 ${Number(dStr)} 日` : escapeHtml(cleanDate)}</span>
+              ${isToday ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-bold">📌 今日</span>' : ''}
+              ${wl.updatedBy || wl.updatedAt ? `<span class="text-[11px] text-slate-400 font-mono-num">更新：${escapeHtml(wl.updatedBy || '')}${wl.updatedAt ? ' · ' + escapeHtml(wl.updatedAt) : ''}</span>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <button type="button" onclick="openWorkLogAppendModal('${docId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-2xs">➕ 補充工項</button>
+              <button type="button" onclick="openWorkLogModal('${docId}')" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-2xs">✏️ 編輯</button>
+              <button type="button" onclick="copyWorkLogDay('${docId}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold">📋 複製</button>
+              ${adminFlag ? `<button type="button" onclick="sendWorkLogToDispatch('${docId}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-2xs" title="將本日日誌直接帶入「日誌與派工」執行 AI 拆解">⚡ 帶入派工</button>` : ''}
+              <button type="button" onclick="delWorkLog('${docId}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-bold">刪除</button>
+            </div>
+          </div>
+          <div class="p-4 sm:p-5 space-y-3">
+            ${(wl.leaveMsg || wl.attendMsg) ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+              <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80"><span class="font-bold text-amber-900">🏖️ 【差假訊息】</span><span class="text-slate-800 whitespace-pre-wrap">${escapeHtml(wl.leaveMsg || '無')}</span></div>
+              <div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200/80"><span class="font-bold text-sky-900">👷 【出勤訊息】</span><span class="text-slate-800 whitespace-pre-wrap">${escapeHtml(wl.attendMsg || '未填寫')}</span></div>
+            </div>` : ''}
+            <div class="space-y-1.5">${bodyHtml}</div>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    function openTodayWorkLog() {
+      const now = new Date();
+      const todayStr = formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      const existing = (state.workLogs || []).find(w => (w._id || w.id || w.date) === todayStr);
+      if (existing) openWorkLogModal(existing._id || existing.id || todayStr);
+      else openWorkLogModal('', todayStr);
+    }
+
+    function openWorkLogModal(docId = '', presetDate = '') {
+      const existing = docId ? (state.workLogs || []).find(w => String(w._id || w.id || w.date) === String(docId)) : null;
+      const now = new Date();
+      const defaultDate = presetDate || formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      document.getElementById('worklogModalTitle').textContent = existing ? `✏️ 編輯工作日誌（${existing.date}）` : '📓 新增電機課工作日誌';
+      document.getElementById('editWorkLogId').value = existing ? String(existing._id || existing.id || existing.date) : '';
+      document.getElementById('editWorkLogBaseUpdatedAtMs').value = existing && existing.updatedAtMs ? String(existing.updatedAtMs) : '';
+      document.getElementById('nWlDate').value = existing ? parseFlexibleDate(existing.date) : defaultDate;
+      document.getElementById('nWlLeave').value = existing ? (existing.leaveMsg || '') : '';
+      document.getElementById('nWlAttend').value = existing ? (existing.attendMsg || '') : '';
+      document.getElementById('nWlContent').value = existing ? (existing.content || '') : '【文書作業例行文書處理】\n';
+      const modal = document.getElementById('worklogModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWorkLogModal() {
+      const modal = document.getElementById('worklogModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function insertWorkLogStaffNames() {
+      const el = document.getElementById('nWlAttend');
+      if (!el) return;
+      const cur = el.value.trim();
+      el.value = cur ? `${cur}、${WORKLOG_STAFF_DEFAULT}` : WORKLOG_STAFF_DEFAULT;
+      el.focus();
+    }
+
+    function insertWlSymbol(sym, targetId = 'nWlContent') {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      const start = el.selectionStart != null ? el.selectionStart : el.value.length;
+      const end = el.selectionEnd != null ? el.selectionEnd : el.value.length;
+      el.value = el.value.slice(0, start) + sym + el.value.slice(end);
+      el.focus();
+      try { el.setSelectionRange(start + sym.length, start + sym.length); } catch (e) {}
+    }
+
+    async function saveWorkLog() {
+      const date = parseFlexibleDate(document.getElementById('nWlDate').value);
+      if (!date) { alert('請選擇日誌日期！'); return; }
+      const leaveMsg = document.getElementById('nWlLeave').value.trim();
+      const attendMsg = document.getElementById('nWlAttend').value.trim();
+      const content = document.getElementById('nWlContent').value.trim();
+      if (!leaveMsg && !attendMsg && !content) { alert('請至少填寫差假、出勤或工作內容其中一項！'); return; }
+
+      const editId = document.getElementById('editWorkLogId').value.trim();
+      const baseMs = Number(document.getElementById('editWorkLogBaseUpdatedAtMs').value || 0);
+      const docId = date;
+      const prev = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === docId) || (editId ? (state.workLogs || []).find(w => String(w._id || w.id || w.date) === editId) : null);
+
+      // 協作衝突保護：若開啟編輯期間已有其他同仁更新過同一天，先提示確認
+      if (prev && baseMs > 0 && Number(prev.updatedAtMs || 0) > baseMs) {
+        if (!confirm(`⚠️ 提醒：「${date}」在您編輯期間剛被「${prev.updatedBy || '其他同仁'}」於 ${prev.updatedAt || ''} 更新過！\n\n若直接儲存將覆蓋對方剛寫的內容；建議按「取消」並改用「➕ 補充工項」。\n確定仍要覆蓋儲存嗎？`)) {
+          return;
+        }
+      }
+
+      const beforeData = prev ? cleanForFirestore(prev) : null;
+      const nowMs = Date.now();
+      const nowTs = formatFullTimestamp();
+      const payload = {
+        id: docId,
+        date,
+        leaveMsg,
+        attendMsg,
+        content,
+        createdBy: (prev && prev.createdBy) || currentUserName || currentUserEmail || '',
+        updatedBy: currentUserName || currentUserEmail || '',
+        updatedAt: nowTs,
+        updatedAtMs: nowMs
+      };
+      const ok = await saveSharedDoc('work_logs', docId, payload, {
+        pageName: '電機課工作日誌',
+        action: prev ? 'update' : 'create',
+        summary: `${prev ? '編輯' : '新增'}工作日誌（${date}）`,
+        beforeData
+      }, prev ? `✅ 已更新 ${date} 工作日誌` : `✅ 已新增 ${date} 工作日誌`);
+      if (ok) {
+        // 若使用者修改了原本日誌的日期，刪除舊日期文件（避免產生重複兩天）
+        if (editId && editId !== docId) {
+          await deleteDoc(db.collection('work_logs').doc(editId)).catch(() => {});
+        }
+        closeWorkLogModal();
+      }
+    }
+
+    function openWorkLogAppendModal(docId) {
+      const wl = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === String(docId));
+      if (!wl) return;
+      document.getElementById('appendWorkLogDate').value = String(wl._id || wl.id || wl.date);
+      document.getElementById('appendWorkLogTitle').textContent = `➕ 補充 ${wl.date}（${formatWorkLogWeekday(wl.date)}）工作項目`;
+      document.getElementById('nWlAppendText').value = '';
+      const modal = document.getElementById('worklogAppendModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => { const t = document.getElementById('nWlAppendText'); if (t) t.focus(); }, 50);
+    }
+
+    function closeWorkLogAppendModal() {
+      const modal = document.getElementById('worklogAppendModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function saveWorkLogAppend() {
+      const docId = document.getElementById('appendWorkLogDate').value.trim();
+      const addText = document.getElementById('nWlAppendText').value.trim();
+      if (!docId || !addText) { alert('請輸入要補充的工作項目內容！'); return; }
+      try {
+        // 先讀取雲端最新文件再附加，確保多位同仁同時操作絕不互蓋
+        const ref = db.collection('work_logs').doc(docId);
+        const snap = await ref.get();
+        const latest = snap.exists ? snap.data() : ((state.workLogs || []).find(w => String(w._id || w.id || w.date) === docId) || { date: docId, leaveMsg: '', attendMsg: '', content: '' });
+        const beforeData = cleanForFirestore(latest);
+        const oldContent = String(latest.content || '').trim();
+        const mergedContent = oldContent ? `${oldContent}\n${addText}` : addText;
+        const payload = {
+          id: docId,
+          date: latest.date || docId,
+          leaveMsg: latest.leaveMsg || '',
+          attendMsg: latest.attendMsg || '',
+          content: mergedContent,
+          createdBy: latest.createdBy || currentUserName || currentUserEmail || '',
+          updatedBy: currentUserName || currentUserEmail || '',
+          updatedAt: formatFullTimestamp(),
+          updatedAtMs: Date.now()
+        };
+        const firstLine = addText.split('\n')[0].slice(0, 40);
+        const ok = await saveSharedDoc('work_logs', docId, payload, {
+          pageName: '電機課工作日誌',
+          action: 'update',
+          summary: `補充 ${docId} 日誌工項「${firstLine}」`,
+          beforeData
+        }, `✅ 已安全補充至 ${docId} 工作日誌`);
+        if (ok) closeWorkLogAppendModal();
+      } catch (err) {
+        console.error('補充工作日誌失敗:', err);
+        alert('補充失敗：' + (err && err.message ? err.message : err));
+      }
+    }
+
+    async function delWorkLog(docId) {
+      const wl = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === String(docId));
+      if (!wl) return;
+      if (!confirm(`確定刪除「${wl.date}」的工作日誌紀錄嗎？`)) return;
+      await removeSharedDoc('work_logs', String(wl._id || wl.id || wl.date), {
+        pageName: '電機課工作日誌',
+        summary: `刪除工作日誌（${wl.date}）`,
+        beforeData: cleanForFirestore(wl)
+      }, `🗑️ 已刪除 ${wl.date} 工作日誌`);
+    }
+
+    function copyWorkLogDay(docId) {
+      const wl = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === String(docId));
+      if (!wl) return;
+      navigator.clipboard.writeText(formatWorkLogFullText(wl))
+        .then(() => showToast(`📋 已複製 ${wl.date} 工作日誌`))
+        .catch(() => alert('複製失敗，請手動選取文字複製。'));
+    }
+
+    function sendWorkLogToDispatch(docId) {
+      if (!isAdminUser()) return;
+      const wl = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === String(docId));
+      if (!wl) return;
+      const rawBox = document.getElementById('rawWorkLogInput');
+      const dtInput = document.getElementById('dispatchDateInput');
+      if (dtInput && wl.date) {
+        dtInput.value = wl.date;
+        state.dispatch.date = wl.date;
+      }
+      if (rawBox) rawBox.value = formatWorkLogFullText(wl);
+      switchTab('dispatch');
+      smartParseLog();
+      showToast(`⚡ 已帶入 ${wl.date} 日誌並完成 AI 派工拆解`);
+    }
+
+    function exportWorkLogsTxt() {
+      const allLogs = (state.workLogs || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      if (allLogs.length === 0) { alert('目前尚無工作日誌可匯出！'); return; }
+      const txt = allLogs.map(formatWorkLogFullText).join('\n\n');
+      const blob = new Blob(['\uFEFF' + txt], { type: 'text/plain;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `尖山電機課_工作日誌匯出_${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+      showToast(`⬇️ 已匯出 ${allLogs.length} 天工作日誌 (.txt)`);
+    }
+
+    // --- 匯入原 Google 文件「115年電機課工作日誌」解析引擎 ---
+    let parsedWorkLogImportCache = { logs: [], topNotes: '' };
+
+    function openWorkLogImportModal() {
+      if (!isAdminUser()) return;
+      parsedWorkLogImportCache = { logs: [], topNotes: '' };
+      document.getElementById('wlImportRaw').value = '';
+      document.getElementById('wlImportPreview').innerHTML = '<div class="text-xs text-slate-400">請上傳檔案或貼上原 Google 文件全文後，點選「🔍 預覽解析結果」。</div>';
+      const modal = document.getElementById('worklogImportModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWorkLogImportModal() {
+      const modal = document.getElementById('worklogImportModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function loadWorkLogImportFile(evt) {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        document.getElementById('wlImportRaw').value = String(e.target.result || '');
+        previewWorkLogImport();
+      };
+      r.readAsText(file, 'UTF-8');
+      evt.target.value = '';
+    }
+
+    function parseWorkLogDocText(rawText, rocYear = 115) {
+      const adYear = Number(rocYear) + 1911;
+      const cleaned = String(rawText || '').replace(/\r\n/g, '\n');
+      // 若使用者直接貼上 JSON 陣列或備份檔
+      if (cleaned.trim().startsWith('[') || cleaned.trim().startsWith('{')) {
+        try {
+          const j = JSON.parse(cleaned);
+          const arr = Array.isArray(j) ? j : (Array.isArray(j.workLogs) ? j.workLogs : []);
+          if (arr.length > 0 && arr[0].date) {
+            return { logs: arr.map(x => ({ date: parseFlexibleDate(x.date), leaveMsg: x.leaveMsg || '', attendMsg: x.attendMsg || '', content: x.content || '' })).filter(x => x.date), topNotes: '' };
+          }
+        } catch (e) {}
+      }
+      const unescapeMd = (s) => s
+        .replace(/\\([#_*~!\[\]()\\])/g, '$1')
+        .replace(/\*\*/g, '')
+        .trim();
+
+      const lines = cleaned.split('\n');
+      const dateHeaderRe = /^\*{0,2}(\d{1,2})\/(\d{1,2})\s*\([日一二三四五六]\)\s*(?:\\?_{3,}|—{2,}|-{3,}|.*(?:一|二|三|四|五|六|七|八|九|十|十一|十二)月)/;
+      const topLines = [];
+      const rawEntries = [];
+      let current = null;
+
+      for (const rawLine of lines) {
+        const ln = unescapeMd(rawLine);
+        if (!ln) continue;
+        const m = ln.match(dateHeaderRe);
+        if (m) {
+          const mm = String(Number(m[1])).padStart(2, '0');
+          const dd = String(Number(m[2])).padStart(2, '0');
+          const dateStr = `${adYear}-${mm}-${dd}`;
+          current = { date: dateStr, leaveMsg: '', attendMsg: '', bodyLines: [] };
+          rawEntries.push(current);
+          continue;
+        }
+        if (!current) {
+          topLines.push(ln);
+          continue;
+        }
+        if (/^【差假訊息】/.test(ln)) {
+          current.leaveMsg = ln.replace(/^【差假訊息】\s*/, '').trim();
+        } else if (/^差假訊息\s*[~：:]/.test(ln)) {
+          current.leaveMsg = ln.replace(/^差假訊息\s*[~：:]\s*/, '').trim();
+        } else if (/^【出勤訊息】/.test(ln)) {
+          current.attendMsg = ln.replace(/^【出勤訊息】\s*/, '').trim();
+        } else if (/^出勤訊息\s*[~：:]/.test(ln)) {
+          current.attendMsg = ln.replace(/^出勤訊息\s*[~：:]\s*/, '').trim();
+        } else {
+          current.bodyLines.push(ln);
+        }
+      }
+
+      // 合併相同日期（若原文件有重複日期標題）
+      const byDateMap = new Map();
+      rawEntries.forEach(en => {
+        const body = en.bodyLines.join('\n').trim();
+        if (byDateMap.has(en.date)) {
+          const prev = byDateMap.get(en.date);
+          if (en.leaveMsg) prev.leaveMsg = prev.leaveMsg ? `${prev.leaveMsg}；${en.leaveMsg}` : en.leaveMsg;
+          if (en.attendMsg) prev.attendMsg = prev.attendMsg ? `${prev.attendMsg}；${en.attendMsg}` : en.attendMsg;
+          if (body) prev.content = prev.content ? `${prev.content}\n${body}` : body;
+        } else {
+          byDateMap.set(en.date, {
+            date: en.date,
+            leaveMsg: en.leaveMsg,
+            attendMsg: en.attendMsg,
+            content: body
+          });
+        }
+      });
+
+      // 過濾掉含帳密、登入或門鎖字樣的行，避免意外把密碼帶進一般備忘錄
+      const safeTopLines = topLines.filter(l => !/密碼|password|pwd|帳號|帳密|登入網站|延伸碼|門鎖/i.test(l));
+      const logs = Array.from(byDateMap.values()).sort((a, b) => b.date.localeCompare(a.date));
+      return { logs, topNotes: safeTopLines.join('\n') };
+    }
+
+    function previewWorkLogImport() {
+      const raw = document.getElementById('wlImportRaw').value;
+      const rocYr = Number(document.getElementById('wlImportRocYear').value) || 115;
+      const res = parseWorkLogDocText(raw, rocYr);
+      parsedWorkLogImportCache = res;
+      const prevEl = document.getElementById('wlImportPreview');
+      if (res.logs.length === 0) {
+        prevEl.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">⚠️ 未偵測到標準日期標題（如 12/07(一)_____十二月），請確認已完整貼上原 Google 文件內容。</div>`;
+        return;
+      }
+      const newest = res.logs[0].date;
+      const oldest = res.logs[res.logs.length - 1].date;
+      const sampleHtml = res.logs.slice(0, 3).map(x => `<div class="p-2 rounded-lg bg-white border border-slate-200 text-[11px]"><b>${escapeHtml(x.date)}</b>｜差假：${escapeHtml(x.leaveMsg || '無')}｜工項：${escapeHtml((x.content || '').split('\n')[0].slice(0, 48))}...</div>`).join('');
+      prevEl.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs">
+        <div class="font-bold text-emerald-900">✅ 解析成功：共 <b>${res.logs.length}</b> 天工作日誌（${escapeHtml(oldest)} ～ ${escapeHtml(newest)}）${res.topNotes ? '，另擷取頂端注意事項文字' : ''}</div>
+        <div class="space-y-1">${sampleHtml}</div>
+      </div>`;
+    }
+
+    async function executeWorkLogImport() {
+      if (!isAdminUser()) return;
+      if (parsedWorkLogImportCache.logs.length === 0) previewWorkLogImport();
+      const { logs, topNotes } = parsedWorkLogImportCache;
+      if (logs.length === 0) { alert('請先貼上或上傳有效的日誌內容！'); return; }
+      const alsoImportTop = Boolean((document.getElementById('wlImportTopNotesChk') || {}).checked);
+      if (!confirm(`確定匯入 ${logs.length} 天工作日誌至雲端 Firestore（work_logs）嗎？\n（同日期將以最新匯入內容更新）`)) return;
+      try {
+        const nowTs = formatFullTimestamp();
+        const nowMs = Date.now();
+        const chunkSize = 350;
+        for (let i = 0; i < logs.length; i += chunkSize) {
+          const batch = db.batch();
+          logs.slice(i, i + chunkSize).forEach(wl => {
+            const ref = db.collection('work_logs').doc(wl.date);
+            batch.set(ref, cleanForFirestore({
+              id: wl.date,
+              date: wl.date,
+              leaveMsg: (wl.leaveMsg || '').slice(0, 3000),
+              attendMsg: (wl.attendMsg || '').slice(0, 3000),
+              content: (wl.content || '').slice(0, 30000),
+              createdBy: currentUserName || currentUserEmail || '管理員匯入',
+              updatedBy: currentUserName || currentUserEmail || '管理員匯入',
+              updatedAt: nowTs,
+              updatedAtMs: nowMs
+            }), { merge: true });
+          });
+          await batch.commit();
+        }
+        if (alsoImportTop && topNotes.trim()) {
+          const docId = 'qm_worklog_top_archive';
+          await setDoc(db.collection('quick_memos').doc(docId), cleanForFirestore({
+            id: docId,
+            title: '原115年工作日誌頂端完整備忘（含近期排程與差假）',
+            content: topNotes.slice(0, 10000),
+            updatedAt: formatPmTimestamp(),
+            order: -Date.now()
+          }));
+        }
+        showToast(`✅ 已成功匯入 ${logs.length} 天工作日誌至雲端！`);
+        closeWorkLogImportModal();
+      } catch (err) {
+        console.error('匯入工作日誌失敗:', err);
+        alert('匯入失敗（請確認 Firebase Console 已發布含 work_logs 的最新 firestore.rules）：\n' + (err && err.message ? err.message : err));
+      }
     }
   </script>
 </body>

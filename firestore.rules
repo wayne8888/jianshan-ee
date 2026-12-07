@@ -103,6 +103,19 @@ rules_version = '2';
 //   - createdAt, updatedAt: timestamp or string (optional, <=64)
 //   - createdBy, updatedBy: string (optional, <=254)
 //
+// Collection: work_logs (電機課工作日誌)
+// Document ID: {docId}
+// Fields:
+//   - date: string (required, 1..40, e.g. YYYY-MM-DD)
+//   - leaveMsg: string (optional, <=3000) - 【差假訊息】
+//   - attendMsg: string (optional, <=3000) - 【出勤訊息】
+//   - content: string (optional, <=30000) - 當日工作紀錄全文
+//   - id: string (optional, <=128)
+//   - order, sortOrder: number (optional)
+//   - createdAt, updatedAt: timestamp or string (optional, <=64)
+//   - updatedAtMs: number (optional)
+//   - createdBy, updatedBy: string (optional, <=254)
+//
 // Collection: audit_logs (同仁操作異動稽核與還原中心)
 // Document ID: {docId}
 // Fields:
@@ -475,6 +488,22 @@ service cloud.firestore {
         && isOptionalString(data, 'updatedBy', 254);
     }
 
+    function isValidWorkLog(data) {
+      return data.keys().size() <= 16
+        && isRequiredString(data, 'date', 1, 40)
+        && isOptionalString(data, 'leaveMsg', 3000)
+        && isOptionalString(data, 'attendMsg', 3000)
+        && isOptionalString(data, 'content', 30000)
+        && isOptionalString(data, 'id', 128)
+        && isOptionalNumber(data, 'order')
+        && isOptionalNumber(data, 'sortOrder')
+        && isOptionalTimestampOrString(data, 'createdAt', 64)
+        && isOptionalTimestampOrString(data, 'updatedAt', 64)
+        && isOptionalNumber(data, 'updatedAtMs')
+        && isOptionalString(data, 'createdBy', 254)
+        && isOptionalString(data, 'updatedBy', 254);
+    }
+
     function isAuditActorConsistent(data) {
       return isAdmin()
         || ((!('actorUid' in data) || data.actorUid == request.auth.uid)
@@ -636,6 +665,14 @@ service cloud.firestore {
       allow delete: if isApprovedUser();
     }
 
+    // 電機課工作日誌（共享協作集合，已核准同仁與管理員皆可讀寫）
+    match /work_logs/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && isValidWorkLog(request.resource.data);
+      allow update: if isApprovedUser() && isValidWorkLog(request.resource.data);
+      allow delete: if isApprovedUser();
+    }
+
     // 同仁操作異動稽核與還原中心
     // - 已核准同仁可讀取、新增稽核紀錄，並可於超過 50 筆時自動修剪最舊紀錄（delete）
     // - 禁止一般同仁竄改已寫入的稽核紀錄（update 僅限管理員）
@@ -671,6 +708,7 @@ service cloud.firestore {
           'pm_routines',
           'pm_meta',
           'calendar_events',
+          'work_logs',
           'audit_logs',
           'control_room'
         ]);
