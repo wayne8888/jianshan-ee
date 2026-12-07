@@ -41,7 +41,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.0</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.1</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -389,20 +389,50 @@
     <section id="tab-dispatch" data-admin-only="true" class="hidden tab-panel space-y-6">
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2">
-          <div class="flex items-center gap-2"><h2 class="text-base font-bold text-slate-900">🤖 貼上今日工作日誌 AI 自動拆解</h2><span class="text-xs text-slate-500">(支援台電格式對位輸出)</span></div>
+          <div class="flex flex-wrap items-center gap-2"><h2 class="text-base font-bold text-slate-900">🤖 貼上今日工作日誌 AI 自動拆解</h2><span class="text-xs text-slate-500">(自動分類大修/定檢/檢修、解析部分差假、A/B班分工與督導全項)</span></div>
           <div class="flex items-center gap-2"><label class="text-xs font-bold text-slate-600">日誌日期：</label><input type="date" id="dispatchDateInput" onchange="saveDispDate()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono-num font-bold"></div>
         </div>
         <div class="flex flex-col lg:flex-row gap-4">
           <textarea id="rawWorkLogInput" rows="5" placeholder="請在此貼上今日 LINE 工作日誌全文..." class="flex-1 border border-slate-300 rounded-xl p-3 text-xs leading-relaxed bg-slate-50"></textarea>
-          <div class="flex lg:flex-col justify-end gap-2 shrink-0 w-full lg:w-40">
+          <div class="flex lg:flex-col justify-end gap-2 shrink-0 w-full lg:w-44">
             <button type="button" onclick="smartParseLog()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-sm">🪄 AI自動拆解日誌</button>
             <button type="button" onclick="document.getElementById('rawWorkLogInput').value=''" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-sm font-bold">清空貼上區</button>
           </div>
         </div>
+        <!-- 固定人馬監工規則（如發電機吊掛等專責作業，持久化同步至 Firestore） -->
+        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs" id="crewRulesSummary">
+              <span class="font-bold text-amber-900">👷 固定人馬監工規則：</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="toggleCrewRulesEditor()" id="btnToggleCrewRules" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold">⚙️ 設定固定人馬</button>
+              <button type="button" onclick="reapplyDispatchSmartRules()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold" title="依目前日誌重新解析差假時段、自動分類大修/定檢/檢修並重分 A/B 班與固定人馬">🔄 重新套用分類與分班</button>
+            </div>
+          </div>
+          <div id="crewRulesEditor" class="hidden rounded-xl bg-amber-50/50 border border-amber-200 p-3 space-y-3">
+            <div class="text-[11px] text-amber-900 leading-relaxed">💡 針對「發電機吊掛作業」或日後其他需固定人馬長期監工的專案，可在此綁定<b>關鍵字</b>、<b>自動分類</b>與<b>固定人馬</b>；AI 拆解或重算時會自動將該工項劃歸專責監工，固定人馬將專責保留於該工項不混入一般 A/B 班輪派。</div>
+            <div id="crewRulesList" class="space-y-2"></div>
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-amber-200/70">
+              <input type="text" id="newCrewKeyword" placeholder="新增專案關鍵字（如：發電機吊掛、GIS內檢）" class="flex-1 min-w-[200px] bg-white border border-amber-300 rounded-lg px-3 py-1.5 text-xs">
+              <select id="newCrewCat" class="bg-white border border-amber-300 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-700">
+                <option value="【大修】">【大修】</option>
+                <option value="【定檢】">【定檢】</option>
+                <option value="【檢修】">【檢修】</option>
+                <option value="">一般工作</option>
+              </select>
+              <label class="inline-flex items-center gap-1 text-xs font-bold text-amber-900 bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
+                <input type="checkbox" id="newCrewExclusive" checked class="accent-amber-600">
+                <span>專責不兼派他項</span>
+              </label>
+              <button type="button" onclick="addCrewRule()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0">+ 新增規則</button>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-5 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col"><div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-slate-900">📋 今日工作項次表（單日無上限｜工項≥2h）</h2><span id="dispItemCount" class="text-xs font-bold text-sky-700">共 0 項</span></div><div class="p-3 border-b border-slate-200 bg-white flex flex-wrap gap-2 items-center"><select id="newTaskCat" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold"><option value="">一般工作</option><option value="【大修】">【大修】</option><option value="【定檢】">【定檢】</option><option value="【檢修】">【檢修】</option></select><input type="number" id="newTaskHours" value="2" min="2" step="1" class="w-16 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-mono-num text-center font-bold text-amber-700" title="最小單位 1 小時，一般工項不得低於 2 小時"><input type="text" id="newTaskTitle" placeholder="手動補增新工作..." class="flex-1 min-w-[160px] px-3 py-1.5 border border-slate-300 rounded-lg text-xs"><button type="button" onclick="addDispTask()" class="px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-bold shrink-0">+ 新增</button></div><div class="p-3 space-y-2.5 flex-1 overflow-y-auto bg-slate-50/50" style="max-height:460px" id="dispItemsList"></div></div>
-        <div class="lg:col-span-7 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col"><div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-emerald-950">👥 12人雙工作班工時檢核矩陣（出勤工時 ≥ 工作時數｜點選數字換派工）</h2><button type="button" onclick="autoBalanceDispatchHours()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs shrink-0">✨ 自動平衡工時</button></div><div class="table-container flex-1"><table class="w-full text-left min-w-[700px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-20">人員</th><th class="py-2.5 px-2 w-24">班別</th><th class="py-2.5 px-2 w-40">出勤時段</th><th class="py-2.5 px-3">指派項次</th><th class="py-2.5 px-2 text-center w-24">工作/出勤</th><th class="py-2.5 px-4 text-right w-40">檢核狀態</th></tr></thead><tbody id="dispBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
+        <div class="lg:col-span-5 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col"><div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-slate-900">📋 今日工作項次表（單日無上限｜工項≥2h）</h2><span id="dispItemCount" class="text-xs font-bold text-sky-700">共 0 項</span></div><div class="p-3 border-b border-slate-200 bg-white flex flex-wrap gap-2 items-center"><select id="newTaskCat" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold"><option value="">一般工作</option><option value="【大修】">【大修】</option><option value="【定檢】">【定檢】</option><option value="【檢修】">【檢修】</option></select><select id="newTaskTeam" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold text-indigo-800"><option value="A班">A班</option><option value="B班">B班</option><option value="A+B班">A+B班</option><option value="專責監工">專責監工</option></select><input type="number" id="newTaskHours" value="2" min="2" step="1" class="w-16 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-mono-num text-center font-bold text-amber-700" title="最小單位 1 小時，一般工項不得低於 2 小時"><input type="text" id="newTaskTitle" placeholder="手動補增新工作..." class="flex-1 min-w-[140px] px-3 py-1.5 border border-slate-300 rounded-lg text-xs"><button type="button" onclick="addDispTask()" class="px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-bold shrink-0">+ 新增</button></div><div class="p-3 space-y-2.5 flex-1 overflow-y-auto bg-slate-50/50" style="max-height:560px" id="dispItemsList"></div></div>
+        <div class="lg:col-span-7 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col"><div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-200 flex flex-wrap justify-between items-center gap-2"><h2 class="text-sm font-bold text-emerald-950">👥 12人雙工作班工時檢核矩陣（A/B班出勤 ≥ 工作｜督導全項無超時）</h2><div class="flex flex-wrap items-center gap-1.5 shrink-0"><button type="button" onclick="reapplyDispatchSmartRules()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold shadow-2xs shrink-0" title="重新解析差假時段、自動分類與 A/B班／固定人馬分工">🔄 重算差假/分班</button><button type="button" onclick="autoBalanceDispatchHours()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs shrink-0">✨ 自動平衡工時</button></div></div><div class="table-container flex-1"><table class="w-full text-left min-w-[700px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-4 w-20">人員</th><th class="py-2.5 px-2 w-24">班別</th><th class="py-2.5 px-2 w-44">出勤時段</th><th class="py-2.5 px-3">指派項次</th><th class="py-2.5 px-2 text-center w-24">工作/出勤</th><th class="py-2.5 px-4 text-right w-40">檢核狀態</th></tr></thead><tbody id="dispBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
       </div>
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
         <h2 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">📥 一鍵匯出至台電維護系統 (格式自動對位)</h2>
@@ -3664,24 +3694,78 @@
       else if (e.key === 'ArrowRight') stepImgLightbox(1);
     });
 
-    // --- 派工日誌 (RULE-01 & RULE-02) ---
+    // --- 派工日誌 (RULE-01, RULE-02, RULE-03) ---
     const SHIFT_OPTIONS = [
-      { value: '0800-1630', label: '0800-1630 (正常班 8h)', hours: 8 },
+      { value: '0800-1630', label: '0800-1630 (正常班｜8h)', hours: 8 },
       { value: '0800-1805', label: '0800-1805 (大修1635-1805｜10h)', hours: 10 },
       { value: '0800-1800', label: '0800-1800 (臨加1700-1800｜9h)', hours: 9 },
       { value: '0800-1900', label: '0800-1900 (臨加1700-1900｜10h)', hours: 10 },
       { value: '0800-2000', label: '0800-2000 (臨加1700-2000｜11h)', hours: 11 },
       { value: '0800-2100', label: '0800-2100 (臨加1700-2100｜12h)', hours: 12 },
+      { value: '0900-1630', label: '0900-1630 (請假至0900｜7h)', hours: 7 },
+      { value: '0900-1805', label: '0900-1805 (請假至0900+大修｜9h)', hours: 9 },
       { value: '1000-1630', label: '1000-1630 (請假至1000｜6h)', hours: 6 },
       { value: '1000-1805', label: '1000-1805 (請假至1000+大修｜8h)', hours: 8 },
       { value: '1000-1800', label: '1000-1800 (請假至1000+臨加1700｜7h)', hours: 7 },
       { value: '1000-1900', label: '1000-1900 (請假至1000+臨加1900｜8h)', hours: 8 },
+      { value: '1100-1630', label: '1100-1630 (請假至1100｜5h)', hours: 5 },
+      { value: '1100-1805', label: '1100-1805 (請假至1100+大修｜7h)', hours: 7 },
+      { value: '1230-1630', label: '1230-1630 (下午半日｜4h)', hours: 4 },
+      { value: '1230-1805', label: '1230-1805 (下午半日+大修｜6h)', hours: 6 },
+      { value: '1300-1630', label: '1300-1630 (下午半日1300｜4h)', hours: 4 },
+      { value: '1300-1805', label: '1300-1805 (下午半日1300+大修｜6h)', hours: 6 },
+      { value: '1330-1630', label: '1330-1630 (請假至1330｜3h)', hours: 3 },
       { value: '0800-1200', label: '0800-1200 (上午半日｜4h)', hours: 4 },
       { value: '0800-1330', label: '0800-1330 (半天｜5h)', hours: 5 },
-      { value: '1300-1630', label: '1300-1630 (下午半日｜4h)', hours: 4 },
+      { value: '0800-1530', label: '0800-1530 (1530請假｜7h)', hours: 7 },
       { value: '0', label: '0 (差假 / 輪休｜0h)', hours: 0 }
     ];
     const SHIFT_HOURS_MAP = Object.fromEntries(SHIFT_OPTIONS.map(o => [o.value, o.hours]));
+
+    const DEFAULT_DISPATCH_CREW_RULES = [
+      {
+        id: 'crew_gen_hoist',
+        keyword: '發電機吊掛',
+        category: '【大修】',
+        members: [],
+        exclusive: true,
+        note: '大修發電機吊掛／抽轉子固定監工人馬'
+      }
+    ];
+
+    function ensureDispatchCrewRules() {
+      if (!state.dispatch) state.dispatch = { date: '2026-12-04', items: [], staff: [], crewRules: [] };
+      if (!Array.isArray(state.dispatch.crewRules)) {
+        state.dispatch.crewRules = DEFAULT_DISPATCH_CREW_RULES.map(r => ({ ...r, members: [...(r.members || [])] }));
+      }
+      return state.dispatch.crewRules;
+    }
+
+    function isDispatchSupervisor(p) {
+      if (!p) return false;
+      const team = String(p.team || '').trim();
+      const role = String(p.role || '').trim();
+      return ['曾嘉輝', '陳柏宇', '葉維謹'].includes(p.name)
+        || team.includes('督導')
+        || role.includes('專員')
+        || role.includes('課長')
+        || role.includes('督導');
+    }
+
+    function getStaffTeamKey(p) {
+      if (isDispatchSupervisor(p)) return 'SUP';
+      const team = String((p && p.team) || '').trim().toUpperCase();
+      if (team.includes('A')) return 'A';
+      if (team.includes('B')) return 'B';
+      return 'OTHER';
+    }
+
+    function staffNameMatches(text, name) {
+      if (!text || !name) return false;
+      if (text.includes(name)) return true;
+      if (name === '陳傑橙' && text.includes('陳傑澄')) return true;
+      return false;
+    }
 
     function isZeroHourDispItem(it) {
       if (!it) return false;
@@ -3703,6 +3787,343 @@
       return n > 0 ? n : 0;
     }
 
+    function matchCrewRuleForText(text, crewRules) {
+      const s = String(text || '').toLowerCase();
+      if (!s) return null;
+      const rules = Array.isArray(crewRules) ? crewRules : ensureDispatchCrewRules();
+      for (const r of rules) {
+        const kws = String(r.keyword || '').split(/[、,，|｜/\s]+/).map(k => k.trim().toLowerCase()).filter(Boolean);
+        if (kws.length && kws.some(kw => s.includes(kw))) return r;
+      }
+      return null;
+    }
+
+    function classifyDispTask(rawText, crewRules) {
+      let cln = String(rawText || '').trim();
+      let explicitCat = null;
+      ['【大修】', '【定檢】', '【檢修】'].forEach(t => {
+        if (cln.startsWith(t)) {
+          explicitCat = t;
+          cln = cln.slice(t.length).trim();
+        }
+      });
+      const matchedRule = matchCrewRuleForText(cln, crewRules);
+      if (explicitCat !== null) {
+        return { category: explicitCat, title: cln, matchedRule };
+      }
+      if (matchedRule && matchedRule.category) {
+        return { category: matchedRule.category, title: cln, matchedRule };
+      }
+      // 依台電電機課工項語意自動判定：大修（含發電機吊掛/抽轉子） > 定檢 > 檢修 > 一般工作
+      if (/大修|發電機吊掛|D\/G\s*吊掛|抽轉子|轉子吊掛|抽心|勵磁機.*重繞|定子護罩|聯軸器.*螺栓/i.test(cln)) {
+        return { category: '【大修】', title: cln, matchedRule };
+      }
+      if (/定檢|定期檢查|每月.*檢查|季檢|半年檢|年度.*檢查|內檢|外檢|絕緣油耐壓|耐壓測試|耐壓試驗|SF6.*含水|礙子清洗/i.test(cln)) {
+        return { category: '【定檢】', title: cln, matchedRule };
+      }
+      if (/檢修|查修|故障|跳脫|異常|搶修|漏水|斷裂|短路|無法(?:運轉|全開|啟動|操作|自保持)|更換.*故障|修護/i.test(cln)) {
+        return { category: '【檢修】', title: cln, matchedRule };
+      }
+      return { category: '', title: cln, matchedRule };
+    }
+
+    function splitLogClauses(rawText) {
+      const normalized = String(rawText || '')
+        .replace(/[～〜—–－]/g, '~')
+        .replace(/：/g, ':')
+        .trim();
+      if (!normalized || normalized === '無') return [];
+      const rough = normalized.split(/[，,;；。\n]+/).map(s => s.trim()).filter(Boolean);
+      const clauses = [];
+      const endTypeRe = /((?:特別休假|身心調適假?|大修加班|臨時加班|休息日出勤|補假|補休|特休|公假|公出|病假|事假|婚假|喪假|休假|受訓|當兵|輪休|加班))[、\s]+(?=[\u4e00-\u9fff]{2,})/g;
+      const endTimeRe = /(\d{3,4}\s*~\s*\d{3,4}|\d{1,2}:\d{2}\s*~\s*\d{1,2}:\d{2})\s*、\s*(?=[\u4e00-\u9fff]{2,})/g;
+      rough.forEach(part => {
+        const step1 = part.replace(endTypeRe, '$1\u0001').replace(endTimeRe, '$1\u0001');
+        step1.split('\u0001').map(s => s.trim()).filter(Boolean).forEach(seg => clauses.push(seg));
+      });
+      return clauses;
+    }
+
+    function parseHHMMToMin(token) {
+      const m = String(token || '').trim().match(/^(\d{1,2}):?(\d{2})$/);
+      if (!m) return null;
+      const h = Number(m[1]), min = Number(m[2]);
+      if (h < 0 || h > 24 || min < 0 || min > 59) return null;
+      return h * 60 + min;
+    }
+
+    function formatMinToHHMM(totalMin) {
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return `${String(h).padStart(2, '0')}${String(m).padStart(2, '0')}`;
+    }
+
+    function extractTimeRange(clause) {
+      const m = String(clause || '').match(/(\d{1,2}:?\d{2})\s*~\s*(\d{1,2}:?\d{2})/);
+      if (!m) return null;
+      const start = parseHHMMToMin(m[1]);
+      const end = parseHHMMToMin(m[2]);
+      if (start === null || end === null || end <= start) return null;
+      return { start, end };
+    }
+
+    function subtractIntervals(baseList, cutList) {
+      let cur = baseList.map(iv => [iv[0], iv[1]]);
+      cutList.forEach(([cs, ce]) => {
+        const next = [];
+        cur.forEach(([bs, be]) => {
+          if (ce <= bs || cs >= be) {
+            next.push([bs, be]);
+          } else {
+            if (cs > bs) next.push([bs, cs]);
+            if (ce < be) next.push([ce, be]);
+          }
+        });
+        cur = next;
+      });
+      return cur.filter(([s, e]) => e > s);
+    }
+
+    function computeStaffShiftFromLog(p, lvClauses, attClauses) {
+      const leaveIntervals = [];
+      let fullDayLeave = false;
+      let hasLeaveMsg = false;
+      let inAttendMsg = false;
+      let otType = 'none';
+      let otEnd = '';
+      let otHours = 0;
+
+      const combinedAttClauses = [...attClauses];
+
+      lvClauses.forEach(clause => {
+        if (!staffNameMatches(clause, p.name)) return;
+        // 舊格式「差假訊息~...1700~2000臨時加班」或「休息日出勤」歸入出勤加班解析
+        if (/加班|休息日出勤|16:?35\s*~\s*18:?05|17:?00\s*~\s*(?:18|19|20|21)/.test(clause)) {
+          combinedAttClauses.push(clause);
+          return;
+        }
+        hasLeaveMsg = true;
+        const rng = extractTimeRange(clause);
+        if (rng) {
+          leaveIntervals.push([rng.start, rng.end]);
+        } else {
+          const toMatch = clause.match(/(?:至|到)\s*(\d{1,2}:?\d{2})|(\d{1,2}:?\d{2})\s*上班/);
+          const toMin = toMatch ? parseHHMMToMin(toMatch[1] || toMatch[2]) : null;
+          if (toMin && toMin > 480 && toMin < 990) {
+            leaveIntervals.push([480, toMin]);
+          } else if (/上午/.test(clause)) {
+            leaveIntervals.push([480, 720]);
+          } else if (/下午/.test(clause)) {
+            leaveIntervals.push([750, 990]);
+          } else {
+            fullDayLeave = true;
+          }
+        }
+      });
+
+      combinedAttClauses.forEach(clause => {
+        if (!staffNameMatches(clause, p.name)) return;
+        inAttendMsg = true;
+        const rng = extractTimeRange(clause);
+        if (/大修加班|16:?35\s*~\s*18:?05/.test(clause)) {
+          otType = 'overhaul';
+          otEnd = '1805';
+          otHours = 2;
+        } else if (rng && rng.start >= 990) {
+          otType = 'temp';
+          otEnd = formatMinToHHMM(rng.end);
+          otHours = Math.max(1, Math.ceil((rng.end - rng.start) / 60));
+        } else if (/臨時加班|加班/.test(clause)) {
+          otType = 'temp';
+          otEnd = '1800';
+          otHours = 1;
+        }
+      });
+
+      // 吳丞諺當兵/長期公假預設 0h，但若當日有明確列於出勤訊息則依實際計算
+      if (p.name === '吳丞諺' && !inAttendMsg && !hasLeaveMsg) {
+        fullDayLeave = true;
+        hasLeaveMsg = true;
+      }
+
+      // 尖山電廠正常班：0800-1200 (4h) + 1230-1630 (4h)，午休 1200-1230 (30m)
+      const baseBlocks = [[480, 720], [750, 990]];
+      const remaining = fullDayLeave ? [] : subtractIntervals(baseBlocks, leaveIntervals);
+      const baseMin = remaining.reduce((acc, [s, e]) => acc + (e - s), 0);
+
+      if (baseMin <= 0) {
+        return { shift: '0', attendHours: 0, hasLeaveMsg: true, inAttendMsg: false, isOff: true };
+      }
+
+      const baseHours = Math.max(1, Math.floor(baseMin / 60));
+      const workStart = remaining[0][0];
+      const workEnd = remaining[remaining.length - 1][1];
+      const hasMidGap = remaining.length > 2 || (remaining.length === 2 && (remaining[0][1] < 720 || remaining[1][0] > 750));
+
+      let shift = '';
+      let attendHours = baseHours;
+
+      if (otType === 'overhaul' && workEnd >= 960) {
+        shift = hasMidGap ? `${formatMinToHHMM(workStart)}-1805(扣假)` : `${formatMinToHHMM(workStart)}-1805`;
+        attendHours = baseHours + 2;
+      } else if (otType === 'temp' && workEnd >= 960) {
+        shift = hasMidGap ? `${formatMinToHHMM(workStart)}-${otEnd}(扣假)` : `${formatMinToHHMM(workStart)}-${otEnd}`;
+        attendHours = baseHours + otHours;
+      } else if (otHours > 0) {
+        shift = `${formatMinToHHMM(workStart)}-${formatMinToHHMM(workEnd)}+${otEnd}`;
+        attendHours = baseHours + otHours;
+      } else {
+        shift = hasMidGap
+          ? `${formatMinToHHMM(workStart)}-${formatMinToHHMM(workEnd)}(扣假)`
+          : `${formatMinToHHMM(workStart)}-${formatMinToHHMM(workEnd)}`;
+        attendHours = baseHours;
+      }
+
+      if (!hasMidGap && SHIFT_HOURS_MAP[shift] !== undefined) {
+        attendHours = SHIFT_HOURS_MAP[shift];
+      }
+
+      return { shift, attendHours, hasLeaveMsg, inAttendMsg, isOff: false };
+    }
+
+    function getExclusiveCrewSet(items) {
+      const set = new Set();
+      (items || []).forEach(it => {
+        if (it && it.id >= 4 && it.teamScope === '專責監工' && it.exclusiveCrew !== false) {
+          (it.fixedCrew || []).forEach(name => set.add(name));
+        }
+      });
+      return set;
+    }
+
+    function applyTeamDistributionAndAssignments(items, staff, opts = {}) {
+      const { keepManualTeam = false, staffMetaMap = null } = opts;
+      const crewRules = ensureDispatchCrewRules();
+      const fItems = (items || []).filter(it => !isZeroHourDispItem(it) && it.id >= 4);
+
+      // Step 1：先標記「明確指明班別」與「固定人馬監工規則」工項
+      const needAutoSplit = [];
+      fItems.forEach(it => {
+        const fullTxt = `${it.category || ''}${it.title || ''}`;
+        const matchedRule = matchCrewRuleForText(fullTxt, crewRules);
+        if (keepManualTeam && it.teamScope) {
+          if (it.teamScope === '專責監工' && (!Array.isArray(it.fixedCrew) || !it.fixedCrew.length) && matchedRule && matchedRule.members && matchedRule.members.length) {
+            it.fixedCrew = [...matchedRule.members];
+            it.exclusiveCrew = matchedRule.exclusive !== false;
+          }
+          return;
+        }
+        if (matchedRule && Array.isArray(matchedRule.members) && matchedRule.members.length > 0) {
+          it.teamScope = '專責監工';
+          it.fixedCrew = [...matchedRule.members];
+          it.exclusiveCrew = matchedRule.exclusive !== false;
+        } else if (/A\s*\+\s*B班|全課|雙班/i.test(fullTxt)) {
+          it.teamScope = 'A+B班';
+          it.fixedCrew = [];
+        } else if (/(?:^|[^\w])A班/i.test(fullTxt)) {
+          it.teamScope = 'A班';
+          it.fixedCrew = [];
+        } else if (/(?:^|[^\w])B班/i.test(fullTxt)) {
+          it.teamScope = 'B班';
+          it.fixedCrew = [];
+        } else {
+          it.teamScope = '';
+          it.fixedCrew = [];
+          needAutoSplit.push(it);
+        }
+      });
+
+      // Step 2：自動將未指定班別的工項分流至 A班 / B班（大修優先集中 A班、定檢/檢修與一般工作依時數平均分攤）
+      const exclusiveSet = getExclusiveCrewSet(items);
+      const activeA = (staff || []).filter(p => getStaffTeamKey(p) === 'A' && (Number(p.attendHours) || 0) > 0 && !exclusiveSet.has(p.name));
+      const activeB = (staff || []).filter(p => getStaffTeamKey(p) === 'B' && (Number(p.attendHours) || 0) > 0 && !exclusiveSet.has(p.name));
+
+      let loadA = fItems.filter(it => it.teamScope === 'A班').reduce((s, it) => s + getEffectiveItemHours(it), 0);
+      let loadB = fItems.filter(it => it.teamScope === 'B班').reduce((s, it) => s + getEffectiveItemHours(it), 0);
+
+      // 依類別排序：大修 → 定檢 → 檢修 → 一般工作，讓同性質作業盡量集中同班且雙班時數平衡
+      const catRank = c => (c === '【大修】' ? 0 : c === '【定檢】' ? 1 : c === '【檢修】' ? 2 : 3);
+      const sortedAuto = [...needAutoSplit].sort((a, b) => catRank(a.category) - catRank(b.category) || a.id - b.id);
+
+      sortedAuto.forEach(it => {
+        const h = getEffectiveItemHours(it) || 2;
+        if (activeA.length > 0 && activeB.length === 0) {
+          it.teamScope = 'A班';
+          loadA += h;
+        } else if (activeB.length > 0 && activeA.length === 0) {
+          it.teamScope = 'B班';
+          loadB += h;
+        } else if (it.category === '【大修】' && loadA <= loadB + 2) {
+          it.teamScope = 'A班';
+          loadA += h;
+        } else if ((it.category === '【定檢】' || it.category === '【檢修】') && loadB <= loadA) {
+          it.teamScope = 'B班';
+          loadB += h;
+        } else if (loadA <= loadB) {
+          it.teamScope = 'A班';
+          loadA += h;
+        } else {
+          it.teamScope = 'B班';
+          loadB += h;
+        }
+      });
+
+      // Step 3：依據班別、固定人馬與督導全項原則指派每人項次
+      const hasDocItem = (items || []).some(it => it.id === 3);
+      const finalExclusiveSet = getExclusiveCrewSet(items);
+
+      (staff || []).forEach(p => {
+        const att = Math.max(0, Math.round(Number(p.attendHours) || 0));
+        const meta = staffMetaMap ? staffMetaMap.get(p.name) : null;
+        const hadZero1 = meta ? meta.hasLeaveMsg : (p.assignedIds || []).includes(1);
+        const hadZero2 = meta ? meta.inAttendMsg : (p.assignedIds || []).includes(2);
+
+        if (att <= 0) {
+          p.assignedIds = [1];
+          return;
+        }
+
+        const assigned = [];
+        if (hadZero1 && (items || []).some(it => it.id === 1)) assigned.push(1);
+        if (hadZero2 && (items || []).some(it => it.id === 2)) assigned.push(2);
+
+        if (isDispatchSupervisor(p)) {
+          // 督導員參與文書與課內全部工項，不計超時
+          if (hasDocItem) assigned.push(3);
+          fItems.forEach(it => assigned.push(it.id));
+          p.assignedIds = Array.from(new Set(assigned)).sort((a, b) => a - b);
+          return;
+        }
+
+        const tKey = getStaffTeamKey(p);
+        const dedicatedItems = fItems.filter(it => it.teamScope === '專責監工' && Array.isArray(it.fixedCrew) && it.fixedCrew.includes(p.name));
+        let candidates = [];
+        if (finalExclusiveSet.has(p.name) && dedicatedItems.length > 0) {
+          // 專責固定人馬：工項專注於該專案監工，不混入一般 A/B班輪派
+          candidates = dedicatedItems;
+        } else {
+          const teamItems = fItems.filter(it => {
+            if (it.teamScope === '專責監工') return false;
+            if (it.teamScope === 'A+B班') return true;
+            if (tKey === 'A') return it.teamScope === 'A班';
+            if (tKey === 'B') return it.teamScope === 'B班';
+            return true;
+          });
+          candidates = [...dedicatedItems, ...teamItems];
+        }
+
+        let usedHours = 0;
+        candidates.forEach(it => {
+          const h = getEffectiveItemHours(it);
+          if (usedHours + h <= att) {
+            assigned.push(it.id);
+            usedHours += h;
+          }
+        });
+        p.assignedIds = Array.from(new Set(assigned)).sort((a, b) => a - b);
+      });
+    }
+
     function saveDispDate() { state.dispatch.date = document.getElementById('dispatchDateInput').value; renderDisp(); }
 
     function smartParseLog() {
@@ -3716,89 +4137,277 @@
           if (m) document.getElementById('dispatchDateInput').value = `${new Date().getFullYear()}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
           return;
         }
-        if (l.startsWith('【差假訊息】')) { lv = l.replace('【差假訊息】', '').trim() || '無'; return; }
-        if (l.startsWith('【出勤訊息】')) { att = l.replace('【出勤訊息】', '').trim() || '無'; return; }
+        if (/^【差假訊息】|^差假訊息[~～:：]/.test(l)) {
+          lv = l.replace(/^【差假訊息】|^差假訊息[~～:：]/, '').trim() || '無';
+          return;
+        }
+        if (/^【出勤訊息】|^出勤訊息[~～:：]/.test(l)) {
+          att = l.replace(/^【出勤訊息】|^出勤訊息[~～:：]/, '').trim() || '無';
+          return;
+        }
         if (l.includes('文書作業')) return;
         flds.push(l.replace(/^[0-9]+[.、]\s*/, ''));
       });
+
+      const crewRules = ensureDispatchCrewRules();
       // 差假/出勤訊息固定 0h；文書與所有現場工項不低於 2h，單日工項無上限
       const itms = [
-        { id: 1, category: '【差假訊息】', title: lv, hours: 0 },
-        { id: 2, category: '【出勤訊息】', title: att, hours: 0 },
-        { id: 3, category: '', title: '【文書作業例行文書處理】', hours: 2 }
+        { id: 1, category: '【差假訊息】', title: lv, hours: 0, teamScope: '' },
+        { id: 2, category: '【出勤訊息】', title: att, hours: 0, teamScope: '' },
+        { id: 3, category: '', title: '【文書作業例行文書處理】', hours: 2, teamScope: '督導' }
       ];
       flds.forEach((txt, i) => {
-        let cat = '';
-        let cln = txt;
-        ['【大修】', '【定檢】', '【檢修】'].forEach(t => { if (cln.startsWith(t)) { cat = t; cln = cln.replace(t, ''); } });
-        itms.push({ id: 4 + i, category: cat, title: cln, hours: 2 });
-      });
-      state.dispatch.items = itms;
-      const fItems = itms.filter(x => x.id >= 4);
-
-      (state.dispatch.staff || []).forEach(p => {
-        const leaveTo1000 = new RegExp(`${p.name}[^，,、;；\\n]{0,12}(?:至\\s*10:?00|08:?00\\s*[-~～]\\s*10:?00|10:?00\\s*上班)`).test(lv);
-        if (!leaveTo1000 && (p.name === '吳丞諺' || lv.includes(p.name))) {
-          p.shift = '0';
-          p.attendHours = 0;
-          p.assignedIds = [1];
-          return;
-        }
-        const tempOtMatch = att.match(new RegExp(`${p.name}[^，,、;；\\n]{0,16}17:?00\\s*[-~～]\\s*(18|19|20|21):?00`));
-        const hot = att.includes(p.name);
-        if (tempOtMatch) {
-          const endHr = tempOtMatch[1] + '00';
-          const sh = `${leaveTo1000 ? '1000' : '0800'}-${endHr}`;
-          p.shift = SHIFT_HOURS_MAP[sh] !== undefined ? sh : (leaveTo1000 ? '1000-1800' : '0800-1800');
-          p.attendHours = SHIFT_HOURS_MAP[p.shift];
-        } else if (leaveTo1000) {
-          p.shift = hot ? '1000-1805' : '1000-1630';
-          p.attendHours = SHIFT_HOURS_MAP[p.shift];
-        } else {
-          p.shift = hot ? '0800-1805' : '0800-1630';
-          p.attendHours = SHIFT_HOURS_MAP[p.shift];
-        }
-
-        p.assignedIds = [];
-        if (leaveTo1000) p.assignedIds.push(1);
-        if (hot) p.assignedIds.push(2);
-
-        let usedHours = 0;
-        const isSpecialist = ['曾嘉輝', '陳柏宇', '葉維謹'].includes(p.name) || p.role === '專員';
-        // 工作班不負責文書，專員需參與現場與文書
-        if (isSpecialist && usedHours + 2 <= p.attendHours) {
-          p.assignedIds.push(3);
-          usedHours += 2;
-        }
-        fItems.forEach(item => {
-          const h = getEffectiveItemHours(item);
-          if (usedHours + h <= p.attendHours) {
-            p.assignedIds.push(item.id);
-            usedHours += h;
-          }
+        const cls = classifyDispTask(txt, crewRules);
+        itms.push({
+          id: 4 + i,
+          category: cls.category,
+          title: cls.title,
+          hours: 2,
+          teamScope: '',
+          fixedCrew: [],
+          exclusiveCrew: cls.matchedRule ? cls.matchedRule.exclusive !== false : true
         });
       });
+      state.dispatch.items = itms;
+
+      const lvClauses = splitLogClauses(lv);
+      const attClauses = splitLogClauses(att);
+      const staffMetaMap = new Map();
+
+      (state.dispatch.staff || []).forEach(p => {
+        const info = computeStaffShiftFromLog(p, lvClauses, attClauses);
+        p.shift = info.shift;
+        p.attendHours = info.attendHours;
+        staffMetaMap.set(p.name, info);
+      });
+
+      applyTeamDistributionAndAssignments(state.dispatch.items, state.dispatch.staff, { keepManualTeam: false, staffMetaMap });
 
       state.dispatch.date = document.getElementById('dispatchDateInput').value;
       document.getElementById('rawWorkLogInput').value = '';
-      pushState('🪄 AI自動拆解派工完成');
+      renderDisp();
+      pushState('🪄 AI自動拆解派工完成（已分類、解析部分差假、分班與督導全項）');
+    }
+
+    function reapplyDispatchSmartRules() {
+      if (!isAdminUser()) return;
+      const items = (state.dispatch && state.dispatch.items) || [];
+      const staff = (state.dispatch && state.dispatch.staff) || [];
+      if (!items.length || !staff.length) {
+        showToast('目前尚無已拆解的派工項次');
+        return;
+      }
+      const crewRules = ensureDispatchCrewRules();
+      const lvItem = items.find(it => it.id === 1 || it.category === '【差假訊息】');
+      const attItem = items.find(it => it.id === 2 || it.category === '【出勤訊息】');
+      const lv = lvItem ? String(lvItem.title || '').replace(/^【差假訊息】/, '').trim() : '';
+      const att = attItem ? String(attItem.title || '').replace(/^【出勤訊息】/, '').trim() : '';
+
+      // 1. 重新依關鍵字與固定人馬規則分類工作項次
+      items.forEach(it => {
+        if (isZeroHourDispItem(it) || it.id === 3) return;
+        const cls = classifyDispTask(it.title || '', crewRules);
+        it.category = cls.category;
+        it.title = cls.title;
+        it.hours = normalizeDispHours(it, it.hours);
+      });
+
+      // 2. 重新精準解析差假與出勤加班時段
+      const lvClauses = splitLogClauses(lv);
+      const attClauses = splitLogClauses(att);
+      const staffMetaMap = new Map();
+      staff.forEach(p => {
+        const info = computeStaffShiftFromLog(p, lvClauses, attClauses);
+        p.shift = info.shift;
+        p.attendHours = info.attendHours;
+        staffMetaMap.set(p.name, info);
+      });
+
+      // 3. 重新執行 A/B班、專責固定人馬與督導全項派工
+      applyTeamDistributionAndAssignments(items, staff, { keepManualTeam: false, staffMetaMap });
+      renderDisp();
+      pushState('🔄 已重算差假時段、工作分類與 A/B班／固定人馬分工');
+    }
+
+    function toggleCrewRulesEditor() {
+      const box = document.getElementById('crewRulesEditor');
+      if (!box) return;
+      box.classList.toggle('hidden');
+      const btn = document.getElementById('btnToggleCrewRules');
+      if (btn) btn.textContent = box.classList.contains('hidden') ? '⚙️ 設定固定人馬' : '▲ 收合設定';
+    }
+
+    function addCrewRule() {
+      if (!isAdminUser()) return;
+      const kwEl = document.getElementById('newCrewKeyword');
+      const kw = (kwEl ? kwEl.value : '').trim();
+      if (!kw) { alert('請輸入專案關鍵字（如：發電機吊掛、GIS內檢）'); return; }
+      const cat = document.getElementById('newCrewCat').value;
+      const exclusive = document.getElementById('newCrewExclusive').checked;
+      const rules = ensureDispatchCrewRules();
+      rules.push({
+        id: 'crew_' + Date.now(),
+        keyword: kw,
+        category: cat,
+        members: [],
+        exclusive
+      });
+      if (kwEl) kwEl.value = '';
+      renderDisp();
+      pushState(`✅ 已新增固定人馬規則「${kw}」，請點選監工人選`);
+    }
+
+    function delCrewRule(idx) {
+      if (!isAdminUser()) return;
+      const rules = ensureDispatchCrewRules();
+      if (idx < 0 || idx >= rules.length) return;
+      rules.splice(idx, 1);
+      renderDisp();
+      pushState('🗑️ 已刪除固定人馬規則');
+    }
+
+    function updateCrewRuleCat(idx, cat) {
+      if (!isAdminUser()) return;
+      const rules = ensureDispatchCrewRules();
+      if (!rules[idx]) return;
+      rules[idx].category = cat;
+      renderDisp();
+      pushState('✅ 已更新固定人馬規則分類');
+    }
+
+    function toggleCrewRuleExclusive(idx) {
+      if (!isAdminUser()) return;
+      const rules = ensureDispatchCrewRules();
+      if (!rules[idx]) return;
+      rules[idx].exclusive = !rules[idx].exclusive;
+      renderDisp();
+      pushState('✅ 已更新專責設定');
+    }
+
+    function toggleCrewRuleMember(idx, staffName) {
+      if (!isAdminUser()) return;
+      const rules = ensureDispatchCrewRules();
+      const r = rules[idx];
+      if (!r) return;
+      if (!Array.isArray(r.members)) r.members = [];
+      if (r.members.includes(staffName)) r.members = r.members.filter(n => n !== staffName);
+      else r.members.push(staffName);
+      renderDisp();
+      pushState(`✅ 已更新「${r.keyword}」固定人馬名單`);
+    }
+
+    function syncSingleItemAssignments(item) {
+      if (!item || isZeroHourDispItem(item) || item.id === 3) return;
+      const staff = (state.dispatch && state.dispatch.staff) || [];
+      const exclusiveSet = getExclusiveCrewSet(state.dispatch.items);
+      staff.forEach(p => {
+        const att = Math.max(0, Math.round(Number(p.attendHours) || 0));
+        if (att <= 0) return;
+        const ids = new Set(p.assignedIds || []);
+        if (isDispatchSupervisor(p)) {
+          ids.add(item.id);
+        } else {
+          const tKey = getStaffTeamKey(p);
+          let shouldHave = false;
+          if (item.teamScope === '專責監工') {
+            shouldHave = Array.isArray(item.fixedCrew) && item.fixedCrew.includes(p.name);
+          } else if (exclusiveSet.has(p.name)) {
+            shouldHave = false;
+          } else if (item.teamScope === 'A+B班') {
+            shouldHave = true;
+          } else if (item.teamScope === 'A班') {
+            shouldHave = tKey === 'A';
+          } else if (item.teamScope === 'B班') {
+            shouldHave = tKey === 'B';
+          }
+          if (shouldHave) ids.add(item.id);
+          else ids.delete(item.id);
+        }
+        p.assignedIds = Array.from(ids).sort((a, b) => a - b);
+      });
+      // 若切換為「專責監工」且專責不兼他項，將該固定人馬自其他一般 A/B 班工項移除
+      if (item.teamScope === '專責監工' && item.exclusiveCrew !== false && Array.isArray(item.fixedCrew) && item.fixedCrew.length) {
+        const otherNonDedicatedIds = new Set(
+          (state.dispatch.items || [])
+            .filter(it => it.id >= 4 && it.teamScope !== '專責監工')
+            .map(it => it.id)
+        );
+        staff.forEach(p => {
+          if (isDispatchSupervisor(p) || !item.fixedCrew.includes(p.name)) return;
+          p.assignedIds = (p.assignedIds || []).filter(id => !otherNonDedicatedIds.has(id));
+        });
+      }
+    }
+
+    function updateDispTeam(id, teamScope) {
+      const item = (state.dispatch.items || []).find(x => x.id === id);
+      if (!item) return;
+      item.teamScope = teamScope;
+      if (teamScope === '專責監工') {
+        if (!Array.isArray(item.fixedCrew)) item.fixedCrew = [];
+        if (item.exclusiveCrew === undefined) item.exclusiveCrew = true;
+        if (!item.fixedCrew.length) {
+          const matched = matchCrewRuleForText(`${item.category || ''}${item.title || ''}`);
+          if (matched && matched.members && matched.members.length) {
+            item.fixedCrew = [...matched.members];
+            item.exclusiveCrew = matched.exclusive !== false;
+          }
+        }
+      }
+      syncSingleItemAssignments(item);
+      renderDisp();
+      pushState(`✅ 項次 #${id} 已切換為「${teamScope}」`);
+    }
+
+    function toggleDispItemCrewMember(id, staffName) {
+      const item = (state.dispatch.items || []).find(x => x.id === id);
+      if (!item) return;
+      if (!Array.isArray(item.fixedCrew)) item.fixedCrew = [];
+      if (item.fixedCrew.includes(staffName)) item.fixedCrew = item.fixedCrew.filter(n => n !== staffName);
+      else item.fixedCrew.push(staffName);
+      item.teamScope = '專責監工';
+      syncSingleItemAssignments(item);
+      renderDisp();
+      pushState(`✅ 已更新項次 #${id} 固定人馬`);
+    }
+
+    function toggleDispItemExclusive(id) {
+      const item = (state.dispatch.items || []).find(x => x.id === id);
+      if (!item) return;
+      item.exclusiveCrew = item.exclusiveCrew === false ? true : false;
+      syncSingleItemAssignments(item);
+      renderDisp();
+      pushState(`✅ 已更新項次 #${id} 專責設定`);
     }
 
     function addDispTask() {
       const titleEl = document.getElementById('newTaskTitle');
       const t = titleEl.value.trim();
       if (!t) return;
-      const cat = document.getElementById('newTaskCat').value;
+      const selectedCat = document.getElementById('newTaskCat').value;
+      const selectedTeam = (document.getElementById('newTaskTeam') || {}).value || 'A班';
+      const cls = classifyDispTask(t, ensureDispatchCrewRules());
+      const cat = selectedCat || cls.category;
       const nextId = Math.max(...(state.dispatch.items || []).map(x => x.id), 0) + 1;
-      const draft = { id: nextId, category: cat, title: t };
+      const draft = {
+        id: nextId,
+        category: cat,
+        title: cls.title,
+        teamScope: selectedTeam,
+        fixedCrew: (selectedTeam === '專責監工' && cls.matchedRule && cls.matchedRule.members) ? [...cls.matchedRule.members] : [],
+        exclusiveCrew: true
+      };
       const rawH = Number(document.getElementById('newTaskHours').value);
       if (!isZeroHourDispItem(draft) && (!Number.isFinite(rawH) || rawH < 2)) {
         alert('依控制室規範，一般工項不得低於 2 小時（最小單位 1 小時），已自動設為 2 小時。');
       }
-      state.dispatch.items.push({ ...draft, hours: normalizeDispHours(draft, rawH) });
+      const newItem = { ...draft, hours: normalizeDispHours(draft, rawH) };
+      state.dispatch.items.push(newItem);
+      syncSingleItemAssignments(newItem);
       titleEl.value = '';
       document.getElementById('newTaskHours').value = 2;
-      pushState('✅ 已新增工作項次');
+      renderDisp();
+      pushState('✅ 已新增工作項次並同步分班派工');
     }
 
     function updateDispCat(id, v) {
@@ -3807,6 +4416,7 @@
       item.category = v;
       if (isZeroHourDispItem(item)) item.hours = 0;
       else if (item.hours < 2) item.hours = 2;
+      renderDisp();
       pushState();
     }
 
@@ -3824,12 +4434,27 @@
         alert('依控制室規範，零碎工項不低於 2 小時（最小計算單位 1 小時）。');
       }
       item.hours = normalizeDispHours(item, raw);
+      renderDisp();
       pushState();
     }
 
-    function delDispTask(id) { state.dispatch.items = state.dispatch.items.filter(x => x.id !== id); state.dispatch.staff.forEach(p => p.assignedIds = p.assignedIds.filter(x => x !== id)); pushState(); }
-    function toggleDispTask(sIdx, tId) { const p = state.dispatch.staff[sIdx]; if (p.assignedIds.includes(tId)) p.assignedIds = p.assignedIds.filter(x => x !== tId); else p.assignedIds.push(tId); pushState(); }
-    function changeDispShift(sIdx, v) { const p = state.dispatch.staff[sIdx]; p.shift = v; if (SHIFT_HOURS_MAP[v] !== undefined) p.attendHours = SHIFT_HOURS_MAP[v]; pushState(); }
+    function delDispTask(id) { state.dispatch.items = state.dispatch.items.filter(x => x.id !== id); state.dispatch.staff.forEach(p => p.assignedIds = p.assignedIds.filter(x => x !== id)); renderDisp(); pushState(); }
+    function toggleDispTask(sIdx, tId) {
+      const p = state.dispatch.staff[sIdx];
+      if (!p) return;
+      if ((p.assignedIds || []).includes(tId)) p.assignedIds = p.assignedIds.filter(x => x !== tId);
+      else p.assignedIds = [...(p.assignedIds || []), tId].sort((a, b) => a - b);
+      renderDisp();
+      pushState();
+    }
+    function changeDispShift(sIdx, v) {
+      const p = state.dispatch.staff[sIdx];
+      if (!p) return;
+      p.shift = v;
+      if (SHIFT_HOURS_MAP[v] !== undefined) p.attendHours = SHIFT_HOURS_MAP[v];
+      renderDisp();
+      pushState();
+    }
 
     function autoBalanceDispatchHours() {
       if (!isAdminUser()) return;
@@ -3838,7 +4463,7 @@
       if (!staff.length) return;
 
       const byId = new Map(items.map(it => [it.id, it]));
-      const isSpec = p => ['曾嘉輝', '陳柏宇', '葉維謹'].includes(p.name) || p.role === '專員';
+      const isSup = p => isDispatchSupervisor(p);
       const calcSum = p => (p.assignedIds || []).reduce((acc, id) => {
         const it = byId.get(id);
         return acc + (it ? getEffectiveItemHours(it) : 0);
@@ -3849,22 +4474,30 @@
         it.hours = isZeroHourDispItem(it) ? 0 : Math.max(2, Math.round(Number(it.hours) || 2));
       });
 
-      // 先確保工作班不誤勾 3 號文書，且出勤 0h 僅保留 0h 訊息工項
+      const allWorkItems = items.filter(it => !isZeroHourDispItem(it));
+      const fieldWorkItems = allWorkItems.filter(it => it.id >= 4);
+
+      // 先確保：休假(0h)僅留 0h 訊息、工作班不誤勾 3 號文書、有出勤之督導員全項參與不裁減
       staff.forEach(p => {
         const att = Math.max(0, Math.round(Number(p.attendHours) || 0));
         const ids = Array.from(new Set((p.assignedIds || []).filter(id => byId.has(id))));
         if (att === 0) {
           p.assignedIds = ids.filter(id => isZeroHourDispItem(byId.get(id)));
+        } else if (isSup(p)) {
+          const zeroIds = ids.filter(id => isZeroHourDispItem(byId.get(id)));
+          const supWorkIds = allWorkItems.map(it => it.id);
+          p.assignedIds = Array.from(new Set([...zeroIds, ...supWorkIds])).sort((a, b) => a - b);
         } else {
-          p.assignedIds = ids.filter(id => isSpec(p) || id !== 3);
+          p.assignedIds = ids.filter(id => id !== 3);
         }
       });
 
-      // Pass 1：若有同仁超時且其勾選的工項 > 2h，優先以 1h 單位往下微調（最低 2h）以盡量保留原勾選工項
+      // Pass 1：僅針對工作班（非督導）檢查超時，若有勾選工項 > 2h，優先以 1h 往下微調（最低 2h）
       for (let guard = 0; guard < 200; guard++) {
         let worstOver = 0;
         let worstPerson = null;
         staff.forEach(p => {
+          if (isSup(p)) return;
           const att = Math.max(0, Math.round(Number(p.attendHours) || 0));
           const over = calcSum(p) - att;
           if (over > worstOver) {
@@ -3881,52 +4514,54 @@
         shrinkable[0].hours -= 1;
       }
 
-      // Pass 2：確保每位同仁嚴格滿足 出勤工時 >= 工作時數；若出勤 >= 2h 但未指派工作則自動補派合適工項
-      const workItems = items.filter(it => !isZeroHourDispItem(it));
+      // Pass 2：確保工作班（非督導）嚴格滿足 出勤工時 >= 工作時數；若出勤 >= 2h 但未派工則優先依其班別補派
+      const exclusiveSet = getExclusiveCrewSet(items);
       staff.forEach(p => {
+        if (isSup(p)) return;
         const att = Math.max(0, Math.round(Number(p.attendHours) || 0));
         if (att <= 0) return;
         const zeroIds = (p.assignedIds || []).filter(id => isZeroHourDispItem(byId.get(id)));
         const checkedWorkIds = (p.assignedIds || []).filter(id => {
           const it = byId.get(id);
-          return it && !isZeroHourDispItem(it) && (isSpec(p) || id !== 3);
+          return it && !isZeroHourDispItem(it) && id !== 3;
         });
         const kept = [];
         let used = 0;
-        // 專員若有勾選 3 號文書則優先保留
-        const orderedChecked = isSpec(p)
-          ? [...checkedWorkIds.filter(id => id === 3), ...checkedWorkIds.filter(id => id !== 3)]
-          : checkedWorkIds;
-        orderedChecked.forEach(id => {
+        checkedWorkIds.forEach(id => {
           const h = getEffectiveItemHours(byId.get(id));
           if (used + h <= att) {
             kept.push(id);
             used += h;
           }
         });
-        // 若出勤 >= 2h 卻沒有任何工作時數，從可指派工項中自動補派（不超標）
         if (att >= 2 && used === 0) {
-          const candidates = workItems.filter(it => isSpec(p) || it.id !== 3);
-          const orderedCand = isSpec(p)
-            ? [...candidates.filter(it => it.id === 3), ...candidates.filter(it => it.id !== 3)]
-            : candidates;
-          orderedCand.forEach(it => {
+          const tKey = getStaffTeamKey(p);
+          const dedicated = fieldWorkItems.filter(it => it.teamScope === '專責監工' && (it.fixedCrew || []).includes(p.name));
+          const teamScoped = fieldWorkItems.filter(it => {
+            if (it.teamScope === '專責監工') return false;
+            if (it.teamScope === 'A+B班') return true;
+            if (tKey === 'A') return it.teamScope === 'A班' || !it.teamScope;
+            if (tKey === 'B') return it.teamScope === 'B班' || !it.teamScope;
+            return true;
+          });
+          const candidates = (exclusiveSet.has(p.name) && dedicated.length) ? dedicated : [...dedicated, ...teamScoped];
+          candidates.forEach(it => {
             if (!kept.includes(it.id) && used + it.hours <= att) {
               kept.push(it.id);
               used += it.hours;
             }
           });
         }
-        p.assignedIds = [...zeroIds, ...kept];
+        p.assignedIds = Array.from(new Set([...zeroIds, ...kept])).sort((a, b) => a - b);
       });
 
-      // Pass 3：在全員皆不超時的前提下，平均微幅補齊工項整數時數（單位 1h），貼近實際出勤上限
+      // Pass 3：在工作班皆不超時的前提下，平均微幅補齊現場工項整數時數（單位 1h），貼近出勤上限（督導員不設上限）
       for (let guard = 0; guard < 120; guard++) {
-        const growable = workItems
+        const growable = fieldWorkItems
           .filter(it => {
-            const assignees = staff.filter(p => (p.assignedIds || []).includes(it.id));
-            if (!assignees.length) return false;
-            return assignees.every(p => calcSum(p) + 1 <= Math.max(0, Math.round(Number(p.attendHours) || 0)));
+            const nonSupAssignees = staff.filter(p => !isSup(p) && (p.assignedIds || []).includes(it.id));
+            if (!nonSupAssignees.length) return false;
+            return nonSupAssignees.every(p => calcSum(p) + 1 <= Math.max(0, Math.round(Number(p.attendHours) || 0)));
           })
           .sort((a, b) => a.hours - b.hours);
         if (!growable.length) break;
@@ -3934,7 +4569,7 @@
       }
 
       renderDisp();
-      pushState('✨ 已自動平衡全課 12 人派工工時（全員符合 出勤 ≥ 工作）');
+      pushState('✨ 已自動平衡工作班工時（A/B班符合 出勤 ≥ 工作；督導全項參與不超時）');
     }
 
     // --- 全部渲染函式 ---
@@ -4804,9 +5439,75 @@
       }
     }
 
+    function renderCrewRulesPanel() {
+      const summaryEl = document.getElementById('crewRulesSummary');
+      const listEl = document.getElementById('crewRulesList');
+      if (!summaryEl || !listEl) return;
+      const rules = ensureDispatchCrewRules();
+      const nonSupStaff = ((state.dispatch && state.dispatch.staff) || []).filter(p => !isDispatchSupervisor(p));
+
+      if (!rules.length) {
+        summaryEl.innerHTML = `<span class="font-bold text-amber-900">👷 固定人馬監工規則：</span><span class="text-slate-400">尚未設定（可點右側設定發電機吊掛等專責監工）</span>`;
+      } else {
+        summaryEl.innerHTML = `<span class="font-bold text-amber-900">👷 固定人馬監工規則：</span>` + rules.map(r => {
+          const catLabel = r.category || '一般工作';
+          const memText = (r.members && r.members.length)
+            ? r.members.map(escapeHtml).join('、')
+            : '<span class="text-rose-600 underline">點「設定固定人馬」選員</span>';
+          return `<span onclick="toggleCrewRulesEditor()" class="cursor-pointer inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-bold text-amber-950">${escapeHtml(r.keyword)} → ${escapeHtml(catLabel)}｜${memText}${r.exclusive !== false ? ' (專責)' : ''}</span>`;
+        }).join('');
+      }
+
+      listEl.innerHTML = rules.map((r, idx) => {
+        const pills = nonSupStaff.map(p => {
+          const active = Array.isArray(r.members) && r.members.includes(p.name);
+          const tTag = getStaffTeamKey(p);
+          return `<button type="button" onclick="toggleCrewRuleMember(${idx}, '${escapeHtml(p.name)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition-colors ${active ? 'bg-amber-600 text-white border-amber-700 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'}">${escapeHtml(p.name)}<span class="opacity-75 ml-0.5">${tTag === 'A' || tTag === 'B' ? '(' + tTag + ')' : ''}</span></button>`;
+        }).join('');
+        return `<div class="p-2.5 rounded-xl bg-white border border-amber-200 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 font-bold text-xs">關鍵字：${escapeHtml(r.keyword)}</span>
+              <select onchange="updateCrewRuleCat(${idx}, this.value)" class="bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-bold text-slate-700">
+                <option value="【大修】" ${r.category === '【大修】' ? 'selected' : ''}>【大修】</option>
+                <option value="【定檢】" ${r.category === '【定檢】' ? 'selected' : ''}>【定檢】</option>
+                <option value="【檢修】" ${r.category === '【檢修】' ? 'selected' : ''}>【檢修】</option>
+                <option value="" ${!r.category ? 'selected' : ''}>一般工作</option>
+              </select>
+              <label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
+                <input type="checkbox" ${r.exclusive !== false ? 'checked' : ''} onchange="toggleCrewRuleExclusive(${idx})" class="accent-amber-600">
+                <span>專責不兼派 A/B 他項</span>
+              </label>
+            </div>
+            <button type="button" onclick="delCrewRule(${idx})" class="text-xs font-bold text-rose-600 hover:underline">刪除</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-bold text-slate-500 mr-1">固定監工人馬：</span>
+            ${pills || '<span class="text-[11px] text-slate-400">尚無工作班名單</span>'}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
     function renderDisp() {
       document.getElementById('dispatchDateInput').value = state.dispatch.date || '2026-12-04';
+      renderCrewRulesPanel();
       const itms = state.dispatch.items || [];
+      const staff = state.dispatch.staff || [];
+      const nonSupStaff = staff.filter(p => !isDispatchSupervisor(p));
+      const catStyle = cat => {
+        if (cat === '【大修】') return 'bg-rose-50 border-rose-200 text-rose-800';
+        if (cat === '【定檢】') return 'bg-indigo-50 border-indigo-200 text-indigo-800';
+        if (cat === '【檢修】') return 'bg-amber-50 border-amber-200 text-amber-800';
+        return 'bg-slate-50 border-slate-200 text-slate-700';
+      };
+      const teamStyle = scope => {
+        if (scope === 'A班') return 'bg-sky-50 border-sky-200 text-sky-800';
+        if (scope === 'B班') return 'bg-emerald-50 border-emerald-200 text-emerald-800';
+        if (scope === '專責監工') return 'bg-amber-100 border-amber-300 text-amber-950';
+        return 'bg-slate-100 border-slate-300 text-slate-700';
+      };
+
       document.getElementById('dispItemCount').textContent = `共 ${itms.length} 項`;
       document.getElementById('dispItemsList').innerHTML = itms.map(it => {
         const isZero = isZeroHourDispItem(it);
@@ -4814,13 +5515,57 @@
         const hrsControl = isZero
           ? `<input type="number" value="0" min="0" max="0" step="1" readonly disabled class="w-14 bg-slate-100 border border-slate-200 rounded px-2 py-1 text-xs font-mono-num font-bold text-center text-slate-400 cursor-not-allowed" title="【差假訊息】【出勤訊息】固定為 0 小時"> <span class="text-[11px] font-bold text-slate-400">🔒 0h 鎖定</span>`
           : `<input type="number" value="${effHours}" min="2" step="1" onchange="updateDispHr(${it.id},this.value)" class="w-14 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-mono-num font-bold text-center text-amber-700 focus:outline-none"> <span class="text-xs text-slate-500">hr</span>`;
-        return `<div class="p-3 rounded-xl bg-white border border-slate-200 flex items-start gap-3"><span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-800 font-mono-num font-bold flex items-center justify-center shrink-0">${it.id}</span><div class="flex-1 space-y-2"><div class="text-sm font-bold text-slate-800">${it.category}${it.title}</div><div class="flex flex-wrap items-center gap-2">${it.id <= 3 ? '<span class="text-xs text-slate-400">系統保留</span>' : `<select onchange="updateDispCat(${it.id},this.value)" class="bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-bold text-sky-800 focus:outline-none"><option value="" ${it.category === '' ? 'selected' : ''}>一般工作</option><option value="【大修】" ${it.category === '【大修】' ? 'selected' : ''}>【大修】</option><option value="【定檢】" ${it.category === '【定檢】' ? 'selected' : ''}>【定檢】</option><option value="【檢修】" ${it.category === '【檢修】' ? 'selected' : ''}>【檢修】</option></select>`}${hrsControl}</div></div><button type="button" onclick="delDispTask(${it.id})" class="text-slate-400 hover:text-rose-600 font-bold px-2 text-lg">✕</button></div>`;
+        const curScope = it.teamScope || 'A+B班';
+        const teamSelectHtml = it.id <= 3
+          ? (it.id === 3 ? '<span class="px-2 py-0.5 rounded bg-violet-50 border border-violet-200 text-[11px] font-bold text-violet-700">限督導</span>' : '')
+          : `<select onchange="updateDispTeam(${it.id}, this.value)" class="border rounded px-2 py-1 text-xs font-bold focus:outline-none ${teamStyle(curScope)}" title="切換此項次由 A班、B班、A+B班 或 專責監工執行">
+              <option value="A班" ${curScope === 'A班' ? 'selected' : ''}>A班</option>
+              <option value="B班" ${curScope === 'B班' ? 'selected' : ''}>B班</option>
+              <option value="A+B班" ${curScope === 'A+B班' ? 'selected' : ''}>A+B班</option>
+              <option value="專責監工" ${curScope === '專責監工' ? 'selected' : ''}>專責監工</option>
+            </select>`;
+        const dedicatedCrewRow = (it.id >= 4 && curScope === '專責監工')
+          ? `<div class="pt-1.5 border-t border-amber-100 flex flex-wrap items-center gap-1">
+              <span class="text-[11px] font-bold text-amber-900 mr-0.5">👷 固定人馬：</span>
+              ${nonSupStaff.map(p => {
+                const picked = Array.isArray(it.fixedCrew) && it.fixedCrew.includes(p.name);
+                return `<button type="button" onclick="toggleDispItemCrewMember(${it.id}, '${escapeHtml(p.name)}')" class="px-1.5 py-0.5 rounded text-[11px] font-bold border ${picked ? 'bg-amber-600 text-white border-amber-700' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'}">${escapeHtml(p.name)}</button>`;
+              }).join('')}
+              <label class="inline-flex items-center gap-1 ml-1 text-[11px] font-bold text-slate-600 cursor-pointer">
+                <input type="checkbox" ${it.exclusiveCrew !== false ? 'checked' : ''} onchange="toggleDispItemExclusive(${it.id})" class="accent-amber-600">
+                <span>不兼他項</span>
+              </label>
+            </div>`
+          : '';
+        const catBadgeHtml = it.category && it.id >= 4
+          ? `<span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold border mr-1 ${catStyle(it.category)}">${escapeHtml(it.category)}</span>`
+          : (it.category ? escapeHtml(it.category) : '');
+        return `<div class="p-3 rounded-xl bg-white border ${curScope === '專責監工' ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200'} flex items-start gap-3"><span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-800 font-mono-num font-bold flex items-center justify-center shrink-0">${it.id}</span><div class="flex-1 min-w-0 space-y-2"><div class="text-sm font-bold text-slate-800 break-words">${catBadgeHtml}${escapeHtml(it.title || '')}</div><div class="flex flex-wrap items-center gap-2">${it.id <= 3 ? '<span class="text-xs text-slate-400">系統保留</span>' : `<select onchange="updateDispCat(${it.id},this.value)" class="border rounded px-2 py-1 text-xs font-bold focus:outline-none ${catStyle(it.category || '')}"><option value="" ${!it.category ? 'selected' : ''}>一般工作</option><option value="【大修】" ${it.category === '【大修】' ? 'selected' : ''}>【大修】</option><option value="【定檢】" ${it.category === '【定檢】' ? 'selected' : ''}>【定檢】</option><option value="【檢修】" ${it.category === '【檢修】' ? 'selected' : ''}>【檢修】</option></select>`}${teamSelectHtml}${hrsControl}</div>${dedicatedCrewRow}</div><button type="button" onclick="delDispTask(${it.id})" class="text-slate-400 hover:text-rose-600 font-bold px-2 text-lg shrink-0">✕</button></div>`;
       }).join('');
-      document.getElementById('dispBody').innerHTML = (state.dispatch.staff || []).map((p, sIdx) => {
+
+      const dedicatedStaffSet = new Set();
+      itms.forEach(it => {
+        if (it.id >= 4 && it.teamScope === '專責監工') {
+          (it.fixedCrew || []).forEach(n => dedicatedStaffSet.add(n));
+        }
+      });
+
+      document.getElementById('dispBody').innerHTML = staff.map((p, sIdx) => {
+        const isSup = isDispatchSupervisor(p);
+        const tKey = getStaffTeamKey(p);
         const sum = (p.assignedIds || []).reduce((a, id) => { const f = itms.find(w => w.id === id); return a + (f ? getEffectiveItemHours(f) : 0); }, 0);
         const att = Math.round(Number(p.attendHours) || 0);
-        const chips = itms.map(w => `<button type="button" onclick="toggleDispTask(${sIdx}, ${w.id})" class="w-7 h-7 rounded-lg font-mono-num text-xs font-bold border ${(p.assignedIds || []).includes(w.id) ? 'bg-sky-600 text-white border-sky-700' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}">${w.id}</button>`).join('');
-        const isOver = att < sum;
+        const chips = itms.map(w => {
+          const active = (p.assignedIds || []).includes(w.id);
+          const isDed = w.id >= 4 && w.teamScope === '專責監工';
+          const chipCls = active
+            ? (isDed ? 'bg-amber-600 text-white border-amber-700' : 'bg-sky-600 text-white border-sky-700')
+            : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50';
+          const tip = `${w.id}. ${w.category || ''}${w.title || ''}${w.teamScope ? ' [' + w.teamScope + ']' : ''}`;
+          return `<button type="button" onclick="toggleDispTask(${sIdx}, ${w.id})" title="${escapeHtml(tip)}" class="w-7 h-7 rounded-lg font-mono-num text-xs font-bold border ${chipCls}">${w.id}</button>`;
+        }).join('');
+        // 督導員參與所有工項不計超時；工作班依 RULE-01 檢核 出勤工時 >= 工作時數
+        const isOver = isSup ? (att === 0 && sum > 0) : (att < sum);
         const diff = att - sum;
         let res = '';
         let sumTone = 'text-slate-700';
@@ -4829,6 +5574,9 @@
         } else if (isOver) {
           sumTone = 'text-rose-700';
           res = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 whitespace-nowrap" title="指派工作時數超過出勤工時，請取消部分工項或調整工項時數">⚠️ 指派超時 (超額 ${sum - att}h)</span>`;
+        } else if (isSup && att > 0 && sum > 0) {
+          sumTone = 'text-violet-700';
+          res = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 border border-violet-300 whitespace-nowrap" title="督導員參與全課各項工作督導，無超時問題">✅ 督導全項 (${sum}h)</span>`;
         } else if (att >= sum && sum > 0) {
           sumTone = 'text-emerald-700';
           res = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">✅ 達標 (餘 ${diff}h)</span>`;
@@ -4836,17 +5584,23 @@
           sumTone = 'text-amber-700';
           res = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">⏳ 未派工 (餘 ${att}h)</span>`;
         }
+        const teamBadgeCls = tKey === 'SUP'
+          ? 'bg-violet-100 text-violet-800 border-violet-200'
+          : (tKey === 'A' ? 'bg-sky-100 text-sky-800 border-sky-200' : (tKey === 'B' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200'));
+        const dedTag = (!isSup && dedicatedStaffSet.has(p.name))
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">監工</span>`
+          : '';
         const hasCustomShift = p.shift && !SHIFT_OPTIONS.some(o => o.value === p.shift);
         const shiftOptsHtml = [
           ...SHIFT_OPTIONS.map(o => `<option value="${o.value}" ${p.shift === o.value ? 'selected' : ''}>${o.label}</option>`),
-          ...(hasCustomShift ? [`<option value="${p.shift}" selected>${p.shift} (自訂)</option>`] : [])
+          ...(hasCustomShift ? [`<option value="${escapeHtml(p.shift)}" selected>${escapeHtml(p.shift)} (${att}h)</option>`] : [])
         ].join('');
-        return `<tr class="${isOver ? 'bg-rose-50/40' : ''}"><td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">${p.name}</td><td class="py-3 px-2 text-slate-500 whitespace-nowrap">${p.team}</td><td class="py-3 px-2"><select onchange="changeDispShift(${sIdx}, this.value)" class="border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-mono-num bg-slate-50 focus:outline-none">${shiftOptsHtml}</select></td><td class="py-3 px-3"><div class="flex flex-wrap gap-1.5">${chips}</div></td><td class="py-3 px-2 text-center font-mono-num font-bold ${sumTone} whitespace-nowrap">${sum} / ${att}</td><td class="py-3 px-4 text-right font-bold text-xs">${res}</td></tr>`;
+        return `<tr class="${isOver ? 'bg-rose-50/40' : ''}"><td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(p.name)}</td><td class="py-3 px-2 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-bold ${teamBadgeCls}">${escapeHtml(p.team || '')}</span>${dedTag}</td><td class="py-3 px-2"><select onchange="changeDispShift(${sIdx}, this.value)" class="border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-mono-num bg-slate-50 focus:outline-none">${shiftOptsHtml}</select></td><td class="py-3 px-3"><div class="flex flex-wrap gap-1.5">${chips}</div></td><td class="py-3 px-2 text-center font-mono-num font-bold ${sumTone} whitespace-nowrap">${sum} / ${att}</td><td class="py-3 px-4 text-right font-bold text-xs">${res}</td></tr>`;
       }).join('');
       const dObj = new Date((state.dispatch.date || '2026-12-04') + 'T00:00:00');
       const head = `${dObj.getMonth() + 1}/${dObj.getDate()}(${['日', '一', '二', '三', '四', '五', '六'][dObj.getDay()]})`;
-      document.getElementById('exportWorkBox').value = [head, ...itms.map(w => `${w.id}. ${w.category}${w.title}`)].join('\n');
-      document.getElementById('exportStaffBox').value = (state.dispatch.staff || []).map(p => `${p.name}：(${(p.assignedIds || []).join(',')})｜${p.shift}｜工時：${Math.round(Number(p.attendHours) || 0)}`).join('\n');
+      document.getElementById('exportWorkBox').value = [head, ...itms.map(w => `${w.id}. ${w.category || ''}${w.title || ''}`)].join('\n');
+      document.getElementById('exportStaffBox').value = staff.map(p => `${p.name}：(${(p.assignedIds || []).join(',')})｜${p.shift}｜工時：${Math.round(Number(p.attendHours) || 0)}`).join('\n');
     }
 
     function renderEq() {
