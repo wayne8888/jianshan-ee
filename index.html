@@ -23,7 +23,10 @@
     .wl-paper { background: #ffffff; border: 1px solid #cbd5e1; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
     .wl-hl-title { background-color: #FFFF00; color: #0000FF; font-weight: 700; padding: 0 2px; border-radius: 2px; }
     .wl-color-pill { transition: transform 0.12s ease, box-shadow 0.12s ease; }
-    .wl-color-pill-active { ring: 2px solid #0f172a; box-shadow: 0 0 0 2px #0f172a; transform: translateY(-1px); }
+    .wl-color-pill-active { box-shadow: 0 0 0 2px #0f172a; transform: translateY(-1px); }
+    .wl-inline-editor { min-height: 150px; line-height: 1.85; outline: none; white-space: pre-wrap; word-break: break-word; }
+    .wl-inline-editor:empty::before { content: attr(data-placeholder); color: #94a3b8; pointer-events: none; }
+    .wl-inline-editor .wl-ed-line { min-height: 1.6em; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
@@ -45,7 +48,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.3</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.4</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -181,11 +184,11 @@
               <h2 class="text-base font-bold text-slate-900">📓 電機課工作日誌（全課即時協作）</h2>
               <span id="worklogCountBadge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 font-mono-num text-xs font-bold">共 0 天</span>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1">所有已核准同仁皆可即時新增、補充或編輯每日工作內容；點「➕ 補充工項」可安全附加至尾端不互蓋</p>
+            <p class="text-[11px] text-slate-500 mt-1">所有已核准同仁皆可即時新增或直接於原頁面就地編輯每日工作內容（點擊「✏️ 編輯」或雙擊日誌內容區即可編輯）</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openTodayWorkLog()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">➕ 填寫／編輯今日日誌</button>
-            <button type="button" onclick="openWorkLogModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📅 補填其他日期</button>
+            <button type="button" onclick="openNewWorkLogInline()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📅 補填其他日期</button>
             <button type="button" id="worklogExportDocBtn" onclick="exportWorkLogsDoc()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 text-xs font-bold shadow-2xs">📄 匯出目前篩選年份 Word 檔 (.doc)</button>
           </div>
         </div>
@@ -217,7 +220,7 @@
 
         <!-- 搜尋與純民國年份篩選列 -->
         <div class="flex flex-wrap items-center gap-2 pt-1">
-          <input type="text" id="worklogSearch" oninput="renderWorkLogs()" placeholder="🔍 搜尋日期、同仁姓名、機組或工作內容（如：#8、避雷器、GIS）..." class="flex-1 min-w-[220px] bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-xs focus:outline-none focus:border-sky-500">
+          <input type="text" id="worklogSearch" oninput="renderWorkLogs(true)" placeholder="🔍 搜尋日期、同仁姓名、機組或工作內容（如：#8、避雷器、GIS）..." class="flex-1 min-w-[220px] bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-xs focus:outline-none focus:border-sky-500">
           <select id="worklogYearFilter" onchange="onWorkLogYearChange()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 bg-white">
             <option value="">全部年份</option>
           </select>
@@ -1022,112 +1025,6 @@
     </div>
   </div>
 
-  <!-- === 📓 電機課工作日誌：新增 / 完整編輯 Modal === -->
-  <div id="worklogModal" onclick="if(event.target===this) closeWorkLogModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
-      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="text-base font-bold text-slate-900" id="worklogModalTitle">📓 新增電機課工作日誌</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">全課即時共同維護，每項工項嚴格採用頂部 5 大分類色或預設黑色，儲存後立即同步雲端 Firestore</p>
-        </div>
-        <button type="button" onclick="closeWorkLogModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
-      </div>
-      <input type="hidden" id="editWorkLogId" value="">
-      <input type="hidden" id="editWorkLogBaseUpdatedAtMs" value="">
-      <div class="space-y-3.5 text-xs">
-        <div class="flex flex-wrap justify-between items-end gap-2">
-          <div class="min-w-[180px] flex-1 sm:flex-none sm:w-52">
-            <label class="block font-bold mb-1 text-sky-900">日誌日期 *</label>
-            <input type="date" id="nWlDate" class="w-full border border-sky-300 rounded-lg px-3 py-2 bg-white font-mono-num font-bold">
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="insertWorkLogStaffNames()" class="px-3 py-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs">👥 一鍵帶入全課出勤名單</button>
-            <button type="button" onclick="importDispatchToWorkLogModal()" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs" title="自動帶入當日派工／大修排程／PM定檢工項並依 5 大顏色規範自動判色">⚡ 匯入派工</button>
-          </div>
-        </div>
-        <div>
-          <label class="block font-bold mb-1"><span class="wl-hl-title">【差假訊息】</span></label>
-          <textarea id="nWlLeave" rows="2" placeholder="如：曾嘉輝0800~1200補假，歐正崑0800~1630特休..." class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white leading-relaxed"></textarea>
-        </div>
-        <div>
-          <label class="block font-bold mb-1"><span class="wl-hl-title">【出勤訊息】</span></label>
-          <textarea id="nWlAttend" rows="2" placeholder="如：曾嘉輝、王奕豪、劉英能...1635~1805大修加班" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white leading-relaxed"></textarea>
-        </div>
-        <div class="space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="font-bold text-slate-800">🛠️ 工作內容與經過（每行獨立分類色｜僅使用 5 大分類色 + 預設黑）</label>
-            <div class="flex flex-wrap items-center gap-1">
-              <button type="button" onclick="insertWlSymbol('ϕ')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">ϕ</button>
-              <button type="button" onclick="insertWlSymbol('Ω')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">Ω</button>
-              <button type="button" onclick="insertWlSymbol('℃')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">℃</button>
-              <button type="button" onclick="insertWlSymbol('100+MΩ')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">100+MΩ</button>
-              <button type="button" onclick="insertWlSymbol('mm²')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">mm²</button>
-              <button type="button" onclick="insertWlSymbol('Y-Δ')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">Y-Δ</button>
-              <button type="button" onclick="insertWlSymbol('(噪音)')" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">(噪音)</button>
-              <button type="button" onclick="insertWlSymbol('(高空)')" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold">(高空)</button>
-              <button type="button" onclick="autoColorAllWorkLogModalItems()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold" title="依 5 大關鍵字規則自動套用全部工項顏色">🎨 全部自動判色</button>
-              <button type="button" onclick="addWorkLogModalItem('', '#000000', true)" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold">➕ 新增一列</button>
-            </div>
-          </div>
-
-          <!-- 結構化彩色工項清單 -->
-          <div id="nWlItemsContainer" class="space-y-1.5 max-h-[320px] overflow-y-auto pr-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200"></div>
-
-          <!-- 快速新增工項列（含 5 大分類色 + 預設黑選擇器） -->
-          <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
-            <div class="flex flex-wrap items-center gap-1.5" id="nWlQuickColorBar">
-              <span class="text-[11px] font-bold text-slate-500 mr-1">新增工項顏色：</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <input type="text" id="nWlQuickAddText" onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickWorkLogModalItem();}" onpaste="handleWorkLogMultiLinePaste(event, -1)" placeholder="輸入工項文字（支援一次貼上多行自動拆列）後按 Enter 加入..." class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:border-sky-500">
-              <button type="button" onclick="autoDetectQuickAddColor()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold shrink-0" title="依輸入文字自動套用分類色">✨ 判色</button>
-              <button type="button" onclick="addQuickWorkLogModalItem()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold shrink-0">➕ 加入工項</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-        <button type="button" onclick="closeWorkLogModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
-        <button type="button" onclick="saveWorkLog()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">💾 儲存工作日誌</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- === 📓 電機課工作日誌：防覆蓋快速補充工項 Modal === -->
-  <div id="worklogAppendModal" onclick="if(event.target===this) closeWorkLogAppendModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-slate-200">
-      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="text-base font-bold text-emerald-900" id="appendWorkLogTitle">➕ 補充工作項目</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">自動讀取雲端最新版本並附加至尾端，多位同仁同時填寫絕不互蓋</p>
-        </div>
-        <button type="button" onclick="closeWorkLogAppendModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
-      </div>
-      <input type="hidden" id="appendWorkLogDate" value="">
-      <div class="space-y-3 text-xs">
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-          <div class="flex flex-wrap items-center justify-between gap-1.5">
-            <span class="font-bold text-slate-700">🎨 選擇工項顏色（嚴格對齊頂部 5 大分類色 + 預設黑）：</span>
-            <button type="button" onclick="autoDetectWorkLogAppendColor()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">✨ 依內容自動判色</button>
-          </div>
-          <div id="nWlAppendColorBar" class="flex flex-wrap items-center gap-1.5"></div>
-        </div>
-        <div class="flex flex-wrap gap-1">
-          <button type="button" onclick="insertWlSymbol('100+MΩ','nWlAppendText')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">100+MΩ</button>
-          <button type="button" onclick="insertWlSymbol('Ω','nWlAppendText')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">Ω</button>
-          <button type="button" onclick="insertWlSymbol('℃','nWlAppendText')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700 font-mono-num font-bold">℃</button>
-          <button type="button" onclick="insertWlSymbol('(噪音)','nWlAppendText')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">(噪音)</button>
-          <button type="button" onclick="insertWlSymbol('(高空)','nWlAppendText')" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold">(高空)</button>
-        </div>
-        <textarea id="nWlAppendText" rows="5" placeholder="請輸入您本日負責執行的工作內容（可填寫多行，每行將以所選顏色附加）..." class="w-full border border-emerald-300 rounded-lg px-3 py-2.5 bg-white leading-relaxed font-medium"></textarea>
-      </div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-        <button type="button" onclick="closeWorkLogAppendModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
-        <button type="button" onclick="saveWorkLogAppend()" class="px-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">✅ 安全附加至本日日誌</button>
-      </div>
-    </div>
-  </div>
-
   <!-- === 🗑️ 電機課工作日誌：滿兩年歷史資料歸零清除二次確認 Modal === -->
   <div id="worklogPurgeModal" onclick="if(event.target===this) closeWorkLogPurgeModal()" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border-2 border-rose-300">
@@ -1224,10 +1121,11 @@
     let worklogSelectedYear = '';
     let worklogYearInitialized = false;
     const worklogExportedYears = new Set();
-    let wlModalItems = [];
-    let wlModalFocusedIndex = -1;
-    let wlQuickAddColor = '#000000';
-    let wlAppendSelectedColor = '#000000';
+    let worklogEditingId = null; // null | '__NEW__' | docId
+    let worklogEditingPresetDate = '';
+    let worklogEditingBaseUpdatedAtMs = 0;
+    let worklogLastActiveLine = null;
+    let worklogActiveColor = '#000000';
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth() + 1;
     let calInitFromTargetYear = false;
@@ -5936,12 +5834,14 @@
       worklogSelectedYear = sel ? sel.value : '';
       worklogYearInitialized = true;
       worklogShowAll = false;
-      renderWorkLogs();
+      worklogEditingId = null;
+      worklogLastActiveLine = null;
+      renderWorkLogs(true);
     }
 
     function toggleWorkLogShowAll() {
       worklogShowAll = !worklogShowAll;
-      renderWorkLogs();
+      renderWorkLogs(true);
     }
 
     function getExpiredWorkLogYears(allLogs) {
@@ -6090,7 +5990,123 @@
       }
     }
 
-    function renderWorkLogs() {
+    // 選色工具列順序（僅使用頂部 5 大規範色 + 黑色，不重複放任何常用符號）
+    const WORKLOG_INLINE_PALETTE = [
+      { hex: '#FF0000', label: '■ 重要', desc: '紅色 #FF0000（重要、資產、盤點、財產、領料）' },
+      { hex: '#0000FF', label: '■ 大修', desc: '藍色 #0000FF（大修排程、歲修、吊掛、聯軸器、發電機、激磁機）' },
+      { hex: '#996633', label: '■ 檢修', desc: '棕色 #996633（檢修、搶修、泵、閥、攔汙閘、淨油機、空壓機、配合、拆除、復電）' },
+      { hex: '#660033', label: '■ 定檢', desc: '紫紅色 #660033（PM定檢、內檢、保養、週/月/季/年/點檢、69KV、GIS、CB、MTR、絕緣油）' },
+      { hex: '#336600', label: '■ 會議', desc: '深綠色 #336600（會議、開會、協調、會勘、教育訓練、講習）' },
+      { hex: '#000000', label: '■ 一般', desc: '黑色 #000000（一般／預設工項）' }
+    ];
+
+    function cssColorToHex(rawColor) {
+      const s = String(rawColor || '').trim();
+      if (!s) return '#000000';
+      if (s.startsWith('#')) {
+        if (s.length === 4) {
+          const hex6 = '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
+          return normalizeWorkLogColor(hex6);
+        }
+        return normalizeWorkLogColor(s);
+      }
+      const m = s.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+      if (m) {
+        const toHex = n => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0');
+        return normalizeWorkLogColor(`#${toHex(m[1])}${toHex(m[2])}${toHex(m[3])}`);
+      }
+      return '#000000';
+    }
+
+    function buildInlineEditorLinesHtml(items) {
+      const list = (Array.isArray(items) && items.length > 0)
+        ? items
+        : [{ text: '【文書作業例行文書處理】', color: '#000000' }];
+      return list.map(it => {
+        const safeColor = normalizeWorkLogColor(it.color);
+        const inner = highlightWorkLogFixedTitles(escapeHtml(it.text || ''), false) || '<br>';
+        return `<div class="wl-ed-line" data-color="${safeColor}" style="color:${safeColor};">${inner}</div>`;
+      }).join('');
+    }
+
+    function renderWorkLogInlineEditorHtml(wl, isNew = false) {
+      const now = new Date();
+      const defaultDate = worklogEditingPresetDate || formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      const dateStr = isNew ? defaultDate : (parseFlexibleDate(wl.date) || wl.date || defaultDate);
+      const leaveText = isNew ? '' : (wl.leaveMsg || '');
+      const attendText = isNew ? '' : (wl.attendMsg || '');
+      const items = isNew
+        ? [{ text: '【文書作業例行文書處理】', color: '#000000' }]
+        : getWorkLogItems(wl);
+      const adminFlag = isAdminUser();
+      const headerLine = formatWorkLogHeader(dateStr);
+
+      const paletteButtonsHtml = WORKLOG_INLINE_PALETTE.map(c => {
+        const isActive = c.hex === worklogActiveColor;
+        return `<button type="button" data-wl-color-btn="${c.hex}" onmousedown="event.preventDefault(); applyInlineWorkLogColor('${c.hex}')" title="${escapeHtml(c.desc)}" class="wl-color-pill px-2.5 py-1 rounded-lg bg-white border ${isActive ? 'wl-color-pill-active border-slate-900 font-extrabold' : 'border-slate-300 hover:bg-slate-50 font-bold'} text-xs" style="color:${c.hex};">${escapeHtml(c.label)}</button>`;
+      }).join('');
+
+      return `<article id="wlInlineEditorBox" class="my-2 p-4 sm:p-5 rounded-xl bg-sky-50/40 border-2 border-sky-400 shadow-sm space-y-3">
+        <!-- 標題列（原地編輯中） -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-sky-200/80">
+          ${isNew
+            ? `<div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold">➕ 新增日誌</span>
+                <input type="date" id="wlInlineDate" value="${escapeHtml(dateStr)}" onchange="updateInlineNewDateHeader()" class="border border-sky-300 rounded-lg px-2.5 py-1 text-xs font-mono-num font-bold bg-white text-slate-900">
+                <span id="wlInlineNewHeaderPreview" class="font-bold text-slate-900 text-xs sm:text-[13px] break-all">${escapeHtml(headerLine)}</span>
+              </div>`
+            : `<div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-900 text-[13px] sm:text-[14px] break-all">${escapeHtml(headerLine)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-bold">✏️ 原地編輯中</span>
+              </div>`}
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
+            <button type="button" onclick="insertInlineWorkLogStaffNames()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 font-bold">👥 帶入全課出勤名單</button>
+            ${adminFlag ? `<button type="button" onclick="importDispatchToInlineWorkLog()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-2xs" title="自動帶入當日派工／大修排程／PM定檢工項並自動判色">⚡ 匯入派工</button>` : ''}
+          </div>
+        </div>
+
+        <!-- 【差假訊息】與【出勤訊息】就地輸入列（維持亮黃底藍字預覽） -->
+        <div class="space-y-2 text-[13px] sm:text-[14px]">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
+            <span class="wl-hl-title shrink-0 self-start sm:self-center">【差假訊息】</span>
+            <input type="text" id="wlInlineLeave" value="${escapeHtml(leaveText)}" placeholder="如：曾嘉輝0800~1200補假，歐正崑0800~1630特休..." class="flex-1 border border-slate-300 focus:border-sky-500 rounded-lg px-2.5 py-1.5 bg-white text-black text-[13px] sm:text-[14px] focus:outline-none">
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
+            <span class="wl-hl-title shrink-0 self-start sm:self-center">【出勤訊息】</span>
+            <input type="text" id="wlInlineAttend" value="${escapeHtml(attendText)}" placeholder="如：曾嘉輝、王奕豪、劉英能...1635~1805大修加班" class="flex-1 border border-slate-300 focus:border-sky-500 rounded-lg px-2.5 py-1.5 bg-white text-black text-[13px] sm:text-[14px] focus:outline-none">
+          </div>
+        </div>
+
+        <!-- 套用分類色工具列（僅保留 5 大規範色 + 黑色與自動判色，不重複放常用符號） -->
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-white border border-slate-200">
+            <span class="text-[11px] font-bold text-slate-500 mr-0.5">套用分類色：</span>
+            ${paletteButtonsHtml}
+            <button type="button" onmousedown="event.preventDefault(); autoColorInlineWorkLogEditor()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-2xs ml-auto sm:ml-1" title="依頂部 5 大分類關鍵字規則自動判色全部工項">🎨 自動判色</button>
+          </div>
+
+          <!-- 單一整合多行富文本編輯框（contenteditable） -->
+          <div id="wlInlineContentEditor"
+               contenteditable="true"
+               spellcheck="false"
+               data-placeholder="直接輸入當日工作內容，按 Enter 換行；將游標停在某行或反白多行後，點上方色票即時變色..."
+               onpaste="handleInlineWorkLogPaste(event)"
+               onkeydown="handleInlineWorkLogKeydown(event)"
+               onmouseup="trackInlineWorkLogSelection()"
+               onkeyup="trackInlineWorkLogSelection()"
+               class="wl-inline-editor w-full rounded-xl bg-white border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 px-3.5 py-2.5 text-[13px] sm:text-[14px] text-black">${buildInlineEditorLinesHtml(items)}</div>
+          <div class="text-[11px] text-slate-500">💡 像在 Word 裡一樣直接打字、貼上多行文字或按 Enter 換行；游標停於該行或反白多行後點擊上方分類色即可即時變色（支援 <kbd class="px-1 py-0.5 rounded bg-slate-200 font-mono-num text-[10px]">Ctrl+Enter</kbd> 快速儲存）。</div>
+        </div>
+
+        <!-- 底部儲存與取消按鈕 -->
+        <div class="flex flex-wrap justify-end items-center gap-2 pt-2 border-t border-sky-200/80">
+          <button type="button" onclick="cancelInlineWorkLog()" class="px-4 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold">取消</button>
+          <button type="button" id="btnSaveInlineWorkLog" onclick="saveInlineWorkLog()" class="px-5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">💾 儲存變更</button>
+        </div>
+      </article>`;
+    }
+
+    function renderWorkLogs(forceRebuild = false) {
       const listEl = document.getElementById('worklogList');
       if (!listEl) return;
       const allLogs = (state.workLogs || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
@@ -6155,6 +6171,11 @@
           : `一鍵匯出【全部年份】完整工作日誌 Word 檔（共 ${allLogs.length} 天）`;
       }
 
+      // 保護正在原地編輯中的內容：若非主動重繪且編輯框仍在畫面上，避免背景快照覆寫未儲存文字
+      if (worklogEditingId && !forceRebuild && document.getElementById('wlInlineEditorBox')) {
+        return;
+      }
+
       const defaultVisibleLimit = 60;
       const showAllBtn = document.getElementById('worklogShowAllBtn');
       const limitCount = (kw || worklogShowAll) ? filtered.length : defaultVisibleLimit;
@@ -6168,7 +6189,7 @@
         }
       }
 
-      if (visible.length === 0) {
+      if (visible.length === 0 && worklogEditingId !== '__NEW__') {
         listEl.innerHTML = `<div class="py-12 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
           <div class="text-3xl">📓</div>
           <div class="text-sm font-bold text-slate-700">${allLogs.length === 0 ? '雲端尚無工作日誌紀錄' : '查無符合條件的工作日誌'}</div>
@@ -6181,8 +6202,14 @@
       const todayStr = formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
       const adminFlag = isAdminUser();
 
+      const newInlineHtml = worklogEditingId === '__NEW__' ? renderWorkLogInlineEditorHtml(null, true) : '';
+
       const daysHtml = visible.map(wl => {
-        const docId = escapeHtml(wl._id || wl.id || wl.date);
+        const rawDocId = String(wl._id || wl.id || wl.date);
+        if (worklogEditingId && worklogEditingId === rawDocId) {
+          return renderWorkLogInlineEditorHtml(wl, false);
+        }
+        const docId = escapeHtml(rawDocId);
         const cleanDate = parseFlexibleDate(wl.date) || wl.date || '';
         const isToday = cleanDate === todayStr;
         const headerLine = formatWorkLogHeader(cleanDate);
@@ -6191,31 +6218,29 @@
         const leaveText = (wl.leaveMsg || '').trim();
         const attendText = (wl.attendMsg || '').trim();
         const itemsHtml = items.length === 0
-          ? `<div class="text-xs text-slate-400 italic py-0.5">（尚無工作內容，請點選「➕ 補充工項」或「✏️ 編輯」填寫）</div>`
+          ? `<div class="text-xs text-slate-400 italic py-0.5">（尚無工作內容，請點選「✏️ 編輯」或雙擊此區直接填寫）</div>`
           : items.map(it => {
               const safeColor = normalizeWorkLogColor(it.color);
               const htmlText = highlightWorkLogFixedTitles(escapeHtml(it.text), false);
               return `<div class="leading-7 whitespace-pre-wrap break-words" style="color:${safeColor};">${htmlText}</div>`;
             }).join('');
 
-        return `<article class="py-4 first:pt-2 border-b border-dashed border-slate-200 last:border-b-0 ${isToday ? 'bg-sky-50/35 -mx-4 px-4 sm:-mx-6 sm:px-6 rounded-xl' : ''}">
-          <!-- 每日第一行：Word 經典標題線 + 右側輕量協作按鈕 -->
+        return `<article data-wl-id="${docId}" class="py-4 first:pt-2 border-b border-dashed border-slate-200 last:border-b-0 ${isToday ? 'bg-sky-50/35 -mx-4 px-4 sm:-mx-6 sm:px-6 rounded-xl' : ''}">
+          <!-- 每日第一行：Word 經典標題線 + 精簡按鈕列 -->
           <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
             <div class="font-bold text-slate-900 text-[13px] sm:text-[14px] tracking-tight break-all select-all">
               ${escapeHtml(headerLine)}${isToday ? ' <span class="inline-block ml-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-bold align-middle">📌 今日</span>' : ''}
             </div>
-            <div class="flex flex-wrap items-center gap-1 text-[11px] shrink-0">
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
               ${wl.updatedBy || wl.updatedAt ? `<span class="text-[10px] text-slate-400 font-mono-num mr-1 hidden sm:inline">更新：${escapeHtml(wl.updatedBy || '')}${wl.updatedAt ? ' ' + escapeHtml(wl.updatedAt) : ''}</span>` : ''}
-              <button type="button" onclick="openWorkLogAppendModal('${docId}')" class="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold">➕ 補充工項</button>
-              <button type="button" onclick="openWorkLogModal('${docId}')" class="px-2 py-0.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white font-bold">✏️ 編輯</button>
-              <button type="button" onclick="copyWorkLogDay('${docId}')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold">📋 複製</button>
-              ${adminFlag ? `<button type="button" onclick="sendWorkLogToDispatch('${docId}')" class="px-2 py-0.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-bold" title="將本日日誌帶入「日誌與派工」執行 AI 拆解">⚡ 帶入派工</button>` : ''}
-              <button type="button" onclick="delWorkLog('${docId}')" class="px-1.5 py-0.5 rounded-md text-rose-600 hover:bg-rose-50 font-bold">刪除</button>
+              <button type="button" onclick="startInlineWorkLogEdit('${docId}')" class="px-2.5 py-0.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white font-bold">✏️ 編輯</button>
+              ${adminFlag ? `<button type="button" onclick="sendWorkLogToDispatch('${docId}')" class="px-2.5 py-0.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-bold" title="將本日日誌帶入「日誌與派工」執行 AI 拆解">⚡ 帶入派工</button>` : ''}
+              ${adminFlag ? `<button type="button" onclick="delWorkLog('${docId}')" class="px-2 py-0.5 rounded-md text-rose-600 hover:bg-rose-50 font-bold">🗑️ 刪除</button>` : ''}
             </div>
           </div>
 
-          <!-- 連續文件紙張內文（無左右分欄框線） -->
-          <div class="text-[13px] sm:text-[14px] space-y-0.5">
+          <!-- 連續文件紙張內文（雙擊即可原地編輯） -->
+          <div ondblclick="startInlineWorkLogEdit('${docId}')" title="雙擊即可原地直接編輯" class="text-[13px] sm:text-[14px] space-y-0.5 cursor-text rounded-lg hover:bg-slate-50/70 transition-colors px-1 -mx-1 py-0.5">
             <div class="leading-7 whitespace-pre-wrap break-words text-black"><span class="wl-hl-title">【差假訊息】</span>${escapeHtml(leaveText)}</div>
             <div class="leading-7 whitespace-pre-wrap break-words text-black"><span class="wl-hl-title">【出勤訊息】</span>${escapeHtml(attendText)}</div>
             ${itemsHtml}
@@ -6235,172 +6260,445 @@
           <div class="text-[13px] sm:text-[14px] tracking-wide">${renderWorkLogWordLegendHtml(false)}</div>
           <div class="text-[11px] font-mono-num text-slate-500 font-bold">${yFilter != null ? `民國 ${yFilter} 年電機課工作日誌` : '電機課工作日誌（全部年份）'} · 顯示 ${visible.length} / ${filtered.length} 天</div>
         </div>
-        <div>${daysHtml}</div>
+        <div>${newInlineHtml}${daysHtml}</div>
         ${bottomExpandHtml}
       </div>`;
     }
 
-    // --- 填寫 / 編輯工作日誌 Modal（結構化 5 大分類色 + 預設黑編輯器） ---
-    function renderWorkLogColorPillBar(containerId, activeColor, onSelectFnName) {
-      const box = document.getElementById(containerId);
-      if (!box) return;
-      const cur = normalizeWorkLogColor(activeColor);
-      const prefix = containerId === 'nWlQuickColorBar' ? '<span class="text-[11px] font-bold text-slate-500 mr-1">新增工項顏色：</span>' : '';
-      box.innerHTML = prefix + WORKLOG_COLORS.map(c => {
-        const isActive = c.hex === cur;
-        return `<button type="button" onclick="${onSelectFnName}('${c.hex}')" title="${escapeHtml(c.desc)}" class="wl-color-pill px-2.5 py-1 rounded-lg bg-white border ${isActive ? 'wl-color-pill-active border-slate-900 font-extrabold' : 'border-slate-300 hover:bg-slate-50 font-bold'} text-[11px]" style="color:${c.hex};">${escapeHtml(c.badge)}${c.hex === '#FF0000' ? ' / 資產' : ''}</button>`;
-      }).join('');
+    // --- 原地直接編輯（Inline Edit + contenteditable 富文本選色）控制邏輯 ---
+    function openTodayWorkLog() {
+      const now = new Date();
+      const todayStr = formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      const existing = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === todayStr);
+      const todayRoc = getWorkLogRocYear(todayStr);
+      if (todayRoc != null && worklogSelectedYear && Number(worklogSelectedYear) !== todayRoc) {
+        worklogSelectedYear = String(todayRoc);
+      }
+      if (existing) {
+        startInlineWorkLogEdit(String(existing._id || existing.id || todayStr));
+      } else {
+        openNewWorkLogInline(todayStr);
+      }
     }
 
-    function selectQuickAddColor(hex) {
-      wlQuickAddColor = normalizeWorkLogColor(hex);
-      renderWorkLogColorPillBar('nWlQuickColorBar', wlQuickAddColor, 'selectQuickAddColor');
-      const inp = document.getElementById('nWlQuickAddText');
-      if (inp) inp.style.color = wlQuickAddColor;
+    function openNewWorkLogInline(presetDate = '') {
+      const now = new Date();
+      worklogEditingId = '__NEW__';
+      worklogEditingPresetDate = parseFlexibleDate(presetDate) || formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      worklogEditingBaseUpdatedAtMs = 0;
+      worklogLastActiveLine = null;
+      worklogActiveColor = '#000000';
+      renderWorkLogs(true);
+      focusInlineWorkLogEditor(true);
     }
 
-    function autoDetectQuickAddColor() {
-      const inp = document.getElementById('nWlQuickAddText');
-      if (!inp) return;
-      const detected = autoDetectWorkLogColor(inp.value);
-      selectQuickAddColor(detected);
+    function startInlineWorkLogEdit(docId) {
+      const wl = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === String(docId));
+      if (!wl) return;
+      const targetId = String(wl._id || wl.id || wl.date);
+      const targetRoc = getWorkLogRocYear(wl.date);
+      if (targetRoc != null && worklogSelectedYear && Number(worklogSelectedYear) !== targetRoc) {
+        worklogSelectedYear = String(targetRoc);
+      }
+      // 若該日不在目前顯示前 60 筆內，展開以確保可就地展開編輯
+      worklogEditingId = targetId;
+      worklogEditingPresetDate = parseFlexibleDate(wl.date) || '';
+      worklogEditingBaseUpdatedAtMs = Number(wl.updatedAtMs || 0);
+      worklogLastActiveLine = null;
+      worklogActiveColor = '#000000';
+      renderWorkLogs(true);
+      if (!document.getElementById('wlInlineEditorBox')) {
+        worklogShowAll = true;
+        renderWorkLogs(true);
+      }
+      focusInlineWorkLogEditor(false);
     }
 
-    function renderWorkLogModalItems() {
-      const container = document.getElementById('nWlItemsContainer');
-      if (!container) return;
-      if (wlModalItems.length === 0) {
-        container.innerHTML = `<div class="py-5 text-center text-slate-400 text-xs">尚無工項，請點「➕ 新增一列」、「⚡ 匯入派工」或於下方快速新增工項。</div>`;
+    function focusInlineWorkLogEditor(scrollTop = false) {
+      setTimeout(() => {
+        const box = document.getElementById('wlInlineEditorBox');
+        if (box) {
+          box.scrollIntoView({ behavior: 'smooth', block: scrollTop ? 'start' : 'nearest' });
+        }
+        const ed = document.getElementById('wlInlineContentEditor');
+        if (ed) {
+          ed.focus();
+          const lines = ed.querySelectorAll('.wl-ed-line');
+          if (lines.length > 0) {
+            const last = lines[lines.length - 1];
+            worklogLastActiveLine = last;
+            try {
+              const range = document.createRange();
+              range.selectNodeContents(last);
+              range.collapse(false);
+              const sel = window.getSelection();
+              sel.removeAllRanges();
+              sel.addRange(range);
+            } catch (e) {}
+          }
+          trackInlineWorkLogSelection();
+        }
+      }, 30);
+    }
+
+    function cancelInlineWorkLog() {
+      worklogEditingId = null;
+      worklogEditingPresetDate = '';
+      worklogEditingBaseUpdatedAtMs = 0;
+      worklogLastActiveLine = null;
+      renderWorkLogs(true);
+    }
+
+    function updateInlineNewDateHeader() {
+      const dateInp = document.getElementById('wlInlineDate');
+      const prevEl = document.getElementById('wlInlineNewHeaderPreview');
+      if (!dateInp || !prevEl) return;
+      const clean = parseFlexibleDate(dateInp.value);
+      prevEl.textContent = clean ? formatWorkLogHeader(clean) : '';
+      // 若選到的日期已有日誌紀錄，提示是否改為原地編輯該日
+      if (clean) {
+        const existing = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === clean);
+        if (existing && confirm(`日期「${clean}」已存在工作日誌紀錄，要直接載入並原地編輯該日內容嗎？`)) {
+          startInlineWorkLogEdit(String(existing._id || existing.id || clean));
+        }
+      }
+    }
+
+    function insertInlineWorkLogStaffNames() {
+      const el = document.getElementById('wlInlineAttend');
+      if (!el) return;
+      const cur = el.value.trim();
+      el.value = cur ? `${cur}、${WORKLOG_STAFF_DEFAULT}` : WORKLOG_STAFF_DEFAULT;
+      el.focus();
+    }
+
+    function updateInlineColorToolbarActiveUI(hex) {
+      worklogActiveColor = normalizeWorkLogColor(hex);
+      document.querySelectorAll('[data-wl-color-btn]').forEach(btn => {
+        const c = btn.getAttribute('data-wl-color-btn');
+        if (c === worklogActiveColor) {
+          btn.classList.add('wl-color-pill-active', 'border-slate-900', 'font-extrabold');
+          btn.classList.remove('border-slate-300', 'font-bold');
+        } else {
+          btn.classList.remove('wl-color-pill-active', 'border-slate-900', 'font-extrabold');
+          btn.classList.add('border-slate-300', 'font-bold');
+        }
+      });
+    }
+
+    function normalizeInlineEditorRootNodes(editor) {
+      if (!editor) return;
+      const children = Array.from(editor.childNodes);
+      children.forEach(node => {
+        if (node.nodeType === 3) {
+          // 根層級純文字節點包裝成標準 .wl-ed-line
+          const wrapper = document.createElement('div');
+          wrapper.className = 'wl-ed-line';
+          wrapper.dataset.color = '#000000';
+          wrapper.style.color = '#000000';
+          editor.insertBefore(wrapper, node);
+          wrapper.appendChild(node);
+        } else if (node.nodeType === 1) {
+          const tag = node.tagName.toUpperCase();
+          if (tag === 'BR') {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'wl-ed-line';
+            wrapper.dataset.color = '#000000';
+            wrapper.style.color = '#000000';
+            editor.insertBefore(wrapper, node);
+            wrapper.appendChild(node);
+          } else if (tag === 'DIV' || tag === 'P') {
+            node.classList.add('wl-ed-line');
+            const c = node.dataset.color ? normalizeWorkLogColor(node.dataset.color) : cssColorToHex(node.style.color);
+            node.dataset.color = c;
+            node.style.color = c;
+          } else {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'wl-ed-line';
+            const c = cssColorToHex(node.style && node.style.color);
+            wrapper.dataset.color = c;
+            wrapper.style.color = c;
+            editor.insertBefore(wrapper, node);
+            wrapper.appendChild(node);
+          }
+        }
+      });
+    }
+
+    function getDirectLineElement(editor, node) {
+      let cur = node;
+      while (cur && cur !== editor) {
+        if (cur.parentNode === editor && cur.nodeType === 1) return cur;
+        cur = cur.parentNode;
+      }
+      return null;
+    }
+
+    function setInlineLineColor(lineEl, hex) {
+      if (!lineEl) return;
+      const safeHex = normalizeWorkLogColor(hex);
+      lineEl.classList.add('wl-ed-line');
+      lineEl.dataset.color = safeHex;
+      lineEl.style.color = safeHex;
+      // 清除行內殘留的舊色碼元素（保留固定螢光標題 .wl-hl-title）
+      lineEl.querySelectorAll('span, font').forEach(el => {
+        if (el.classList && el.classList.contains('wl-hl-title')) return;
+        if (el.style && el.style.color) el.style.color = '';
+        if (el.tagName === 'FONT' && el.hasAttribute('color')) el.removeAttribute('color');
+      });
+    }
+
+    function trackInlineWorkLogSelection() {
+      const editor = document.getElementById('wlInlineContentEditor');
+      if (!editor) return;
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      const anchor = sel.anchorNode;
+      if (!editor.contains(anchor)) return;
+      const line = getDirectLineElement(editor, anchor);
+      if (line) {
+        worklogLastActiveLine = line;
+        const c = line.dataset.color ? normalizeWorkLogColor(line.dataset.color) : cssColorToHex(line.style.color);
+        updateInlineColorToolbarActiveUI(c);
+      }
+    }
+
+    function applyInlineWorkLogColor(hex) {
+      const editor = document.getElementById('wlInlineContentEditor');
+      if (!editor) return;
+      const safeHex = normalizeWorkLogColor(hex);
+      normalizeInlineEditorRootNodes(editor);
+
+      const sel = window.getSelection();
+      const targetLines = [];
+      if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        if (editor.contains(range.commonAncestorContainer) || editor === range.commonAncestorContainer) {
+          if (range.collapsed) {
+            const line = getDirectLineElement(editor, range.startContainer);
+            if (line) targetLines.push(line);
+          } else {
+            Array.from(editor.children).forEach(child => {
+              try {
+                if (range.intersectsNode(child)) targetLines.push(child);
+              } catch (e) {}
+            });
+          }
+        }
+      }
+
+      if (targetLines.length === 0) {
+        if (worklogLastActiveLine && editor.contains(worklogLastActiveLine)) {
+          targetLines.push(worklogLastActiveLine);
+        } else if (editor.children.length > 0) {
+          targetLines.push(editor.children[editor.children.length - 1]);
+        } else {
+          const blank = document.createElement('div');
+          blank.className = 'wl-ed-line';
+          blank.innerHTML = '<br>';
+          editor.appendChild(blank);
+          targetLines.push(blank);
+        }
+      }
+
+      targetLines.forEach(line => setInlineLineColor(line, safeHex));
+      worklogLastActiveLine = targetLines[targetLines.length - 1];
+      updateInlineColorToolbarActiveUI(safeHex);
+      editor.focus();
+    }
+
+    function autoColorInlineWorkLogEditor() {
+      const editor = document.getElementById('wlInlineContentEditor');
+      if (!editor) return;
+      normalizeInlineEditorRootNodes(editor);
+      let count = 0;
+      Array.from(editor.children).forEach(lineEl => {
+        const text = String(lineEl.textContent || '').replace(/\u00A0/g, ' ').trim();
+        if (!text) return;
+        const detected = autoDetectWorkLogColor(text);
+        lineEl.className = 'wl-ed-line';
+        lineEl.dataset.color = detected;
+        lineEl.style.color = detected;
+        lineEl.innerHTML = highlightWorkLogFixedTitles(escapeHtml(text), false);
+        count++;
+      });
+      showToast(`🎨 已依 5 大分類規範自動判色（共 ${count} 行）`);
+      editor.focus();
+    }
+
+    function handleInlineWorkLogKeydown(evt) {
+      if ((evt.ctrlKey || evt.metaKey) && evt.key === 'Enter') {
+        evt.preventDefault();
+        saveInlineWorkLog();
         return;
       }
-      container.innerHTML = wlModalItems.map((it, idx) => {
-        const safeColor = normalizeWorkLogColor(it.color);
-        const isFixedTitle = /^【(?:差假訊息|出勤訊息|文書作業例行文書處理)】/.test(String(it.text || '').trim());
-        const opts = WORKLOG_COLORS.map(c => `<option value="${c.hex}" ${c.hex === safeColor ? 'selected' : ''} style="color:${c.hex};font-weight:bold;">${escapeHtml(c.badge)}</option>`).join('');
-        return `<div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 bg-white p-1.5 rounded-lg border border-slate-200">
-          <span class="text-[10px] font-mono-num text-slate-400 w-5 text-center shrink-0">${idx + 1}</span>
-          <select onchange="updateWorkLogModalItemColor(${idx}, this.value)" class="border border-slate-300 rounded-md px-1.5 py-1 text-[11px] font-bold bg-white shrink-0" style="color:${safeColor};" title="選擇此工項文字顏色（僅 5 大分類色 + 預設黑）">${opts}</select>
-          <input type="text" id="wlItemInput-${idx}" value="${escapeHtml(it.text)}" onfocus="wlModalFocusedIndex=${idx}" oninput="updateWorkLogModalItemText(${idx}, this.value)" onpaste="handleWorkLogMultiLinePaste(event, ${idx})" placeholder="輸入工作內容..." class="flex-1 min-w-[180px] border border-slate-200 rounded-md px-2.5 py-1 text-xs font-medium focus:outline-none focus:border-sky-500 ${isFixedTitle ? 'bg-yellow-50' : 'bg-white'}" style="color:${isFixedTitle ? '#0000FF' : safeColor};">
-          <div class="flex items-center gap-0.5 shrink-0">
-            <button type="button" onclick="autoColorSingleWorkLogModalItem(${idx})" class="px-1.5 py-1 rounded hover:bg-slate-100 text-slate-500 text-[11px]" title="自動判色">✨</button>
-            <button type="button" onclick="moveWorkLogModalItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-1 rounded hover:bg-slate-100 disabled:opacity-30 text-slate-600 font-bold" title="上移">↑</button>
-            <button type="button" onclick="moveWorkLogModalItem(${idx}, 1)" ${idx === wlModalItems.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded hover:bg-slate-100 disabled:opacity-30 text-slate-600 font-bold" title="下移">↓</button>
-            <button type="button" onclick="removeWorkLogModalItem(${idx})" class="px-1.5 py-1 rounded hover:bg-rose-50 text-rose-600 font-bold" title="刪除此列">✕</button>
-          </div>
-        </div>`;
-      }).join('');
-    }
-
-    function updateWorkLogModalItemText(idx, val) {
-      if (!wlModalItems[idx]) return;
-      wlModalItems[idx].text = val;
-    }
-
-    function updateWorkLogModalItemColor(idx, hex) {
-      if (!wlModalItems[idx]) return;
-      wlModalItems[idx].color = normalizeWorkLogColor(hex);
-      renderWorkLogModalItems();
-    }
-
-    function autoColorSingleWorkLogModalItem(idx) {
-      if (!wlModalItems[idx]) return;
-      wlModalItems[idx].color = autoDetectWorkLogColor(wlModalItems[idx].text);
-      renderWorkLogModalItems();
-    }
-
-    function autoColorAllWorkLogModalItems() {
-      if (wlModalItems.length === 0) return;
-      wlModalItems.forEach(it => {
-        it.color = autoDetectWorkLogColor(it.text);
-      });
-      renderWorkLogModalItems();
-      showToast('🎨 已依 5 大顏色規範完成全部工項自動判色');
-    }
-
-    function addWorkLogModalItem(text = '', color = '#000000', focusNew = false) {
-      wlModalItems.push({ text: String(text || ''), color: normalizeWorkLogColor(color) });
-      const newIdx = wlModalItems.length - 1;
-      wlModalFocusedIndex = newIdx;
-      renderWorkLogModalItems();
-      if (focusNew) {
-        setTimeout(() => {
-          const el = document.getElementById(`wlItemInput-${newIdx}`);
-          if (el) el.focus();
-        }, 20);
+      if (evt.key === 'Enter' && !evt.shiftKey) {
+        const editor = document.getElementById('wlInlineContentEditor');
+        const sel = window.getSelection();
+        if (!editor || !sel || sel.rangeCount === 0) return;
+        const range = sel.getRangeAt(0);
+        // 若游標位於黃底固定標題 span 內按 Enter，另起乾淨黑色新行避免延續黃底
+        let cur = range.startContainer;
+        let inHl = false;
+        while (cur && cur !== editor) {
+          if (cur.nodeType === 1 && cur.classList && cur.classList.contains('wl-hl-title')) {
+            inHl = true;
+            break;
+          }
+          cur = cur.parentNode;
+        }
+        if (inHl) {
+          evt.preventDefault();
+          const lineEl = getDirectLineElement(editor, range.startContainer);
+          const nextLine = document.createElement('div');
+          nextLine.className = 'wl-ed-line';
+          nextLine.dataset.color = '#000000';
+          nextLine.style.color = '#000000';
+          nextLine.innerHTML = '<br>';
+          if (lineEl && lineEl.nextSibling) editor.insertBefore(nextLine, lineEl.nextSibling);
+          else editor.appendChild(nextLine);
+          const nr = document.createRange();
+          nr.setStart(nextLine, 0);
+          nr.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(nr);
+          worklogLastActiveLine = nextLine;
+          updateInlineColorToolbarActiveUI('#000000');
+        }
       }
     }
 
-    function addQuickWorkLogModalItem() {
-      const inp = document.getElementById('nWlQuickAddText');
-      if (!inp) return;
-      const txt = inp.value.trim();
-      if (!txt) return;
-      wlModalItems.push({ text: txt, color: normalizeWorkLogColor(wlQuickAddColor) });
-      inp.value = '';
-      renderWorkLogModalItems();
-      inp.focus();
-    }
-
-    function handleWorkLogMultiLinePaste(evt, rowIdx) {
-      const clip = (evt.clipboardData || window.clipboardData);
+    function handleInlineWorkLogPaste(evt) {
+      const editor = document.getElementById('wlInlineContentEditor');
+      if (!editor) return;
+      const clip = evt.clipboardData || window.clipboardData;
       if (!clip) return;
-      const raw = clip.getData('text') || '';
-      if (!raw.includes('\n')) return;
-      const lines = raw.replace(/\r\n/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
-      if (lines.length <= 1) return;
       evt.preventDefault();
-      const newEntries = lines.map(line => ({ text: line, color: autoDetectWorkLogColor(line) }));
-      if (rowIdx >= 0 && wlModalItems[rowIdx]) {
-        const curEmpty = !String(wlModalItems[rowIdx].text || '').trim();
-        if (curEmpty) {
-          wlModalItems.splice(rowIdx, 1, ...newEntries);
+      const raw = String(clip.getData('text/plain') || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      if (!raw) return;
+      const lines = raw.split('\n');
+      if (lines.length === 1) {
+        document.execCommand('insertText', false, lines[0]);
+        return;
+      }
+
+      normalizeInlineEditorRootNodes(editor);
+      const sel = window.getSelection();
+      let anchorLine = null;
+      if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+        const range = sel.getRangeAt(0);
+        if (!range.collapsed) range.deleteContents();
+        anchorLine = getDirectLineElement(editor, range.startContainer);
+      }
+
+      const cleanLines = lines.map(l => l.trim()).filter(Boolean);
+      if (cleanLines.length === 0) return;
+
+      const frag = document.createDocumentFragment();
+      let lastInserted = null;
+      cleanLines.forEach(text => {
+        const div = document.createElement('div');
+        div.className = 'wl-ed-line';
+        div.dataset.color = '#000000';
+        div.style.color = '#000000';
+        div.innerHTML = highlightWorkLogFixedTitles(escapeHtml(text), false);
+        frag.appendChild(div);
+        lastInserted = div;
+      });
+
+      if (anchorLine) {
+        const anchorEmpty = !String(anchorLine.textContent || '').trim();
+        if (anchorEmpty) {
+          editor.insertBefore(frag, anchorLine);
+          editor.removeChild(anchorLine);
+        } else if (anchorLine.nextSibling) {
+          editor.insertBefore(frag, anchorLine.nextSibling);
         } else {
-          wlModalItems.splice(rowIdx + 1, 0, ...newEntries);
+          editor.appendChild(frag);
         }
       } else {
-        wlModalItems.push(...newEntries);
-        const q = document.getElementById('nWlQuickAddText');
-        if (q) q.value = '';
+        editor.appendChild(frag);
       }
-      renderWorkLogModalItems();
-      showToast(`📋 已自動拆分為 ${newEntries.length} 項工項並完成自動判色`);
+
+      if (lastInserted && sel) {
+        const nr = document.createRange();
+        nr.selectNodeContents(lastInserted);
+        nr.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(nr);
+        worklogLastActiveLine = lastInserted;
+      }
+      showToast(`📋 已純文字貼上 ${cleanLines.length} 行工項（可點「🎨 自動判色」一鍵套色）`);
     }
 
-    function moveWorkLogModalItem(idx, delta) {
-      const target = idx + delta;
-      if (target < 0 || target >= wlModalItems.length) return;
-      const tmp = wlModalItems[idx];
-      wlModalItems[idx] = wlModalItems[target];
-      wlModalItems[target] = tmp;
-      wlModalFocusedIndex = target;
-      renderWorkLogModalItems();
+    function extractInlineEditorItems(editorEl) {
+      if (!editorEl) return [];
+      const results = [];
+      const pushLines = (rawText, colorHex) => {
+        const safeColor = normalizeWorkLogColor(colorHex);
+        String(rawText || '')
+          .replace(/\u00A0/g, ' ')
+          .replace(/\r\n/g, '\n')
+          .split('\n')
+          .forEach(ln => {
+            const t = ln.trim();
+            if (t) results.push({ text: t, color: safeColor });
+          });
+      };
+
+      const walk = (container, inheritedColor = '#000000') => {
+        Array.from(container.childNodes).forEach(node => {
+          if (node.nodeType === 3) {
+            pushLines(node.nodeValue, inheritedColor);
+          } else if (node.nodeType === 1) {
+            const tag = node.tagName.toUpperCase();
+            if (tag === 'BR') return;
+            const ownColor = (node.dataset && node.dataset.color)
+              ? normalizeWorkLogColor(node.dataset.color)
+              : ((node.style && node.style.color && !(node.classList && node.classList.contains('wl-hl-title')))
+                  ? cssColorToHex(node.style.color)
+                  : inheritedColor);
+            const hasNestedBlock = Array.from(node.children).some(ch => ['DIV', 'P', 'LI'].includes(ch.tagName.toUpperCase()));
+            if (hasNestedBlock) {
+              walk(node, ownColor);
+            } else {
+              // 保留 <br> 換行並讀取純文字
+              const cloned = node.cloneNode(true);
+              cloned.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+              pushLines(cloned.textContent || '', ownColor);
+            }
+          }
+        });
+      };
+
+      walk(editorEl, '#000000');
+      return results.slice(0, 300);
     }
 
-    function removeWorkLogModalItem(idx) {
-      if (idx < 0 || idx >= wlModalItems.length) return;
-      wlModalItems.splice(idx, 1);
-      if (wlModalFocusedIndex >= wlModalItems.length) wlModalFocusedIndex = wlModalItems.length - 1;
-      renderWorkLogModalItems();
-    }
-
-    // ⚡ 匯入派工：從當日派工／大修排程／PM定檢帶入工項，並嚴格以 5 大分類色 + 預設黑自動判色
-    function importDispatchToWorkLogModal() {
-      const dateInput = document.getElementById('nWlDate');
+    // ⚡ 匯入派工（管理員專用）：帶入當日派工／大修排程／PM定檢至原地編輯框並自動判色
+    function importDispatchToInlineWorkLog() {
+      if (!isAdminUser()) return;
+      const editor = document.getElementById('wlInlineContentEditor');
+      if (!editor) return;
       const now = new Date();
-      const targetDate = parseFlexibleDate((dateInput && dateInput.value) || '') || formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
-      const existingTextSet = new Set(wlModalItems.map(it => String(it.text || '').trim()).filter(Boolean));
+      const dateInp = document.getElementById('wlInlineDate');
+      const targetDate = parseFlexibleDate((dateInp && dateInp.value) || worklogEditingPresetDate || worklogEditingId || '')
+        || formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+
+      const existingItems = extractInlineEditorItems(editor);
+      const existingTextSet = new Set(existingItems.map(it => it.text));
       const candidates = [];
 
-      // 1. 雙班派工（state.dispatch，管理員可見）
-      if (isAdminUser() && state.dispatch && Array.isArray(state.dispatch.items) && state.dispatch.items.length > 0) {
+      // 1. 雙班派工（state.dispatch）
+      if (state.dispatch && Array.isArray(state.dispatch.items) && state.dispatch.items.length > 0) {
         const dispDate = parseFlexibleDate(state.dispatch.date || '');
         let allowDispatch = true;
         if (dispDate && dispDate !== targetDate) {
           allowDispatch = confirm(`目前「日誌與派工」資料日期為 ${dispDate}，與本篇日誌日期（${targetDate}）不同。\n是否仍要將 ${dispDate} 的派工項目匯入本日日誌？`);
         }
         if (allowDispatch) {
-          const leaveEl = document.getElementById('nWlLeave');
-          const attendEl = document.getElementById('nWlAttend');
+          const leaveEl = document.getElementById('wlInlineLeave');
+          const attendEl = document.getElementById('wlInlineAttend');
           state.dispatch.items.forEach(it => {
             const cat = String(it.category || '').trim();
             const title = String(it.title || '').trim();
@@ -6420,16 +6718,13 @@
             if (cat === '【大修】') src = 'overhaul';
             else if (cat === '【定檢】') src = 'pm';
             else if (cat === '【檢修】') src = 'repair';
-            candidates.push({
-              text: fullText,
-              color: autoDetectWorkLogColor(fullText, src)
-            });
+            candidates.push({ text: fullText, color: autoDetectWorkLogColor(fullText, src) });
           });
         }
       }
 
-      // 2. 機組大修排程（state.overhaul，管理員可見，來源為大修排程 -> 藍色 #0000FF）
-      if (isAdminUser() && state.overhaul) {
+      // 2. 機組大修排程（來源為大修排程 -> 藍色 #0000FF）
+      if (state.overhaul) {
         const oh = state.overhaul;
         const ohStart = parseFlexibleDate(oh.startDate || '');
         const ohEnd = parseFlexibleDate(oh.endDate || '');
@@ -6454,7 +6749,7 @@
         }
       }
 
-      // 3. PM 定檢排程（state.pmItems，全課共享，來源為 PM 定檢 -> 紫紅色 #660033）
+      // 3. PM 定檢排程（來源為 PM 定檢 -> 紫紅色 #660033）
       const targetRoc = getWorkLogRocYear(targetDate);
       const targetMonth = Number(targetDate.slice(5, 7));
       if (targetRoc != null && targetMonth >= 1 && targetMonth <= 12) {
@@ -6467,7 +6762,6 @@
         });
       }
 
-      // 去重後加入
       const added = [];
       candidates.forEach(c => {
         const t = String(c.text || '').trim();
@@ -6480,104 +6774,30 @@
         showToast(`ℹ️ ${targetDate} 無可新增匯入之派工／大修／PM定檢項目`);
         return;
       }
-      wlModalItems.push(...added);
-      renderWorkLogModalItems();
+
+      normalizeInlineEditorRootNodes(editor);
+      added.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'wl-ed-line';
+        div.dataset.color = item.color;
+        div.style.color = item.color;
+        div.innerHTML = highlightWorkLogFixedTitles(escapeHtml(item.text), false);
+        editor.appendChild(div);
+      });
       showToast(`⚡ 已匯入 ${added.length} 項工項並依 5 大顏色規範自動判色`);
+      editor.focus();
     }
 
-    function openTodayWorkLog() {
-      const now = new Date();
-      const todayStr = formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
-      const existing = (state.workLogs || []).find(w => (w._id || w.id || w.date) === todayStr);
-      if (existing) openWorkLogModal(existing._id || existing.id || todayStr);
-      else openWorkLogModal('', todayStr);
-    }
+    async function saveInlineWorkLog() {
+      const isNew = worklogEditingId === '__NEW__';
+      const dateInp = document.getElementById('wlInlineDate');
+      const date = parseFlexibleDate(isNew ? (dateInp && dateInp.value) : (worklogEditingPresetDate || worklogEditingId));
+      if (!date) { alert('請選擇有效的日誌日期！'); return; }
 
-    function openWorkLogModal(docId = '', presetDate = '') {
-      const existing = docId ? (state.workLogs || []).find(w => String(w._id || w.id || w.date) === String(docId)) : null;
-      const now = new Date();
-      const defaultDate = presetDate || formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
-      document.getElementById('worklogModalTitle').textContent = existing ? `✏️ 編輯工作日誌（${existing.date}）` : '📓 新增電機課工作日誌';
-      document.getElementById('editWorkLogId').value = existing ? String(existing._id || existing.id || existing.date) : '';
-      document.getElementById('editWorkLogBaseUpdatedAtMs').value = existing && existing.updatedAtMs ? String(existing.updatedAtMs) : '';
-      document.getElementById('nWlDate').value = existing ? parseFlexibleDate(existing.date) : defaultDate;
-      document.getElementById('nWlLeave').value = existing ? (existing.leaveMsg || '') : '';
-      document.getElementById('nWlAttend').value = existing ? (existing.attendMsg || '') : '';
-
-      if (existing) {
-        wlModalItems = getWorkLogItems(existing).map(it => ({ text: it.text, color: normalizeWorkLogColor(it.color) }));
-      } else {
-        wlModalItems = [{ text: '【文書作業例行文書處理】', color: '#000000' }];
-      }
-      wlModalFocusedIndex = wlModalItems.length > 0 ? wlModalItems.length - 1 : -1;
-      wlQuickAddColor = '#000000';
-      const quickInp = document.getElementById('nWlQuickAddText');
-      if (quickInp) {
-        quickInp.value = '';
-        quickInp.style.color = '#000000';
-      }
-      renderWorkLogColorPillBar('nWlQuickColorBar', wlQuickAddColor, 'selectQuickAddColor');
-      renderWorkLogModalItems();
-
-      const modal = document.getElementById('worklogModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeWorkLogModal() {
-      const modal = document.getElementById('worklogModal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function insertWorkLogStaffNames() {
-      const el = document.getElementById('nWlAttend');
-      if (!el) return;
-      const cur = el.value.trim();
-      el.value = cur ? `${cur}、${WORKLOG_STAFF_DEFAULT}` : WORKLOG_STAFF_DEFAULT;
-      el.focus();
-    }
-
-    function insertWlSymbol(sym, targetId = '') {
-      let el = targetId ? document.getElementById(targetId) : null;
-      if (!el) {
-        if (wlModalFocusedIndex >= 0 && document.getElementById(`wlItemInput-${wlModalFocusedIndex}`)) {
-          el = document.getElementById(`wlItemInput-${wlModalFocusedIndex}`);
-        } else {
-          el = document.getElementById('nWlQuickAddText');
-        }
-      }
-      if (!el) return;
-      const start = el.selectionStart != null ? el.selectionStart : el.value.length;
-      const end = el.selectionEnd != null ? el.selectionEnd : el.value.length;
-      el.value = el.value.slice(0, start) + sym + el.value.slice(end);
-      if (el.id && el.id.startsWith('wlItemInput-')) {
-        const idx = Number(el.id.replace('wlItemInput-', ''));
-        if (wlModalItems[idx]) wlModalItems[idx].text = el.value;
-      }
-      el.focus();
-      try { el.setSelectionRange(start + sym.length, start + sym.length); } catch (e) {}
-    }
-
-    async function saveWorkLog() {
-      const date = parseFlexibleDate(document.getElementById('nWlDate').value);
-      if (!date) { alert('請選擇日誌日期！'); return; }
-      const leaveMsg = document.getElementById('nWlLeave').value.trim();
-      const attendMsg = document.getElementById('nWlAttend').value.trim();
-
-      // 若快速新增欄尚有未按加入的文字，一併收納
-      const quickInp = document.getElementById('nWlQuickAddText');
-      if (quickInp && quickInp.value.trim()) {
-        wlModalItems.push({ text: quickInp.value.trim(), color: normalizeWorkLogColor(wlQuickAddColor) });
-        quickInp.value = '';
-      }
-
-      const items = wlModalItems
-        .map(it => ({
-          text: String(it.text || '').trim(),
-          color: normalizeWorkLogColor(it.color)
-        }))
-        .filter(it => it.text.length > 0)
-        .slice(0, 300);
+      const leaveMsg = ((document.getElementById('wlInlineLeave') || {}).value || '').trim();
+      const attendMsg = ((document.getElementById('wlInlineAttend') || {}).value || '').trim();
+      const editorEl = document.getElementById('wlInlineContentEditor');
+      const items = extractInlineEditorItems(editorEl);
       const content = items.map(it => it.text).join('\n');
 
       if (!leaveMsg && !attendMsg && items.length === 0) {
@@ -6585,16 +6805,20 @@
         return;
       }
 
-      const editId = document.getElementById('editWorkLogId').value.trim();
-      const baseMs = Number(document.getElementById('editWorkLogBaseUpdatedAtMs').value || 0);
       const docId = date;
-      const prev = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === docId) || (editId ? (state.workLogs || []).find(w => String(w._id || w.id || w.date) === editId) : null);
+      const prev = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === docId);
 
       // 協作衝突保護：若開啟編輯期間已有其他同仁更新過同一天，先提示確認
-      if (prev && baseMs > 0 && Number(prev.updatedAtMs || 0) > baseMs) {
-        if (!confirm(`⚠️ 提醒：「${date}」在您編輯期間剛被「${prev.updatedBy || '其他同仁'}」於 ${prev.updatedAt || ''} 更新過！\n\n若直接儲存將覆蓋對方剛寫的內容；建議按「取消」並改用「➕ 補充工項」。\n確定仍要覆蓋儲存嗎？`)) {
+      if (prev && worklogEditingBaseUpdatedAtMs > 0 && Number(prev.updatedAtMs || 0) > worklogEditingBaseUpdatedAtMs) {
+        if (!confirm(`⚠️ 提醒：「${date}」在您編輯期間剛被「${prev.updatedBy || '其他同仁'}」於 ${prev.updatedAt || ''} 更新過！\n\n若直接儲存將覆蓋對方剛寫的內容；確定仍要覆蓋儲存嗎？`)) {
           return;
         }
+      }
+
+      const saveBtn = document.getElementById('btnSaveInlineWorkLog');
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = '⏳ 儲存中...';
       }
 
       const beforeData = prev ? cleanForFirestore(prev) : null;
@@ -6617,122 +6841,36 @@
         action: prev ? 'update' : 'create',
         summary: `${prev ? '編輯' : '新增'}工作日誌（${date}）`,
         beforeData
-      }, prev ? `✅ 已更新 ${date} 工作日誌` : `✅ 已新增 ${date} 工作日誌`);
+      }, prev ? `✅ 已儲存 ${date} 工作日誌變更` : `✅ 已新增 ${date} 工作日誌`);
       if (ok) {
-        // 若使用者修改了原本日誌的日期，刪除舊日期文件（避免產生重複兩天）
-        if (editId && editId !== docId) {
-          await deleteDoc(db.collection('work_logs').doc(editId)).catch(() => {});
-        }
         const savedRocY = getWorkLogRocYear(date);
         if (savedRocY != null && worklogSelectedYear && Number(worklogSelectedYear) !== savedRocY) {
           worklogSelectedYear = String(savedRocY);
         }
-        closeWorkLogModal();
-      }
-    }
-
-    // --- 防覆蓋快速補充工項 Modal（嚴格 5 大分類色 + 預設黑） ---
-    function selectWorkLogAppendColor(hex) {
-      wlAppendSelectedColor = normalizeWorkLogColor(hex);
-      renderWorkLogColorPillBar('nWlAppendColorBar', wlAppendSelectedColor, 'selectWorkLogAppendColor');
-      const ta = document.getElementById('nWlAppendText');
-      if (ta) ta.style.color = wlAppendSelectedColor;
-    }
-
-    function autoDetectWorkLogAppendColor() {
-      const ta = document.getElementById('nWlAppendText');
-      if (!ta) return;
-      const detected = autoDetectWorkLogColor(ta.value);
-      selectWorkLogAppendColor(detected);
-      const found = WORKLOG_COLORS.find(c => c.hex === detected);
-      showToast(`🎨 自動判色：${found ? found.badge : '■一般'} (${detected})`);
-    }
-
-    function openWorkLogAppendModal(docId) {
-      const wl = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === String(docId));
-      if (!wl) return;
-      document.getElementById('appendWorkLogDate').value = String(wl._id || wl.id || wl.date);
-      document.getElementById('appendWorkLogTitle').textContent = `➕ 補充 ${wl.date}（${formatWorkLogWeekday(wl.date)}）工作項目`;
-      const ta = document.getElementById('nWlAppendText');
-      if (ta) {
-        ta.value = '';
-        ta.style.color = '#000000';
-      }
-      selectWorkLogAppendColor('#000000');
-      const modal = document.getElementById('worklogAppendModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      setTimeout(() => { if (ta) ta.focus(); }, 50);
-    }
-
-    function closeWorkLogAppendModal() {
-      const modal = document.getElementById('worklogAppendModal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    async function saveWorkLogAppend() {
-      const docId = document.getElementById('appendWorkLogDate').value.trim();
-      const addText = document.getElementById('nWlAppendText').value.trim();
-      if (!docId || !addText) { alert('請輸入要補充的工作項目內容！'); return; }
-      const chosenColor = normalizeWorkLogColor(wlAppendSelectedColor);
-      try {
-        // 先讀取雲端最新文件再附加，確保多位同仁同時操作絕不互蓋
-        const ref = db.collection('work_logs').doc(docId);
-        const snap = await ref.get();
-        const latest = snap.exists ? snap.data() : ((state.workLogs || []).find(w => String(w._id || w.id || w.date) === docId) || { date: docId, leaveMsg: '', attendMsg: '', content: '', items: [] });
-        const beforeData = cleanForFirestore(latest);
-        const existingItems = getWorkLogItems(latest);
-        const newItems = addText
-          .replace(/\r\n/g, '\n')
-          .split('\n')
-          .map(ln => ln.trim())
-          .filter(Boolean)
-          .map(text => ({ text, color: chosenColor }));
-        const mergedItems = [...existingItems, ...newItems].slice(0, 300);
-        const mergedContent = mergedItems.map(it => it.text).join('\n');
-        const payload = {
-          id: docId,
-          date: latest.date || docId,
-          leaveMsg: latest.leaveMsg || '',
-          attendMsg: latest.attendMsg || '',
-          content: mergedContent,
-          items: mergedItems,
-          createdBy: latest.createdBy || currentUserName || currentUserEmail || '',
-          updatedBy: currentUserName || currentUserEmail || '',
-          updatedAt: formatFullTimestamp(),
-          updatedAtMs: Date.now()
-        };
-        const firstLine = newItems[0] ? newItems[0].text.slice(0, 40) : '';
-        const ok = await saveSharedDoc('work_logs', docId, payload, {
-          pageName: '電機課工作日誌',
-          action: 'update',
-          summary: `補充 ${docId} 日誌工項「${firstLine}」`,
-          beforeData
-        }, `✅ 已安全補充至 ${docId} 工作日誌`);
-        if (ok) closeWorkLogAppendModal();
-      } catch (err) {
-        console.error('補充工作日誌失敗:', err);
-        alert('補充失敗：' + (err && err.message ? err.message : err));
+        worklogEditingId = null;
+        worklogEditingPresetDate = '';
+        worklogEditingBaseUpdatedAtMs = 0;
+        worklogLastActiveLine = null;
+        renderWorkLogs(true);
+      } else if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '💾 儲存變更';
       }
     }
 
     async function delWorkLog(docId) {
+      if (!isAdminUser()) return;
       const wl = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === String(docId));
       if (!wl) return;
       if (!confirm(`確定刪除「${wl.date}」的工作日誌紀錄嗎？`)) return;
+      if (worklogEditingId === String(wl._id || wl.id || wl.date)) {
+        worklogEditingId = null;
+      }
       await removeSharedDoc('work_logs', String(wl._id || wl.id || wl.date), {
         pageName: '電機課工作日誌',
         summary: `刪除工作日誌（${wl.date}）`,
         beforeData: cleanForFirestore(wl)
       }, `🗑️ 已刪除 ${wl.date} 工作日誌`);
-    }
-
-    function copyWorkLogDay(docId) {
-      const wl = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === String(docId));
-      if (!wl) return;
-      navigator.clipboard.writeText(formatWorkLogFullText(wl))
-        .then(() => showToast(`📋 已複製 ${wl.date} 工作日誌`))
-        .catch(() => alert('複製失敗，請手動選取文字複製。'));
     }
 
     function sendWorkLogToDispatch(docId) {

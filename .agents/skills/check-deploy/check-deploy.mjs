@@ -141,7 +141,7 @@ if (cardHeaderWrapCount >= 6) {
   fail('RWD', 'CARD_HEADERS_WRAP', `卡片標題列套用 flex-wrap gap-2 不足（目前僅 ${cardHeaderWrapCount} 處）`);
 }
 
-for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'hrCodeModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'pmScheduleModal', 'rtModal', 'calDayModal', 'worklogModal', 'worklogAppendModal', 'worklogPurgeModal']) {
+for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'hrCodeModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'pmScheduleModal', 'rtModal', 'calDayModal', 'worklogPurgeModal']) {
   const modalRe = new RegExp(`id="${modalId}"[^>]*>[\\s\\S]{0,240}max-h-\\[90vh\\][^>]*overflow-y-auto`);
   if (modalRe.test(indexHtml)) {
     pass('RWD', `MODAL_${modalId}`, `${modalId} 已加入 max-h-[90vh] overflow-y-auto`);
@@ -186,8 +186,8 @@ const hasMemberSharedTabs = /id="nav-dashboard"(?![^>]*data-admin-only)[^>]*>[\s
   && /id="calDayModal"(?![^>]*data-admin-only)/.test(indexHtml)
   && /id="nav-worklog"(?![^>]*data-admin-only)[^>]*>[\s\S]*?電機課工作日誌/.test(indexHtml)
   && /id="tab-worklog"(?![^>]*data-admin-only)/.test(indexHtml)
-  && /id="worklogModal"(?![^>]*data-admin-only)/.test(indexHtml)
-  && /id="worklogAppendModal"(?![^>]*data-admin-only)/.test(indexHtml)
+  && /id="wlInlineContentEditor"/.test(indexHtml)
+  && /startInlineWorkLogEdit/.test(indexHtml)
   && /id="nav-memo"(?![^>]*data-admin-only)[^>]*>[\s\S]*?長期追蹤與設備備忘錄看板/.test(indexHtml)
   && /id="tab-memo"(?![^>]*data-admin-only)/.test(indexHtml)
   && /id="memoModal"(?![^>]*data-admin-only)/.test(indexHtml)
