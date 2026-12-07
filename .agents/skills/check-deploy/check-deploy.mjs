@@ -153,10 +153,10 @@ for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'hrCodeModal'
 // =========================================================================
 // 4. RULE-01 ~ RULE-09 — 工時、權限隔離、PM定檢萬年曆、圖庫、首頁月曆與帳號/代號管理檢核
 // =========================================================================
-if (/att\s*>=\s*sum/.test(indexHtml) && /att\s*<\s*sum/.test(indexHtml) && /指派超時/.test(indexHtml) && /autoBalanceDispatchHours/.test(indexHtml)) {
-  pass('RULE', 'RULE_01_ATTEND_GTE_WORK', '派工矩陣已採用「出勤工時 >= 工作時數」（指派超時警告＋一鍵自動平衡工時）');
+if (/sum\s*>=\s*att/.test(indexHtml) && /sum\s*<\s*att/.test(indexHtml) && /工時不足/.test(indexHtml) && /autoBalanceDispatchHours/.test(indexHtml)) {
+  pass('RULE', 'RULE_01_WORK_GTE_ATTEND', '派工矩陣已採用「工作時數 >= 出勤工時」（不可不足、可超標＋一鍵自動平衡工時）');
 } else {
-  fail('RULE', 'RULE_01_ATTEND_GTE_WORK', '派工矩陣缺少「出勤工時 >= 工作時數」、指派超時提示或自動平衡工時功能');
+  fail('RULE', 'RULE_01_WORK_GTE_ATTEND', '派工矩陣缺少「工作時數 >= 出勤工時」、工時不足提示或自動平衡工時功能');
 }
 
 if (/isZeroHourDispItem/.test(indexHtml) && /min="2"/.test(indexHtml) && /normalizeDispHours/.test(indexHtml)) {
@@ -353,7 +353,7 @@ if (hasFavicon) {
   fail('RULE', 'RULE_15_CUSTOM_FAVICON', '缺少 favicon.svg 或 HTML 尚未引入圖示');
 }
 
-if (/出勤工時\s*>=\s*工作時數/.test(ruleMd) && /1635~1805/.test(ruleMd) && /1700/.test(ruleMd) && /危險津貼人資預報/.test(ruleMd)) {
+if (/工作時數\s*>=\s*出勤工時/.test(ruleMd) && /1635~1805/.test(ruleMd) && /1700/.test(ruleMd) && /危險津貼人資預報/.test(ruleMd)) {
   pass('RULE', 'CONTROL_ROOM_MD', '.agents/rules/control-room.md 內容完整');
 } else {
   fail('RULE', 'CONTROL_ROOM_MD', '.agents/rules/control-room.md 缺少必要條款');

@@ -33,7 +33,7 @@ node .agents/skills/check-deploy/check-deploy.mjs
    - 採購切換列、派工新增列具 `flex-wrap`；卡片標題列具 `flex-wrap gap-2`。
    - `memoModal`、`linkModal`、`eqModal`、`batchEqModal` 具 `max-h-[90vh] overflow-y-auto`。
 4. **RULE（control-room.md 工時與派工規則）**
-   - 派工與儀表板採用「出勤工時 >= 工作時數」（單位 1h）。
+   - 派工與儀表板採用「工作時數 >= 出勤工時」（單位 1h，不可不足、可超標）。
    - 鎖定 `【差假訊息】`、`【出勤訊息】` 為 `0h`；一般工項 `>= 2h`；單日工項無上限。
    - 具備自 `1700` 起算的臨時加班與請假至 `1000` 時段選單。
 5. **SEC（公開明文帳密與機敏金鑰掃描）**
