@@ -141,7 +141,7 @@ if (cardHeaderWrapCount >= 6) {
   fail('RWD', 'CARD_HEADERS_WRAP', `卡片標題列套用 flex-wrap gap-2 不足（目前僅 ${cardHeaderWrapCount} 處）`);
 }
 
-for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'hrCodeModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'pmScheduleModal', 'rtModal', 'calDayModal', 'worklogModal', 'worklogAppendModal', 'worklogImportModal']) {
+for (const modalId of ['memoModal', 'quickMemoModal', 'linkModal', 'hrCodeModal', 'eqModal', 'batchEqModal', 'imgLightboxModal', 'pmModal', 'pmScheduleModal', 'rtModal', 'calDayModal', 'worklogModal', 'worklogAppendModal', 'worklogPurgeModal']) {
   const modalRe = new RegExp(`id="${modalId}"[^>]*>[\\s\\S]{0,240}max-h-\\[90vh\\][^>]*overflow-y-auto`);
   if (modalRe.test(indexHtml)) {
     pass('RWD', `MODAL_${modalId}`, `${modalId} 已加入 max-h-[90vh] overflow-y-auto`);

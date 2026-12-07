@@ -109,7 +109,8 @@ rules_version = '2';
 //   - date: string (required, 1..40, e.g. YYYY-MM-DD)
 //   - leaveMsg: string (optional, <=3000) - 【差假訊息】
 //   - attendMsg: string (optional, <=3000) - 【出勤訊息】
-//   - content: string (optional, <=30000) - 當日工作紀錄全文
+//   - content: string (optional, <=30000) - 當日工作紀錄全文（向後相容純文字欄位）
+//   - items: list of maps { text, color } (optional, <=300) - 結構化當日工項清單
 //   - id: string (optional, <=128)
 //   - order, sortOrder: number (optional)
 //   - createdAt, updatedAt: timestamp or string (optional, <=64)
@@ -494,6 +495,7 @@ service cloud.firestore {
         && isOptionalString(data, 'leaveMsg', 3000)
         && isOptionalString(data, 'attendMsg', 3000)
         && isOptionalString(data, 'content', 30000)
+        && isOptionalList(data, 'items', 300)
         && isOptionalString(data, 'id', 128)
         && isOptionalNumber(data, 'order')
         && isOptionalNumber(data, 'sortOrder')
