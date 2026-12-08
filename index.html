@@ -12,7 +12,6 @@
   <style>
     body { font-family: 'Noto Sans TC', sans-serif; background-color: #f1f5f9; color: #0f172a; }
     .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-    .hero-banner { background: linear-gradient(135deg, #0c4a6e 0%, #0369a1 60%, #0284c7 100%); }
     .nav-active { background: #e0f2fe; color: #0369a1 !important; font-weight: 700; box-shadow: inset 4px 0 0 #0284c7; }
     .table-container { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     tbody tr:nth-child(even) { background-color: #fafbfc; }
@@ -48,7 +47,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.5</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.6</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -91,19 +90,19 @@
   </aside>
 
   <!-- 主內容區 -->
-  <main class="flex-1 p-4 lg:p-7 w-full mx-auto space-y-6 overflow-hidden bg-slate-50/50">
-    <div class="hero-banner rounded-2xl p-5 lg:px-7 text-white flex flex-wrap items-center justify-between gap-3 shadow-md">
-      <div>
-        <div class="text-[11px] font-bold text-sky-200 tracking-wider uppercase">JIANSHAN POWER PLANT · ELECTRICAL MAINTENANCE CONTROL ROOM</div>
-        <h1 id="heroTitle" class="text-xl lg:text-2xl font-bold tracking-tight mt-0.5">控制室設備定檢與採購總覽儀表板</h1>
-        <p id="heroSubtitle" class="text-xs text-sky-100 mt-1 opacity-95">數據即時連動 Google Firebase 雲端資料庫</p>
+  <main class="flex-1 p-4 lg:px-6 lg:py-5 w-full mx-auto space-y-4 overflow-hidden bg-slate-50/50">
+    <header class="bg-white border border-slate-200/90 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-1 h-4 rounded-full bg-sky-600 shrink-0" aria-hidden="true"></span>
+        <h1 id="heroTitle" class="text-sm sm:text-base font-bold text-slate-800 tracking-tight truncate">維運總覽儀表板</h1>
+        <span class="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 shrink-0" title="數據即時連動 Google Firebase 雲端資料庫"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>雲端同步</span>
       </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <div id="currentUserBadge" class="text-[13px] font-bold text-sky-100 bg-sky-900/30 px-3 py-1.5 rounded-lg border border-sky-400/20"></div>
-        <div id="toastBox" class="hidden px-3 py-1.5 rounded-lg bg-white text-emerald-800 text-xs font-bold shadow-lg items-center gap-1.5"><span class="animate-pulse">✨</span> <span id="toastMsg">已同步</span></div>
-        <button type="button" onclick="logout()" class="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-bold transition-colors">登出</button>
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="toastBox" class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold items-center gap-1.5"><span class="animate-pulse">✨</span> <span id="toastMsg">已同步</span></div>
+        <div id="currentUserBadge" class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200/80"></div>
+        <button type="button" onclick="logout()" class="px-3 py-1.5 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 rounded-lg text-xs font-bold transition-colors">登出</button>
       </div>
-    </div>
+    </header>
     <div id="cloudSyncAlert" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 text-xs font-bold leading-relaxed flex flex-wrap items-center justify-between gap-2 shadow-xs"></div>
 
     <!-- TAB 1: 總覽（6 張核心 KPI 卡片 + 每月維運與待辦提醒月曆，管理員與已核准同仁皆可使用） -->
@@ -1454,10 +1453,6 @@
         if (navM) navM.classList.remove('hidden');
         if (navP) navP.classList.remove('hidden');
         if (yrBox) yrBox.classList.remove('hidden');
-        const heroTitle = document.getElementById('heroTitle');
-        const heroSub = document.getElementById('heroSubtitle');
-        if (heroTitle) heroTitle.textContent = '維運總覽、工作日誌、採購、備忘錄與 PM定檢萬年曆';
-        if (heroSub) heroSub.textContent = '電機課同仁專屬維運總覽月曆、協作工作日誌、採購追蹤、備忘錄與 PM定檢萬年曆（即時同步雲端 Firestore）';
         const params = new URLSearchParams(window.location.search);
         const reqTab = (params.get('tab') || '').trim();
         const hash = window.location.hash;
@@ -1496,6 +1491,27 @@
       }
     }
 
+    const TAB_PAGE_TITLES = {
+      dashboard: '維運總覽儀表板',
+      worklog: '電機課工作日誌',
+      'proc-contract': '發包採購追蹤',
+      'proc-small': '小額採購及驗收追蹤',
+      memo: '長期追蹤與設備備忘錄看板',
+      pm: 'PM定檢萬年曆',
+      overhaul: '機組大修排程',
+      procurement: '採購與發包看板',
+      dispatch: '日誌與派工 (AI拆解)',
+      equipment: '設備圖面與庫位',
+      users: '帳號權限審核',
+      audit: '異動審核與還原',
+      backup: '匯出 Excel 與備份'
+    };
+
+    function updatePageTitle(tabKey) {
+      const heroTitle = document.getElementById('heroTitle');
+      if (heroTitle) heroTitle.textContent = TAB_PAGE_TITLES[tabKey] || '維運總覽儀表板';
+    }
+
     function openProcurementView(type) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       const procPanel = document.getElementById('tab-procurement');
@@ -1503,6 +1519,7 @@
       document.querySelectorAll('.nav-btn').forEach(b => { b.classList.remove('nav-active'); b.classList.add('bg-transparent'); });
       const activeBtn = document.getElementById(type === '小額' ? 'nav-proc-small' : 'nav-proc-contract');
       if (activeBtn) activeBtn.classList.add('nav-active');
+      updatePageTitle(type === '小額' ? 'proc-small' : 'proc-contract');
       setProcTypeFilter(type === '小額' ? '小額' : '發包');
     }
 
@@ -2287,6 +2304,7 @@
       document.querySelectorAll('.nav-btn').forEach(b => { b.classList.remove('nav-active'); b.classList.add('bg-transparent'); });
       const navEl = document.getElementById('nav-' + id);
       if (navEl) navEl.classList.add('nav-active');
+      updatePageTitle(id);
       if (id === 'dashboard') renderDashboard();
       if (id === 'worklog') renderWorkLogs();
       if (id === 'procurement') renderProc();
