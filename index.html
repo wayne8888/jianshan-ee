@@ -47,7 +47,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.9</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.10</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -1154,6 +1154,7 @@
         <div class="flex flex-wrap items-center gap-2 pt-1">
           <button type="button" id="btnGcalSyncCurMonth" onclick="syncMonthToGoogleCalendar(calYear, calMonth)" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📆 立即同步本月（<span id="gcalSyncMonthLabel"></span>）</button>
           <button type="button" id="btnGcalSyncThreeMonths" onclick="syncThreeMonthsToGoogleCalendar()" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs">🗓️ 同步前後 3 個月</button>
+          <button type="button" id="btnGcalSyncFullYear" onclick="syncFullYearToGoogleCalendar()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">📅 同步整年（<span id="gcalSyncYearLabel"></span>）</button>
         </div>
         <div id="gcalSyncResultBox" class="hidden p-3 rounded-lg text-xs font-bold leading-relaxed"></div>
       </div>
@@ -5602,6 +5603,8 @@
 
       const mLabel = document.getElementById('gcalSyncMonthLabel');
       if (mLabel) mLabel.textContent = `民國 ${calYear - 1911} 年 ${calMonth} 月`;
+      const yLabel = document.getElementById('gcalSyncYearLabel');
+      if (yLabel) yLabel.textContent = `民國 ${calYear - 1911} 年`;
       const resBox = document.getElementById('gcalSyncResultBox');
       if (resBox) {
         if (cfg.lastSyncSummary) {
@@ -5951,59 +5954,74 @@
       }
     }
 
-    async function syncThreeMonthsToGoogleCalendar() {
+    async function runGcalBatchMonthSync(targets, triggerBtnId, rangeLabel) {
       if (!isAdminUser()) return;
       const url = (state.appsScriptUrl || '').trim();
       if (!isValidAppsScriptUrl(url)) {
         alert('尚未綁定 Google Apps Script /exec 網址，請先點「⚙️ 檢查／設定 Apps Script API」設定。');
         return;
       }
-      const btn = document.getElementById('btnGcalSyncThreeMonths');
+      const syncBtnIds = ['btnGcalSyncCurMonth', 'btnGcalSyncThreeMonths', 'btnGcalSyncFullYear'];
+      const activeBtn = document.getElementById(triggerBtnId);
       const resBox = document.getElementById('gcalSyncResultBox');
-      const origText = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在同步 3 個月...'; }
+      const origHtml = activeBtn ? activeBtn.innerHTML : '';
+      syncBtnIds.forEach(id => { const el = document.getElementById(id); if (el) el.disabled = true; });
+      if (activeBtn) activeBtn.textContent = `⏳ 準備同步${rangeLabel}...`;
       try {
         await saveGcalConfigFromModal(false);
-        const targets = [-1, 0, 1].map(offset => {
-          const dt = new Date(calYear, calMonth - 1 + offset, 1);
-          return { y: dt.getFullYear(), m: dt.getMonth() + 1 };
-        });
+        // 預先確保目標年度之 PM 定檢排程皆已展開，避免跨年月份遺漏 PM 項目
+        const rocYears = Array.from(new Set(targets.map(t => t.y - 1911)));
+        if (typeof ensureYearSchedules === 'function' && (state.pmItems || []).length > 0) {
+          rocYears.forEach(ry => ensureYearSchedules(ry));
+        }
+
         let totCreated = 0, totUpdated = 0, totUnchanged = 0, totDeleted = 0, totAll = 0;
         for (let idx = 0; idx < targets.length; idx++) {
           const t = targets[idx];
-          if (btn) btn.textContent = `⏳ 同步 ${t.y}/${t.m} (${idx + 1}/${targets.length})...`;
+          const rocY = t.y - 1911;
+          if (activeBtn) activeBtn.textContent = `⏳ 同步 ${rocY}年${t.m}月 (${idx + 1}/${targets.length})...`;
+          if (resBox) {
+            resBox.classList.remove('hidden');
+            resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-sky-50 border border-sky-200 text-sky-900';
+            resBox.textContent = `⏳ 正在同步 民國 ${rocY} 年 ${t.m} 月（進度 ${idx + 1}/${targets.length}）｜目前累計：新增 ${totCreated}、更新 ${totUpdated}、未變動 ${totUnchanged}...`;
+          }
           let res = null;
-          try {
-            res = await syncMonthToGoogleCalendar(t.y, t.m, true, true);
-          } catch (firstErr) {
-            // 若觸發 Google 短時間寫入頻率限制，等待 2.5 秒自動重試一次
-            if (btn) btn.textContent = `⏳ 等待冷卻後重試 ${t.y}/${t.m}...`;
-            await new Promise(r => setTimeout(r, 2500));
+          let lastErr = null;
+          const retryWaits = [2500, 4500];
+          for (let attempt = 0; attempt <= retryWaits.length; attempt++) {
             try {
               res = await syncMonthToGoogleCalendar(t.y, t.m, true, true);
-            } catch (secondErr) {
-              const realMsg = secondErr && secondErr.message ? secondErr.message : String(secondErr);
-              throw new Error(`同步 ${t.y}/${t.m} 失敗：${realMsg}`);
+              lastErr = null;
+              break;
+            } catch (err) {
+              lastErr = err;
+              if (attempt < retryWaits.length) {
+                if (activeBtn) activeBtn.textContent = `⏳ 冷卻重試 ${rocY}年${t.m}月...`;
+                await new Promise(r => setTimeout(r, retryWaits[attempt]));
+              }
             }
           }
-          if (!res) throw new Error(`同步 ${t.y}/${t.m} 未取得回傳資料`);
+          if (lastErr || !res) {
+            const realMsg = lastErr && lastErr.message ? lastErr.message : String(lastErr || '未取得回傳資料');
+            throw new Error(`同步 ${t.y}/${t.m} 失敗：${realMsg}`);
+          }
           totCreated += Number(res.created || 0);
           totUpdated += Number(res.updated || 0);
           totUnchanged += Number(res.unchanged || 0);
           totDeleted += Number(res.deleted || 0);
           totAll += Number(res.total || 0);
           if (idx < targets.length - 1) {
-            await new Promise(r => setTimeout(r, 700));
+            await new Promise(r => setTimeout(r, 600));
           }
         }
-        const summary = `前後 3 個月共 ${totAll} 筆（新增 ${totCreated}、更新 ${totUpdated}、未變動 ${totUnchanged}、清除已刪 ${totDeleted}）`;
+        const summary = `${rangeLabel}共 ${totAll} 筆（新增 ${totCreated}、更新 ${totUpdated}、未變動 ${totUnchanged}、清除已刪 ${totDeleted}）`;
         await saveGcalConfigToFirestore({ lastSyncAt: formatPmTimestamp(), lastSyncSummary: summary }, false);
         if (resBox) {
           resBox.classList.remove('hidden');
           resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-white border border-emerald-300 text-emerald-800';
-          resBox.textContent = `✅ 3 個月同步完成！${summary}`;
+          resBox.textContent = `✅ ${rangeLabel}同步完成！${summary}`;
         }
-        showToast(`🗓️ 已完成前後 3 個月同步（新增 ${totCreated}、更新 ${totUpdated} 筆）`);
+        showToast(`🗓️ 已完成${rangeLabel}同步（新增 ${totCreated}、更新 ${totUpdated} 筆）`);
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
         if (resBox) {
@@ -6011,10 +6029,29 @@
           resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-rose-50 border border-rose-300 text-rose-800 whitespace-pre-line';
           resBox.textContent = `❌ 同步失敗：${msg}`;
         }
-        alert('同步前後 3 個月失敗：\n\n' + msg);
+        alert(`同步${rangeLabel}失敗：\n\n` + msg);
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = origText; }
+        syncBtnIds.forEach(id => { const el = document.getElementById(id); if (el) el.disabled = false; });
+        if (activeBtn) activeBtn.innerHTML = origHtml;
       }
+    }
+
+    async function syncThreeMonthsToGoogleCalendar() {
+      const targets = [-1, 0, 1].map(offset => {
+        const dt = new Date(calYear, calMonth - 1 + offset, 1);
+        return { y: dt.getFullYear(), m: dt.getMonth() + 1 };
+      });
+      await runGcalBatchMonthSync(targets, 'btnGcalSyncThreeMonths', '前後 3 個月');
+    }
+
+    async function syncFullYearToGoogleCalendar() {
+      const targetYearAd = Number(calYear) || new Date().getFullYear();
+      const rocY = targetYearAd - 1911;
+      const targets = [];
+      for (let m = 1; m <= 12; m++) {
+        targets.push({ y: targetYearAd, m });
+      }
+      await runGcalBatchMonthSync(targets, 'btnGcalSyncFullYear', `民國 ${rocY} 年整年（1～12 月）`);
     }
 
     async function autoSyncManualEventToGcal(op, ev, prevEv) {
