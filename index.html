@@ -47,7 +47,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.11</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.12</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -486,7 +486,7 @@
               <button type="button" onclick="setEqView('card')" id="eqView-card" class="px-2.5 py-1 rounded-md bg-white text-sky-700 font-bold text-xs shadow-xs">🗂️ 卡片</button>
               <button type="button" onclick="setEqView('table')" id="eqView-table" class="px-2.5 py-1 rounded-md text-slate-600 font-bold text-xs">📋 表格</button>
             </div>
-            <button type="button" id="btnEqSyncSheet" data-admin-only="true" onclick="syncEquipmentsFromSheet(true)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">☁️ 同步試算表圖庫</button>
+            <button type="button" id="btnEqSyncSheet" data-admin-only="true" onclick="syncEquipmentsFromSheet(true)" title="先將本平台新增／修改／刪除寫回 Google 試算表，再拉取試算表最新資料合併" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors">🔄 雙向同步試算表</button>
             <button type="button" id="btnEqApiConfig" data-admin-only="true" onclick="configureAppsScriptUrl()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs">⚙️ 試算表API</button>
             <label class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shadow-sm cursor-pointer">📂 匯入 Excel / JSON<input type="file" accept=".xlsx,.xls,.csv,.tsv,.json" onchange="importEqJson(event)" class="hidden"></label>
             <button type="button" onclick="openBatchEqModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">📋 貼上批次匯入</button>
@@ -794,9 +794,12 @@
         <div><label class="block font-bold mb-1 text-indigo-700">📷 照片預覽連結 / 單線圖網址（多張請以逗號分隔）</label><input type="text" id="nEqLink" placeholder="https://drive.google.com/thumbnail?id=...&sz=w800" class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-indigo-50/50 font-mono-num"></div>
         <div><label class="block font-bold mb-1 text-rose-700">🛑 停電隔離範圍與備註（選填）</label><textarea id="nEqIso" rows="2" class="w-full border border-rose-300 rounded-lg px-3 py-2 bg-rose-50/50 leading-relaxed"></textarea></div>
       </div>
-      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-        <button type="button" onclick="closeEqModal()" class="px-5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">取消</button>
-        <button type="button" onclick="saveEq()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md transition-colors">儲存設備</button>
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-100">
+        <span class="text-[11px] text-slate-500">🔄 儲存後會自動同步寫回 Google 試算表「設備圖面及庫位」</span>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeEqModal()" class="px-5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">取消</button>
+          <button type="button" onclick="saveEq()" class="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md transition-colors">儲存並同步</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1236,6 +1239,7 @@
       dispatch: { date: '2026-12-04', items: [], staff: [] },
       procurements: [],
       equipments: [],
+      eqPendingDeletes: [],
       sysLinks: [],
       memoTasks: [],
       quickMemos: [],
@@ -1929,6 +1933,7 @@
             state.overhaul = d.overhaul || { unit: '#8 D/G', days: '53天', startDate: '2026-11-29', endDate: '2027-01-21', tasks: [] };
             state.dispatch = d.dispatch || { date: '2026-12-04', items: [], staff: [] };
             state.equipments = mergeDefaultEquipments(d.equipments);
+            state.eqPendingDeletes = Array.isArray(d.eqPendingDeletes) ? d.eqPendingDeletes : [];
             if (!calInitFromTargetYear && d.targetYear) {
               state.targetYear = Number(d.targetYear) || 116;
               calYear = state.targetYear + 1911;
@@ -1944,12 +1949,14 @@
             renderAll();
           } else {
             state.equipments = mergeDefaultEquipments([]);
+            state.eqPendingDeletes = [];
             setDoc(db.collection('control_room').doc('main_state'), {
               targetYear: state.targetYear,
               appsScriptUrl: state.appsScriptUrl,
               overhaul: state.overhaul,
               dispatch: state.dispatch,
               equipments: state.equipments,
+              eqPendingDeletes: state.eqPendingDeletes,
               sharedCollectionsMigrated: true
             }, { merge: true });
             migrateMainStateToSharedCollections({});
@@ -2466,16 +2473,17 @@
 
     function logout() { cleanupListeners(); clearRedirectGuard(); auth.signOut().then(() => safeRedirect('login.html?t=' + Date.now())); }
     function pushState(msg) {
-      if (!isAdminUser()) return;
+      if (!isAdminUser()) return Promise.resolve();
       const adminPayload = {
         targetYear: state.targetYear,
         appsScriptUrl: state.appsScriptUrl || '',
         overhaul: state.overhaul,
         dispatch: state.dispatch,
         equipments: state.equipments,
+        eqPendingDeletes: Array.isArray(state.eqPendingDeletes) ? state.eqPendingDeletes : [],
         sharedCollectionsMigrated: true
       };
-      setDoc(db.collection('control_room').doc('main_state'), adminPayload, { merge: true })
+      return setDoc(db.collection('control_room').doc('main_state'), adminPayload, { merge: true })
         .then(() => { if (msg) showToast(msg); })
         .catch(err => console.error('control_room/main_state 寫入失敗:', err));
     }
@@ -3550,9 +3558,130 @@
       document.getElementById('nEqLink').value = eq.link || '';
       document.getElementById('eqModal').classList.remove('hidden'); document.getElementById('eqModal').classList.add('flex');
     }
-    function saveEq() {
+    let eqSyncInProgress = false;
+
+    function normalizeEqLinkInput(rawLink) {
+      const raw = String(rawLink || '').trim();
+      if (!raw) return '';
+      const tokens = raw.split(/[,，;\n]+/).map(s => s.trim()).filter(Boolean);
+      const out = [];
+      const seen = new Set();
+      tokens.forEach(t => {
+        let norm = t;
+        const mFile = norm.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i);
+        const mOpen = !mFile ? norm.match(/drive\.google\.com\/open\?[^#]*\bid=([A-Za-z0-9_-]+)/i) : null;
+        if (mFile) {
+          norm = `https://drive.google.com/thumbnail?id=${mFile[1]}&sz=w800`;
+        } else if (mOpen) {
+          norm = `https://drive.google.com/thumbnail?id=${mOpen[1]}&sz=w800`;
+        }
+        if (!seen.has(norm)) {
+          seen.add(norm);
+          out.push(norm);
+        }
+      });
+      return out.join(', ');
+    }
+
+    function getEqMatchKey(eq) {
+      const sap = String((eq && eq.sapNo) || '').trim().toUpperCase();
+      if (sap) return `sap:${sap}`;
+      return `nw:${String((eq && eq.name) || '').trim()}|${String((eq && eq.warehouse) || '').trim()}`;
+    }
+
+    function buildEqSheetPayloadItem(eq) {
+      const linkStr = normalizeEqLinkInput((eq && eq.link) || (Array.isArray(eq && eq.images) ? eq.images.join(', ') : ''));
+      return {
+        type: normalizeEqCategory(eq),
+        sapNo: String((eq && eq.sapNo) || '').trim(),
+        name: String((eq && eq.name) || '').trim(),
+        maker: String((eq && eq.maker) || '').trim(),
+        warehouse: String((eq && eq.warehouse) || '').trim(),
+        stock: String((eq && eq.stock) || '').trim(),
+        link: linkStr
+      };
+    }
+
+    function getEqPendingCount() {
+      const pendingUpserts = (state.equipments || []).filter(e => e && e.syncPending).length;
+      const pendingDeletes = Array.isArray(state.eqPendingDeletes) ? state.eqPendingDeletes.length : 0;
+      return pendingUpserts + pendingDeletes;
+    }
+
+    function updateEqSyncBtnBadge() {
+      const btn = document.getElementById('btnEqSyncSheet');
+      if (!btn) return;
+      if (eqSyncInProgress) {
+        btn.disabled = true;
+        btn.textContent = '⏳ 雙向同步中...';
+        return;
+      }
+      btn.disabled = false;
+      const pending = getEqPendingCount();
+      if (pending > 0) {
+        btn.textContent = `🔄 雙向同步試算表 (${pending} 待寫入)`;
+        btn.className = 'px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition-colors';
+      } else {
+        btn.textContent = '🔄 雙向同步試算表';
+        btn.className = 'px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors';
+      }
+    }
+
+    function mergeSheetEquipmentsWithLocal(sheetItems, localSnapshot, pendingDeleteKeys = new Set()) {
+      const localBySap = new Map();
+      const localByNw = new Map();
+      (localSnapshot || []).forEach(item => {
+        if (!item) return;
+        const sap = String(item.sapNo || '').trim().toUpperCase();
+        if (sap) localBySap.set(sap, item);
+        const nw = `${String(item.name || '').trim()}|${String(item.warehouse || '').trim()}`;
+        if (nw !== '|') localByNw.set(nw, item);
+      });
+
+      const mergedKeys = new Set();
+      const merged = (sheetItems || []).map(row => {
+        const sap = String(row.sapNo || '').trim().toUpperCase();
+        const nw = `${String(row.name || '').trim()}|${String(row.warehouse || '').trim()}`;
+        const prev = (sap && localBySap.get(sap)) || localByNw.get(nw) || null;
+        const linkVal = normalizeEqLinkInput(row.link || '');
+        const item = {
+          type: normalizeEqCategory(row),
+          sapNo: String(row.sapNo || '').trim(),
+          name: String(row.name || '').trim(),
+          maker: String(row.maker || '').trim(),
+          warehouse: String(row.warehouse || '').trim(),
+          stock: String(row.stock || '').trim(),
+          link: linkVal,
+          images: extractEqImages({ link: linkVal, images: row.images }),
+          unit: (prev && prev.unit) ? prev.unit : (row.unit || ''),
+          phase: (prev && prev.phase) ? prev.phase : (row.phase || ''),
+          isolation: (prev && prev.isolation) ? prev.isolation : (row.isolation || ''),
+          syncPending: false,
+          lastSyncedAt: Date.now()
+        };
+        mergedKeys.add(getEqMatchKey(item));
+        return item;
+      });
+
+      // 保留無 SAP 料號且含停電隔離步驟的本機專屬紀錄（若尚未寫入試算表且未被刪除）
+      const legacyManual = (localSnapshot || []).filter(e => {
+        if (!e || e.sapNo || !e.isolation) return false;
+        const key = getEqMatchKey(e);
+        return !mergedKeys.has(key) && !pendingDeleteKeys.has(key);
+      });
+      return [...legacyManual, ...merged];
+    }
+
+    async function saveEq() {
+      if (!isAdminUser()) return;
       const idx = Number(document.getElementById('editEqIdx').value);
-      const linkVal = document.getElementById('nEqLink').value.trim();
+      const linkVal = normalizeEqLinkInput(document.getElementById('nEqLink').value);
+      const prev = (idx >= 0 && Array.isArray(state.equipments)) ? state.equipments[idx] : null;
+      const nowTs = Date.now();
+      const prevSapNo = prev ? ((prev.syncPending && prev.prevSapNo) ? prev.prevSapNo : (prev.sapNo || '')) : '';
+      const prevName = prev ? ((prev.syncPending && prev.prevName) ? prev.prevName : (prev.name || '')) : '';
+      const prevWarehouse = prev ? ((prev.syncPending && prev.prevWarehouse) ? prev.prevWarehouse : (prev.warehouse || '')) : '';
+
       const e = {
         type: document.getElementById('nEqType').value,
         sapNo: document.getElementById('nEqSapNo').value.trim(),
@@ -3564,14 +3693,116 @@
         phase: document.getElementById('nEqPhase').value.trim(),
         isolation: document.getElementById('nEqIso').value.trim(),
         link: linkVal,
-        images: extractEqImages({ link: linkVal })
+        images: extractEqImages({ link: linkVal }),
+        updatedAt: nowTs,
+        syncPending: true
       };
+      if (prev) {
+        e.prevSapNo = prevSapNo;
+        e.prevName = prevName;
+        e.prevWarehouse = prevWarehouse;
+      }
       if (!e.name) { alert('請填寫品名與規格！'); return; }
       if (!Array.isArray(state.equipments)) state.equipments = [];
+      if (!Array.isArray(state.eqPendingDeletes)) state.eqPendingDeletes = [];
+
+      // 若先前曾排程刪除同料號，先取消待刪除標記
+      const newKey = getEqMatchKey(e);
+      state.eqPendingDeletes = state.eqPendingDeletes.filter(d => getEqMatchKey(d) !== newKey);
+
       if (idx >= 0) state.equipments[idx] = e; else state.equipments.unshift(e);
-      closeEqModal(); renderEq(); pushState('✅ 設備資料已儲存');
+      closeEqModal();
+      renderEq();
+
+      const url = (state.appsScriptUrl || '').trim();
+      if (!isValidAppsScriptUrl(url)) {
+        pushState('✅ 設備資料已儲存於平台（尚未綁定試算表 API）');
+        return;
+      }
+
+      pushState('☁️ 已儲存於平台，正在同步寫回 Google 試算表...');
+      try {
+        const res = await postAppsScriptJson(url, {
+          action: 'upsertEquipment',
+          prevSapNo,
+          prevName,
+          prevWarehouse,
+          item: buildEqSheetPayloadItem(e)
+        });
+        const curIdx = (state.equipments || []).findIndex(item => item && getEqMatchKey(item) === newKey && item.updatedAt === nowTs);
+        if (curIdx >= 0) {
+          const cur = { ...state.equipments[curIdx], syncPending: false, lastSyncedAt: Date.now() };
+          delete cur.prevSapNo;
+          delete cur.prevName;
+          delete cur.prevWarehouse;
+          if (res && typeof res.link === 'string' && res.link) {
+            cur.link = res.link;
+            cur.images = extractEqImages({ link: res.link });
+          }
+          state.equipments[curIdx] = cur;
+          renderEq();
+          pushState(`✅ 已儲存並雙向同步至試算表（${res.mode === 'added' ? '新增' : '更新'}第 ${res.row} 列）`);
+        } else {
+          showToast(`✅ 已同步寫回試算表（第 ${res.row} 列）`);
+        }
+      } catch (err) {
+        console.warn('設備即時寫回試算表失敗（已安全保留於平台待同步）:', err);
+        renderEq();
+        if (err && err.isUnsupportedAction) {
+          alert(`⚠️ 已先安全儲存於管理平台（不會遺失），但寫回 Google 試算表失敗：\n\n${err.message}`);
+        } else {
+          showToast('⚠️ 已儲存於平台，寫入試算表失敗（已標記待寫入，稍後按「雙向同步試算表」即可補傳）');
+        }
+      }
     }
-    function delEq(idx) { if (confirm('確定刪除此設備？')) { state.equipments.splice(idx, 1); renderEq(); pushState('已刪除設備'); } }
+
+    async function delEq(idx) {
+      if (!isAdminUser()) return;
+      const target = (state.equipments || [])[idx];
+      if (!target) return;
+      if (!confirm(`確定刪除「${target.name || target.sapNo || '此設備'}」？\n（將同步自 Google 試算表移除對應列）`)) return;
+
+      const deletedAt = Date.now();
+      const tombstone = {
+        sapNo: String(target.sapNo || '').trim(),
+        name: String(target.name || '').trim(),
+        warehouse: String(target.warehouse || '').trim(),
+        deletedAt
+      };
+      state.equipments.splice(idx, 1);
+      if (!Array.isArray(state.eqPendingDeletes)) state.eqPendingDeletes = [];
+      if (tombstone.sapNo || tombstone.name) {
+        state.eqPendingDeletes.push(tombstone);
+      }
+      renderEq();
+
+      const url = (state.appsScriptUrl || '').trim();
+      if (!isValidAppsScriptUrl(url) || (!tombstone.sapNo && !tombstone.name)) {
+        pushState('已刪除設備');
+        return;
+      }
+
+      pushState('🗑️ 已於平台刪除，正在同步更新試算表...');
+      try {
+        await postAppsScriptJson(url, {
+          action: 'deleteEquipment',
+          sapNo: tombstone.sapNo,
+          name: tombstone.name,
+          warehouse: tombstone.warehouse
+        });
+        state.eqPendingDeletes = (state.eqPendingDeletes || []).filter(d => d.deletedAt !== deletedAt);
+        renderEq();
+        pushState('🗑️ 已刪除設備並同步自試算表移除');
+      } catch (err) {
+        console.warn('刪除設備同步試算表失敗（已排入待同步刪除佇列）:', err);
+        renderEq();
+        if (err && err.isUnsupportedAction) {
+          alert(`⚠️ 已先於管理平台刪除，但同步刪除試算表失敗：\n\n${err.message}`);
+        } else {
+          showToast('⚠️ 已於平台刪除，待下次按「雙向同步試算表」時自試算表移除');
+        }
+      }
+    }
     function openBatchEqModal() { document.getElementById('batchEqTextarea').value = ''; document.getElementById('batchEqModal').classList.remove('hidden'); document.getElementById('batchEqModal').classList.add('flex'); }
     function loadSheetJsOnce() {
       if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -3625,7 +3856,7 @@
         const c0 = cols[0] || '';
         if (!c0 && !cols[1] && !cols[2]) continue;
         if (c0 === '設備系統分類' || c0 === '設備名稱' || cols[1] === 'SAP物料編號') continue;
-        const linkVal = cols[6] || '';
+        const linkVal = normalizeEqLinkInput(cols[6] || '');
         const is7Col = EQ_SYSTEM_CATEGORIES.includes(c0) || /^[A-Z]{2}\d{6,}/i.test(cols[1] || '') || cols.length >= 6;
         if (is7Col) {
           out.push({
@@ -3648,35 +3879,47 @@
       if (!Array.isArray(state.equipments)) state.equipments = [];
       const indexMap = new Map();
       state.equipments.forEach((x, idx) => {
-        const key = `${(x.sapNo || '').trim()}|${(x.warehouse || '').trim()}|${(x.name || '').trim()}`;
-        indexMap.set(key, idx);
+        indexMap.set(getEqMatchKey(x), idx);
       });
       let added = 0;
       let updated = 0;
+      const nowTs = Date.now();
       incoming.forEach(item => {
         if (!item || !item.name) return;
+        const normLink = normalizeEqLinkInput(item.link || '');
         const normItem = {
           ...item,
           type: normalizeEqCategory(item),
-          images: Array.isArray(item.images) && item.images.length ? item.images.slice() : extractEqImages(item)
+          link: normLink,
+          images: Array.isArray(item.images) && item.images.length ? item.images.slice() : extractEqImages({ link: normLink })
         };
-        const key = `${(normItem.sapNo || '').trim()}|${(normItem.warehouse || '').trim()}|${(normItem.name || '').trim()}`;
+        const key = getEqMatchKey(normItem);
         if (indexMap.has(key)) {
           const prevIdx = indexMap.get(key);
           const prev = state.equipments[prevIdx];
           // 若既有資料已有 Drive 縮圖連結而匯入檔僅有檔名，自動保留既有縮圖網址
           const keepImages = normItem.images.length ? normItem.images : (Array.isArray(prev.images) ? prev.images : extractEqImages(prev));
           const keepLink = extractEqImages({ link: normItem.link }).length ? normItem.link : (prev.link || normItem.link || '');
-          state.equipments[prevIdx] = { ...prev, ...normItem, link: keepLink, images: keepImages };
+          state.equipments[prevIdx] = {
+            ...prev,
+            ...normItem,
+            link: keepLink,
+            images: keepImages,
+            unit: normItem.unit || prev.unit || '',
+            phase: normItem.phase || prev.phase || '',
+            isolation: normItem.isolation || prev.isolation || '',
+            updatedAt: nowTs,
+            syncPending: true
+          };
           updated++;
         } else {
           indexMap.set(key, state.equipments.length);
-          state.equipments.push(normItem);
+          state.equipments.push({ ...normItem, updatedAt: nowTs, syncPending: true });
           added++;
         }
       });
       renderEq();
-      pushState(`☁️ 匯入完成：新增 ${added} 筆、更新 ${updated} 筆（總計 ${state.equipments.length} 筆，已同步至管理員 Firestore）`);
+      pushState(`☁️ 匯入完成：新增 ${added} 筆、更新 ${updated} 筆（請點「🔄 雙向同步試算表」寫回 Google 試算表）`);
     }
 
     async function importEqJson(evt) {
@@ -3723,13 +3966,14 @@
       const lines = raw.split(/\r?\n/).filter(l => l.trim());
       if (!Array.isArray(state.equipments)) state.equipments = [];
       let added = 0;
+      const nowTs = Date.now();
       lines.forEach(line => {
         const cols = line.split('\t').map(c => (c || '').trim());
         const c0 = cols[0] || '';
         if (!c0 || c0 === '設備系統分類' || c0 === '設備名稱') return;
         const isNew7Col = EQ_SYSTEM_CATEGORIES.includes(c0) || /^[A-Z]{2}\d{6,}/i.test(cols[1] || '');
         if (isNew7Col) {
-          const linkVal = cols[6] || '';
+          const linkVal = normalizeEqLinkInput(cols[6] || '');
           state.equipments.unshift({
             type: c0,
             sapNo: cols[1] || '',
@@ -3739,10 +3983,12 @@
             stock: cols[5] || '',
             link: linkVal,
             images: extractEqImages({ link: linkVal }),
-            unit: '', phase: '', isolation: ''
+            unit: '', phase: '', isolation: '',
+            updatedAt: nowTs,
+            syncPending: true
           });
         } else {
-          const linkVal = cols[6] || '';
+          const linkVal = normalizeEqLinkInput(cols[6] || '');
           state.equipments.unshift({
             name: c0,
             unit: cols[1] || '公用',
@@ -3752,37 +3998,112 @@
             warehouse: cols[5] || '未登錄庫位',
             link: linkVal,
             images: extractEqImages({ link: linkVal }),
-            sapNo: '', maker: '', stock: ''
+            sapNo: '', maker: '', stock: '',
+            updatedAt: nowTs,
+            syncPending: true
           });
         }
         added++;
       });
       document.getElementById('batchEqModal').classList.add('hidden');
       renderEq();
-      pushState(`✅ 已批次匯入 ${added} 筆備品與設備資料！`);
+      pushState(`✅ 已批次匯入 ${added} 筆備品資料（可點「🔄 雙向同步試算表」寫回 Google 試算表）`);
     }
 
     async function syncEquipmentsFromSheet(showAlert = true) {
       if (!isAdminUser()) return;
+      if (eqSyncInProgress) return;
       const url = (state.appsScriptUrl || '').trim();
       if (!isValidAppsScriptUrl(url)) {
         if (showAlert) alert('尚未綁定 Google Apps Script /exec 網址。請點選右側「⚙️ 試算表API」設定您的程式碼.gs 部署網址，或直接使用「📂 匯入 Excel / JSON」。');
         return;
       }
+
+      eqSyncInProgress = true;
+      updateEqSyncBtnBadge();
+      const syncStartedAt = Date.now();
+      const localSnapshot = Array.isArray(state.equipments) ? state.equipments.slice() : [];
+      const pendingUpserts = localSnapshot.filter(e => e && e.syncPending);
+      const pendingDeletes = Array.isArray(state.eqPendingDeletes) ? state.eqPendingDeletes.slice() : [];
+      const pendingDeleteKeys = new Set(pendingDeletes.map(d => getEqMatchKey(d)));
+      const sentDeleteTimes = new Set(pendingDeletes.map(d => d.deletedAt));
+
       try {
-        showToast('☁️ 正在從 Google 試算表同步「設備圖面及庫位」...');
-        const data = await fetchAppsScriptJson(url, { action: 'getEquipments' });
+        showToast(pendingUpserts.length > 0 || pendingDeletes.length > 0
+          ? `🔄 正在雙向同步：先寫入 ${pendingUpserts.length} 筆異動／${pendingDeletes.length} 筆刪除至試算表...`
+          : '🔄 正在與 Google 試算表雙向同步「設備圖面及庫位」...');
+
+        const data = await postAppsScriptJson(url, {
+          action: 'syncEquipments',
+          upserts: pendingUpserts.map(e => ({
+            prevSapNo: e.prevSapNo || '',
+            prevName: e.prevName || '',
+            prevWarehouse: e.prevWarehouse || '',
+            item: buildEqSheetPayloadItem(e)
+          })),
+          deletes: pendingDeletes.map(d => ({
+            sapNo: d.sapNo || '',
+            name: d.name || '',
+            warehouse: d.warehouse || ''
+          }))
+        });
+
         if (!data || !data.ok || !Array.isArray(data.items)) {
           throw new Error((data && data.error) || '試算表回傳格式異常');
         }
-        // 保留既有含停電隔離步驟且無 SAP 料號的手動紀錄，其餘以試算表最新 7 欄清單更新
-        const legacyManual = (state.equipments || []).filter(e => !e.sapNo && e.isolation);
-        state.equipments = [...legacyManual, ...data.items];
+
+        let merged = mergeSheetEquipmentsWithLocal(data.items, localSnapshot, pendingDeleteKeys);
+
+        // 若同步進行期間使用者又剛編輯了某筆資料，保留該筆更新（不覆蓋）
+        const newerLocalEdits = (state.equipments || []).filter(e => e && e.syncPending && (e.updatedAt || 0) > syncStartedAt);
+        if (newerLocalEdits.length > 0) {
+          const mergedIdxByKey = new Map();
+          merged.forEach((m, i) => mergedIdxByKey.set(getEqMatchKey(m), i));
+          newerLocalEdits.forEach(ne => {
+            const k = getEqMatchKey(ne);
+            if (mergedIdxByKey.has(k)) merged[mergedIdxByKey.get(k)] = ne;
+            else merged.unshift(ne);
+          });
+        }
+
+        state.equipments = merged;
+        state.eqPendingDeletes = (state.eqPendingDeletes || []).filter(d => !sentDeleteTimes.has(d.deletedAt));
+
+        const pushedCount = (Number(data.updatedInSheet) || 0) + (Number(data.addedInSheet) || 0) + (Number(data.deletedInSheet) || 0);
+        const summaryMsg = pushedCount > 0
+          ? `🔄 雙向同步完成！已寫入試算表（更新 ${data.updatedInSheet || 0}、新增 ${data.addedInSheet || 0}、刪除 ${data.deletedInSheet || 0} 筆），同步回平台共 ${data.items.length} 筆`
+          : `🔄 雙向同步完成！已與試算表核對並更新共 ${data.items.length} 筆設備圖面及庫位`;
         renderEq();
-        pushState(`☁️ 已從試算表同步 ${data.items.length} 筆設備圖面及庫位`);
+        pushState(summaryMsg);
       } catch (err) {
-        console.error('同步設備圖庫失敗:', err);
+        console.error('雙向同步設備圖庫失敗:', err);
+        if (err && err.isUnsupportedAction) {
+          if (pendingUpserts.length > 0 || pendingDeletes.length > 0) {
+            if (showAlert) {
+              alert(
+                `⚠️ 已中止覆蓋！您於平台修改的 ${pendingUpserts.length + pendingDeletes.length} 筆備品異動已安全保留在平台中。\n\n`
+                + err.message
+              );
+            }
+            return;
+          }
+          // 若本機無待寫入異動，可安全降級為唯讀拉取並提醒升級 GAS
+          try {
+            const fallback = await fetchAppsScriptJson(url, { action: 'getEquipments' });
+            if (fallback && fallback.ok && Array.isArray(fallback.items)) {
+              state.equipments = mergeSheetEquipmentsWithLocal(fallback.items, localSnapshot, pendingDeleteKeys);
+              renderEq();
+              pushState(`☁️ 已從試算表拉取 ${fallback.items.length} 筆（提示：更新部署新版程式碼.gs 即可啟用雙向寫回）`);
+              return;
+            }
+          } catch (fallbackErr) {
+            console.error('降級讀取試算表亦失敗:', fallbackErr);
+          }
+        }
         if (showAlert) alert(formatAppsScriptFetchError(url, err));
+      } finally {
+        eqSyncInProgress = false;
+        updateEqSyncBtnBadge();
       }
     }
 
@@ -5433,15 +5754,29 @@
       }
       if (!data || !data.ok) {
         const errMsg = (data && data.error) || 'Apps Script 執行失敗';
-        const isCalendarAction = ['initSharedCalendar', 'syncCalendarEvents', 'syncCalendarAcl'].includes(bodyObj && bodyObj.action);
+        const act = String((bodyObj && bodyObj.action) || '');
+        const isCalendarAction = ['initSharedCalendar', 'syncCalendarEvents', 'syncCalendarAcl'].includes(act);
+        const isEqAction = ['upsertEquipment', 'deleteEquipment', 'syncEquipments'].includes(act);
         if (String(errMsg).includes('Unsupported action') || (isCalendarAction && String(errMsg).includes('找不到工作表'))) {
-          throw new Error(
-            '偵測到目前綁定的 Apps Script 仍為舊版本（舊版會先檢查試算表工作表，尚未包含 Google 日曆功能）。\n\n'
-            + '請依下列步驟更新一次即可：\n'
-            + '1. 開啟試算表 → 擴充功能 → Apps Script → 貼上最新的 gas/程式碼.gs 並儲存\n'
-            + '2. （僅限系統會員追蹤用）左側點「服務 +」→ 新增「Google Calendar API」\n'
-            + '3. 右上角點「部署 → 管理部署作業 → ✏️ 編輯 → 版本改選『建立新版本』→ 部署」'
+          const e = new Error(
+            isEqAction
+              ? (
+                '偵測到目前綁定的 Apps Script 仍為舊版本（尚未包含設備備品雙向寫回功能 v2.5）。\n\n'
+                + '請依下列步驟更新一次即可啟用雙向同步：\n'
+                + '1. 開啟試算表 → 擴充功能 → Apps Script → 貼上最新的 gas/程式碼.gs 並儲存\n'
+                + '2. 右上角點「部署 → 管理部署作業 → ✏️ 編輯 → 版本改選『建立新版本』→ 部署」\n'
+                + '3. 回到管理平台按一次「🔄 雙向同步試算表」，待寫入的變更即會自動寫回試算表！'
+              )
+              : (
+                '偵測到目前綁定的 Apps Script 仍為舊版本（舊版會先檢查試算表工作表，尚未包含 Google 日曆功能）。\n\n'
+                + '請依下列步驟更新一次即可：\n'
+                + '1. 開啟試算表 → 擴充功能 → Apps Script → 貼上最新的 gas/程式碼.gs 並儲存\n'
+                + '2. （僅限系統會員追蹤用）左側點「服務 +」→ 新增「Google Calendar API」\n'
+                + '3. 右上角點「部署 → 管理部署作業 → ✏️ 編輯 → 版本改選『建立新版本』→ 部署」'
+              )
           );
+          e.isUnsupportedAction = true;
+          throw e;
         }
         throw new Error(errMsg);
       }
@@ -6533,6 +6868,7 @@
     }
 
     function renderEq() {
+      updateEqSyncBtnBadge();
       const allEqs = state.equipments || [];
       const catList = ['all', ...EQ_SYSTEM_CATEGORIES];
       document.getElementById('eqCatTabs').innerHTML = catList.map(c => {
@@ -6552,7 +6888,8 @@
         return true;
       });
       const photoTotal = filtered.filter(e => extractEqImages(e).length > 0).length;
-      document.getElementById('eqCountBadge').textContent = `顯示 ${filtered.length} / 共 ${allEqs.length} 筆（含照片 ${photoTotal} 筆）`;
+      const pendingCnt = getEqPendingCount();
+      document.getElementById('eqCountBadge').textContent = `顯示 ${filtered.length} / 共 ${allEqs.length} 筆（含照片 ${photoTotal} 筆${pendingCnt > 0 ? `｜待寫入試算表 ${pendingCnt} 筆` : ''}）`;
 
       // 卡片檢視（含縮圖與點擊放大 Lightbox）
       document.getElementById('eqGrid').innerHTML = filtered.length === 0
@@ -6569,13 +6906,14 @@
                 </div>
                 ${imgs.length > 1 ? `<div class="flex gap-1.5 mt-2 overflow-x-auto pb-0.5">${imgs.map((u, ii) => `<button type="button" onclick="openImgLightbox(${trueIdx}, ${ii})" class="w-11 h-11 rounded-lg overflow-hidden border border-slate-200 hover:border-sky-500 bg-white shrink-0"><img src="${escapeHtml(u)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" /></button>`).join('')}</div>` : ''}`
               : '';
-            return `<div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+            return `<div class="bg-white rounded-2xl p-4 sm:p-5 border ${eq.syncPending ? 'border-amber-300 ring-1 ring-amber-200' : 'border-slate-200'} shadow-sm flex flex-col justify-between">
               <div class="mb-3">
                 <div class="flex flex-wrap justify-between items-start gap-1.5">
                   <div class="flex flex-wrap gap-1.5">
                     <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[11px] font-bold">${escapeHtml(cat)}</span>
                     ${eq.sapNo ? `<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-mono-num text-[11px] font-bold">${escapeHtml(eq.sapNo)}</span>` : ''}
                     ${eq.unit ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono-num text-[11px] font-bold">${escapeHtml(eq.unit)}</span>` : ''}
+                    ${eq.syncPending ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold" title="已存於平台雲端，點「🔄 雙向同步試算表」即可寫回 Google 試算表">⏳ 待寫入試算表</span>` : ''}
                   </div>
                   ${eq.stock ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono-num text-[11px] font-bold shrink-0">庫存 ${escapeHtml(eq.stock)}</span>` : ''}
                   ${hasFolderLink ? `<a href="${escapeHtml(eq.link)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px] hover:bg-indigo-100 shrink-0">🔗 圖面</a>` : ''}
@@ -6607,10 +6945,10 @@
                   ${imgs.length > 1 ? `<span class="absolute bottom-0 right-0 px-1 bg-slate-900/80 text-white text-[9px] font-mono-num font-bold">+${imgs.length - 1}</span>` : ''}
                 </button>`
               : (hasFolderLink ? `<a href="${escapeHtml(eq.link)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 font-bold text-[11px]">🔗 開啟</a>` : '<span class="text-slate-300">-</span>');
-            return `<tr>
+            return `<tr class="${eq.syncPending ? 'bg-amber-50/40' : ''}">
               <td class="py-2.5 px-3 text-center align-middle">${photoCell}</td>
               <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-bold whitespace-nowrap">${escapeHtml(cat)}</span></td>
-              <td class="py-2.5 px-3 font-mono-num font-bold text-indigo-800 whitespace-nowrap">${escapeHtml(eq.sapNo || '-')}</td>
+              <td class="py-2.5 px-3 font-mono-num font-bold text-indigo-800 whitespace-nowrap">${escapeHtml(eq.sapNo || '-')}${eq.syncPending ? '<div class="mt-0.5 text-[10px] font-sans text-amber-800">⏳ 待寫入試算表</div>' : ''}</td>
               <td class="py-2.5 px-4">
                 <div class="font-bold text-slate-900 leading-snug">${escapeHtml(eq.name || '')}</div>
                 ${eq.isolation ? `<div class="text-[11px] text-rose-700 mt-1 whitespace-pre-wrap">${escapeHtml(eq.isolation)}</div>` : ''}

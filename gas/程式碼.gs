@@ -6,7 +6,7 @@
  * 1. 權限檢核：僅管理員（role === 'admin' 或列於 ADMIN_EMAILS）可使用「同步試算表」與「試算表API」同步寫入 PM定檢萬年曆。
  * 2. PM定檢萬年曆 動態讀取與 CRUD：自動定位「📋 二、每月固定行政例行作業」上方區塊，絕不動到每月行政例行作業與危險津貼人資預報功能。
  * 3. 點選 O（完工）自動記錄完工時間（格式：MM/DD HH:mm，如 12/06 14:30），同步寫入對應月份格與「完成日期」欄；取消 O 切回 V 則自動清除該次完工時間。
- * 4. 設備圖面及庫位：提供 linkDriveImages() 自動比對 Google Drive「尖山電機課備品圖庫」資料夾內的 .jpg 圖片並轉換為可嵌入網頁預覽網址，以及 getEquipments API。
+ * 4. 設備圖面及庫位：提供 linkDriveImages() 自動比對 Google Drive「尖山電機課備品圖庫」資料夾內的 .jpg 圖片並轉換為可嵌入網頁預覽網址，以及 getEquipments / upsertEquipment / deleteEquipment / syncEquipments 雙向同步 API。
  * 5. 全課共用 Google 日曆串接：提供 initSharedCalendar、getCalendarInfo、syncCalendarEvents（支援單筆即時同步與整月防重複完整同步），讓全課同仁一鍵「新增至 Google 日曆」追蹤。
  */
 
@@ -161,7 +161,7 @@ function doGet(e) {
   try {
     const action = String(params.action || 'getPmItems');
     if (action === 'ping') {
-      return jsonOut_({ ok: true, title: 'PM定檢萬年曆、設備圖庫與 Google 日曆 API', sheet: PM_SHEET_NAME, eqSheet: EQ_SHEET_NAME, version: '2.4' }, cb);
+      return jsonOut_({ ok: true, title: 'PM定檢萬年曆、設備圖庫與 Google 日曆 API', sheet: PM_SHEET_NAME, eqSheet: EQ_SHEET_NAME, version: '2.5' }, cb);
     }
     if (action === 'getCalendarInfo') {
       return jsonOut_(handleGetCalendarInfo_(params.calendarId || ''), cb);
@@ -237,6 +237,15 @@ function doPost(e) {
     }
     if (action === 'syncCalendarAcl') {
       return jsonOut_(handleSyncCalendarAcl_(body));
+    }
+    if (action === 'upsertEquipment') {
+      return jsonOut_(handleUpsertEquipment_(body));
+    }
+    if (action === 'deleteEquipment') {
+      return jsonOut_(handleDeleteEquipment_(body));
+    }
+    if (action === 'syncEquipments') {
+      return jsonOut_(handleSyncEquipments_(body));
     }
 
     const sheet = getPmSheet_();
@@ -590,6 +599,282 @@ function handleGetEquipments_() {
     });
   }
   return { ok: true, count: items.length, items: items };
+}
+
+function getEqSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(EQ_SHEET_NAME);
+  if (!sheet) {
+    throw new Error('找不到工作表：' + EQ_SHEET_NAME);
+  }
+  return sheet;
+}
+
+function normalizeEqLinkForSheet_(rawLink) {
+  const raw = String(rawLink || '').trim();
+  if (!raw) return '';
+  const tokens = raw.split(/[,，;\n]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  const out = [];
+  const seen = {};
+  for (let i = 0; i < tokens.length; i++) {
+    let t = tokens[i];
+    const mFile = t.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i);
+    const mOpen = !mFile ? t.match(/drive\.google\.com\/open\?[^#]*\bid=([A-Za-z0-9_-]+)/i) : null;
+    if (mFile) {
+      t = 'https://drive.google.com/thumbnail?id=' + mFile[1] + '&sz=w800';
+    } else if (mOpen) {
+      t = 'https://drive.google.com/thumbnail?id=' + mOpen[1] + '&sz=w800';
+    }
+    if (!seen[t]) {
+      seen[t] = true;
+      out.push(t);
+    }
+  }
+  return out.join(', ');
+}
+
+function buildEqSheetRow_(item) {
+  const it = item || {};
+  const rawLink = String(it.link || '').trim() || (Array.isArray(it.images) ? it.images.join(', ') : '');
+  return [
+    String(it.type || '其他電機專用配件').trim() || '其他電機專用配件',
+    String(it.sapNo || '').trim(),
+    String(it.name || '').trim(),
+    String(it.maker || '').trim(),
+    String(it.warehouse || '').trim(),
+    String(it.stock || '').trim(),
+    normalizeEqLinkForSheet_(rawLink)
+  ];
+}
+
+function findEqRowIndexInRows_(rows, criteria) {
+  const c = criteria || {};
+  const prevSap = String(c.prevSapNo || '').trim().toUpperCase();
+  const curSap = String(c.sapNo || '').trim().toUpperCase();
+  const prevName = String(c.prevName || '').trim();
+  const curName = String(c.name || '').trim();
+  const prevWare = String(c.prevWarehouse || '').trim();
+  const curWare = String(c.warehouse || '').trim();
+
+  if (prevSap) {
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][1] || '').trim().toUpperCase() === prevSap) return i;
+    }
+  }
+  if (curSap && curSap !== prevSap) {
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][1] || '').trim().toUpperCase() === curSap) return i;
+    }
+  }
+  const targetNames = [];
+  if (prevName) targetNames.push(prevName);
+  if (curName && curName !== prevName) targetNames.push(curName);
+  const targetWares = [];
+  if (prevWare) targetWares.push(prevWare);
+  if (curWare && curWare !== prevWare) targetWares.push(curWare);
+
+  if (targetNames.length > 0 && targetWares.length > 0) {
+    for (let i = 0; i < rows.length; i++) {
+      const rName = String(rows[i][2] || '').trim();
+      const rWare = String(rows[i][4] || '').trim();
+      if (targetNames.indexOf(rName) !== -1 && targetWares.indexOf(rWare) !== -1) return i;
+    }
+  }
+  if (!prevSap && !curSap && targetNames.length > 0) {
+    for (let i = 0; i < rows.length; i++) {
+      const rName = String(rows[i][2] || '').trim();
+      if (targetNames.indexOf(rName) !== -1) return i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * 單筆新增或更新「設備圖面及庫位」工作表列（平台即時雙向寫回）
+ */
+function handleUpsertEquipment_(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sheet = getEqSheet_();
+    const item = (body && body.item) ? body.item : (body || {});
+    const rowVals = buildEqSheetRow_(item);
+    if (!rowVals[2] && !rowVals[1]) {
+      return { ok: false, error: '品名與規格或 SAP 物料編號不可皆為空白' };
+    }
+    const lastRow = sheet.getLastRow();
+    const rows = lastRow >= 2 ? sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues() : [];
+    const idx = findEqRowIndexInRows_(rows, {
+      prevSapNo: body && body.prevSapNo,
+      sapNo: rowVals[1],
+      prevName: body && body.prevName,
+      name: rowVals[2],
+      prevWarehouse: body && body.prevWarehouse,
+      warehouse: rowVals[4]
+    });
+    if (idx >= 0) {
+      const sheetRow = idx + 2;
+      sheet.getRange(sheetRow, 1, 1, 7).setValues([rowVals]);
+      SpreadsheetApp.flush();
+      return { ok: true, action: 'upsertEquipment', mode: 'updated', row: sheetRow, sapNo: rowVals[1], name: rowVals[2], link: rowVals[6] };
+    }
+    const newRow = Math.max(2, lastRow + 1);
+    sheet.getRange(newRow, 1, 1, 7).setValues([rowVals]);
+    SpreadsheetApp.flush();
+    return { ok: true, action: 'upsertEquipment', mode: 'added', row: newRow, sapNo: rowVals[1], name: rowVals[2], link: rowVals[6] };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * 單筆刪除「設備圖面及庫位」工作表列（平台即時雙向刪除）
+ */
+function handleDeleteEquipment_(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sheet = getEqSheet_();
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) {
+      return { ok: true, action: 'deleteEquipment', deleted: false, row: -1 };
+    }
+    const rows = sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues();
+    const idx = findEqRowIndexInRows_(rows, {
+      sapNo: body && body.sapNo,
+      name: body && body.name,
+      warehouse: body && body.warehouse
+    });
+    if (idx >= 0) {
+      const sheetRow = idx + 2;
+      sheet.deleteRow(sheetRow);
+      SpreadsheetApp.flush();
+      return { ok: true, action: 'deleteEquipment', deleted: true, row: sheetRow, sapNo: String((body && body.sapNo) || '') };
+    }
+    return { ok: true, action: 'deleteEquipment', deleted: false, row: -1, message: '試算表未找到對應列（已視為同步刪除）' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * 批次雙向同步「設備圖面及庫位」：
+ * 先套用平台端待寫回之刪除（deletes）與新增／修改（upserts），再回傳試算表最新完整清單供平台合併。
+ */
+function handleSyncEquipments_(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getEqSheet_();
+    const upserts = Array.isArray(body && body.upserts) ? body.upserts : [];
+    const deletes = Array.isArray(body && body.deletes) ? body.deletes : [];
+
+    let lastRow = sheet.getLastRow();
+    let rows = lastRow >= 2 ? sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues() : [];
+
+    // 1. 先套用平台待刪除紀錄（由底部往上刪避免列號位移）
+    let deletedInSheet = 0;
+    if (deletes.length > 0 && rows.length > 0) {
+      const deleteIndicesMap = {};
+      for (let d = 0; d < deletes.length; d++) {
+        const del = deletes[d] || {};
+        const idx = findEqRowIndexInRows_(rows, {
+          sapNo: del.sapNo,
+          name: del.name,
+          warehouse: del.warehouse
+        });
+        if (idx >= 0) {
+          deleteIndicesMap[idx] = true;
+        }
+      }
+      const deleteIndices = Object.keys(deleteIndicesMap)
+        .map(function (k) { return Number(k); })
+        .sort(function (a, b) { return b - a; });
+      for (let i = 0; i < deleteIndices.length; i++) {
+        const idx = deleteIndices[i];
+        sheet.deleteRow(idx + 2);
+        rows.splice(idx, 1);
+        deletedInSheet++;
+      }
+    }
+
+    // 2. 再套用平台待新增／修改紀錄（先更新既有列，找不到再批次附加於表尾）
+    let updatedInSheet = 0;
+    const dirtyRowIndices = {};
+    const rowsToAppend = [];
+
+    for (let u = 0; u < upserts.length; u++) {
+      const entry = upserts[u] || {};
+      const item = entry.item || entry;
+      const rowVals = buildEqSheetRow_(item);
+      if (!rowVals[2] && !rowVals[1]) continue;
+
+      const idx = findEqRowIndexInRows_(rows, {
+        prevSapNo: entry.prevSapNo,
+        sapNo: rowVals[1],
+        prevName: entry.prevName,
+        name: rowVals[2],
+        prevWarehouse: entry.prevWarehouse,
+        warehouse: rowVals[4]
+      });
+
+      if (idx >= 0) {
+        rows[idx] = rowVals;
+        dirtyRowIndices[idx] = true;
+        updatedInSheet++;
+      } else {
+        // 避免同批次 upserts 出現重複 SAP 料號被重複附加
+        const dupAppendIdx = findEqRowIndexInRows_(rowsToAppend, {
+          sapNo: rowVals[1],
+          name: rowVals[2],
+          warehouse: rowVals[4]
+        });
+        if (dupAppendIdx >= 0) {
+          rowsToAppend[dupAppendIdx] = rowVals;
+        } else {
+          rowsToAppend.push(rowVals);
+        }
+      }
+    }
+
+    const dirtyList = Object.keys(dirtyRowIndices).map(function (k) { return Number(k); }).sort(function (a, b) { return a - b; });
+    if (dirtyList.length > 0 && rows.length > 0) {
+      if (dirtyList.length <= 30) {
+        for (let i = 0; i < dirtyList.length; i++) {
+          const idx = dirtyList[i];
+          sheet.getRange(idx + 2, 1, 1, 7).setValues([rows[idx]]);
+        }
+      } else {
+        sheet.getRange(2, 1, rows.length, 7).setValues(rows);
+      }
+    }
+
+    if (rowsToAppend.length > 0) {
+      const appendStartRow = Math.max(2, rows.length + 2);
+      sheet.getRange(appendStartRow, 1, rowsToAppend.length, 7).setValues(rowsToAppend);
+    }
+
+    if (deletedInSheet > 0 || updatedInSheet > 0 || rowsToAppend.length > 0) {
+      SpreadsheetApp.flush();
+    }
+
+    // 3. 回傳最新完整試算表清冊供平台合併（保留試算表端他人更新）
+    const latest = handleGetEquipments_();
+    if (!latest || !latest.ok) {
+      return latest || { ok: false, error: '無法讀取同步後試算表資料' };
+    }
+    return {
+      ok: true,
+      action: 'syncEquipments',
+      updatedInSheet: updatedInSheet,
+      addedInSheet: rowsToAppend.length,
+      deletedInSheet: deletedInSheet,
+      count: latest.count,
+      items: latest.items
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // =========================================================================
