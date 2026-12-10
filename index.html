@@ -47,7 +47,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.6</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.7</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -132,6 +132,8 @@
               <button type="button" onclick="goCalToday()" class="px-3 py-1.5 rounded-lg hover:bg-sky-50 text-sky-700 text-xs font-bold border-x border-slate-100">本月</button>
               <button type="button" onclick="changeCalMonth(1)" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 text-slate-700 text-xs font-bold">下個月 ▶</button>
             </div>
+            <button type="button" id="btnGcalSync" data-admin-only="true" onclick="openGcalSyncModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📆 同步至 Google 日曆</button>
+            <button type="button" id="btnGcalSubscribeTop" onclick="openSharedGoogleCalendarSubscribe()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-300 text-xs font-bold shadow-2xs" title="將全課共用 Google 日曆加入您的私人 Google 帳號追蹤">➕ 新增至 Google 日曆</button>
             <button type="button" onclick="openCalDayModal(getCalDefaultDateStr())" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增提醒</button>
           </div>
         </div>
@@ -167,6 +169,30 @@
             </div>
             <div id="calGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-200 bg-white"></div>
           </div>
+        </div>
+
+        <!-- 全課共用 Google 日曆訂閱頁尾列（比照 Google 日曆左下角一鍵追蹤體驗） -->
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span class="text-slate-500">顯示活動採用的時區：(GMT+08:00) 台北標準時間</span>
+            <button type="button" id="btnGcalSubscribeFooter" onclick="openSharedGoogleCalendarSubscribe()" class="text-blue-700 hover:text-blue-900 font-bold underline underline-offset-2 cursor-pointer">➕ 新增至 Google 日曆（追蹤全課共用日曆）</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="gcalFooterStatus" class="text-[11px] font-bold text-slate-500">📆 尚未綁定全課共用 Google 日曆</span>
+            <button type="button" id="btnToggleGcalEmbed" onclick="toggleGcalEmbedPreview()" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold shadow-2xs">📺 展開 Google 日曆檢視</button>
+          </div>
+        </div>
+
+        <!-- 可折疊之官方 Google 日曆嵌入預覽區（左下角自帶「新增至 Google 日曆」） -->
+        <div id="gcalEmbedWrap" class="hidden border-t border-slate-200 bg-white p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="font-bold text-slate-700">📆 <span id="gcalEmbedTitle">尖山電廠電機課維運提醒日曆</span>（Google 日曆即時嵌入檢視）</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openSharedGoogleCalendarSubscribe()" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-2xs">➕ 新增至我的 Google 日曆</button>
+              <button type="button" onclick="toggleGcalEmbedPreview(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">收合</button>
+            </div>
+          </div>
+          <iframe id="gcalEmbedFrame" title="尖山電廠電機課共用 Google 日曆" class="w-full h-[560px] rounded-xl border border-slate-200 bg-slate-50" frameborder="0" scrolling="no"></iframe>
         </div>
       </div>
     </section>
@@ -1017,10 +1043,107 @@
           <label class="block font-bold mb-1 text-slate-700">詳細備註（選填）</label>
           <textarea id="nCalDetail" rows="2" placeholder="聯絡人、時間地點、配合事項..." class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white leading-relaxed"></textarea>
         </div>
-        <div class="flex justify-end gap-2 pt-1">
-          <button type="button" onclick="closeCalDayModal()" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">關閉</button>
-          <button type="button" onclick="saveCalEvent()" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">💾 儲存提醒</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span id="calModalGcalHint" class="text-[11px] text-emerald-700 font-bold"></span>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeCalDayModal()" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">關閉</button>
+            <button type="button" onclick="saveCalEvent()" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">💾 儲存提醒</button>
+          </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- === 📆 全課共用 Google 日曆串接與同步設定 Modal（管理員專用） === -->
+  <div id="gcalSyncModal" data-admin-only="true" onclick="if(event.target===this) closeGcalSyncModal()" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">📆 全課共用 Google 日曆串接與同步</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">將平台維運提醒同步至全課共用 Google 日曆，讓自己與全課同仁透過「➕ 新增至 Google 日曆」一鍵追蹤</p>
+        </div>
+        <button type="button" onclick="closeGcalSyncModal()" class="text-slate-400 hover:text-rose-600 font-bold text-lg">✕</button>
+      </div>
+
+      <!-- 步驟 1：Apps Script 端點與共用日曆綁定 -->
+      <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-bold text-sky-950">① 全課共用 Google 日曆設定</div>
+          <button type="button" onclick="configureAppsScriptUrl()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] font-bold">⚙️ 檢查／設定 Apps Script API</button>
+        </div>
+        <div id="gcalGasUrlHint" class="text-[11px] font-mono-num text-slate-600 break-all"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold mb-1 text-slate-700">全課共用日曆名稱</label>
+            <input type="text" id="gcalNameInput" placeholder="尖山電廠電機課維運提醒日曆" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold">
+          </div>
+          <div>
+            <label class="block font-bold mb-1 text-slate-700">Google 日曆 ID（留空可一鍵自動建立）</label>
+            <input type="text" id="gcalIdInput" placeholder="xxx@group.calendar.google.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-mono-num text-xs">
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnGcalInitShared" onclick="initSharedGoogleCalendar()" class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">✨ 一鍵建立／綁定全課共用日曆</button>
+          <button type="button" onclick="saveGcalConfigFromModal(true)" class="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold">💾 僅儲存設定</button>
+        </div>
+
+        <!-- 已綁定之訂閱連結區 -->
+        <div id="gcalBoundBox" class="hidden p-3 rounded-lg bg-white border border-blue-200 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-blue-900">🔗 全課同仁「新增至 Google 日曆」訂閱連結</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="copyGcalSubscribeUrl()" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">📋 複製連結</button>
+              <button type="button" onclick="openSharedGoogleCalendarSubscribe()" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">➕ 立即加入我的 Google 日曆</button>
+            </div>
+          </div>
+          <div id="gcalSubscribeUrlText" class="text-[11px] font-mono-num text-blue-700 break-all bg-blue-50/70 px-2.5 py-1.5 rounded border border-blue-100"></div>
+          <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
+            💡 <b>讓自己私人帳號與全課同仁都能追蹤這本日曆（只需設定一次）：</b><br>
+            開啟 <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener noreferrer" class="underline font-bold text-amber-900">Google 日曆設定</a> → 左側點選「<span id="gcalShareGuideName" class="font-bold">尖山電廠電機課維運提醒日曆</span>」→ 進入「存取權限」勾選「<b>供公開使用</b>」（或於「與特定使用者共用」加入自己與課內同仁 Gmail），點「➕ 新增至 Google 日曆」即可永久追蹤！
+          </div>
+        </div>
+      </div>
+
+      <!-- 步驟 2：同步類別與自動同步開關 -->
+      <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-3 text-xs">
+        <div class="font-bold text-emerald-950">② 選擇要同步至 Google 日曆的項目類別</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="gcalKindPm" class="w-4 h-4 accent-emerald-600" checked>
+            <span class="font-bold text-slate-800">🔧 PM定檢項目（含指定日／完工狀態）</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="gcalKindRoutine" class="w-4 h-4 accent-emerald-600" checked>
+            <span class="font-bold text-slate-800">📋 每月固定行政例行作業</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="gcalKindProc" class="w-4 h-4 accent-emerald-600" checked>
+            <span class="font-bold text-slate-800">🛒 採購交貨日 / 開標日</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="gcalKindManual" class="w-4 h-4 accent-emerald-600" checked>
+            <span class="font-bold text-slate-800">📌 手動日期提醒（含多日區間）</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-purple-200 cursor-pointer sm:col-span-2">
+            <input type="checkbox" id="gcalKindOverhaul" class="w-4 h-4 accent-purple-600">
+            <span class="font-bold text-purple-900">🟣 機組大修排程（合併為連續全天行程；預設關閉，若全課日曆需顯示再勾選）</span>
+          </label>
+        </div>
+
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-white border border-emerald-300 cursor-pointer">
+          <input type="checkbox" id="gcalAutoSyncChk" class="w-4 h-4 mt-0.5 accent-emerald-600" checked>
+          <span class="text-slate-800 leading-relaxed"><b>⚡ 開啟即時自動同步：</b>在平台新增／編輯／刪除手動提醒、指定 PM 定檢日期、修改行政例行或採購交貨日時，自動背景寫入全課共用 Google 日曆（防重複比對）。</span>
+        </label>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" id="btnGcalSyncCurMonth" onclick="syncMonthToGoogleCalendar(calYear, calMonth)" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📆 立即同步本月（<span id="gcalSyncMonthLabel"></span>）</button>
+          <button type="button" id="btnGcalSyncThreeMonths" onclick="syncThreeMonthsToGoogleCalendar()" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs">🗓️ 同步前後 3 個月</button>
+        </div>
+        <div id="gcalSyncResultBox" class="hidden p-3 rounded-lg text-xs font-bold leading-relaxed"></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeGcalSyncModal()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">關閉</button>
       </div>
     </div>
   </div>
@@ -1108,7 +1231,15 @@
       memoTasks: [],
       quickMemos: [],
       calendarEvents: [],
-      workLogs: []
+      workLogs: [],
+      gcalConfig: {
+        calendarId: '',
+        calendarName: '尖山電廠電機課維運提醒日曆',
+        autoSync: true,
+        syncKinds: { pm: true, routine: true, proc: true, manual: true, overhaul: false },
+        lastSyncAt: '',
+        lastSyncSummary: ''
+      }
     };
     let pmFilter = 'all';
     let procFilter = '發包';
@@ -1719,6 +1850,31 @@
       }, err => {
         console.error('pm_meta 訂閱失敗:', err);
         showCloudSyncError('pm_meta', err);
+      }));
+
+      // 7.5 全課共用 Google 日曆串接設定（所有已核准同仁可讀取並點擊「新增至 Google 日曆」）
+      sharedUnsubs.push(db.collection('pm_meta').doc('gcal_config').onSnapshot(doc => {
+        if (doc.exists && doc.data()) {
+          const d = doc.data();
+          const prevKinds = (state.gcalConfig && state.gcalConfig.syncKinds) || {};
+          state.gcalConfig = {
+            calendarId: String(d.calendarId || '').trim(),
+            calendarName: String(d.calendarName || '尖山電廠電機課維運提醒日曆').trim() || '尖山電廠電機課維運提醒日曆',
+            autoSync: d.autoSync !== false,
+            syncKinds: {
+              pm: d.syncKinds && typeof d.syncKinds.pm === 'boolean' ? d.syncKinds.pm : (prevKinds.pm !== false),
+              routine: d.syncKinds && typeof d.syncKinds.routine === 'boolean' ? d.syncKinds.routine : (prevKinds.routine !== false),
+              proc: d.syncKinds && typeof d.syncKinds.proc === 'boolean' ? d.syncKinds.proc : (prevKinds.proc !== false),
+              manual: d.syncKinds && typeof d.syncKinds.manual === 'boolean' ? d.syncKinds.manual : (prevKinds.manual !== false),
+              overhaul: d.syncKinds && typeof d.syncKinds.overhaul === 'boolean' ? d.syncKinds.overhaul : Boolean(prevKinds.overhaul)
+            },
+            lastSyncAt: String(d.lastSyncAt || ''),
+            lastSyncSummary: String(d.lastSyncSummary || '')
+          };
+          if (typeof renderGcalFooter === 'function') renderGcalFooter();
+        }
+      }, err => {
+        console.warn('pm_meta/gcal_config 訂閱失敗:', err);
       }));
 
       // 8. 首頁每月維運與待辦提醒月曆（手動提醒事項）
@@ -2431,6 +2587,7 @@
       }
       state.appsScriptUrl = trimmed;
       pushState(trimmed ? '✅ 已綁定 Google 試算表 Apps Script 端點' : '已清除 Apps Script 端點');
+      if (typeof refreshGcalModalBoundUI === 'function') refreshGcalModalBoundUI();
       if (trimmed) syncPmFromSheet(true);
     }
 
@@ -2845,6 +3002,7 @@
       if (ok) {
         closePmScheduleModal();
         syncPmToSheet('updatePmItem', { prevCode: it.code, year: yr, item: it });
+        scheduleAutoSyncMonthToGcal(yr + 1911, targetMonth);
       }
     }
 
@@ -2937,7 +3095,10 @@
         summary: `${prev ? '修改' : '新增'}每月行政例行作業「${name}」(每月 ${execDay} 號)`,
         beforeData
       }, prev ? '✅ 已更新每月行政例行作業' : '✅ 已新增每月行政例行作業');
-      if (ok) closeRtModal();
+      if (ok) {
+        closeRtModal();
+        scheduleAutoSyncMonthToGcal(calYear, calMonth);
+      }
     }
 
     async function delRtItem(idx) {
@@ -3296,7 +3457,14 @@
         summary: `${prev ? '修改' : '新增'}${procType}「${title}」（${p.category}｜狀態：${p.status}）`,
         beforeData
       }, '✅ 採購資料已完整儲存');
-      if (ok) closeProcModal();
+      if (ok) {
+        closeProcModal();
+        const dueStr = parseFlexibleDate(p.dueDate);
+        if (dueStr) {
+          const [dy, dm] = dueStr.split('-');
+          scheduleAutoSyncMonthToGcal(Number(dy), Number(dm));
+        }
+      }
     }
     function closeProcModal() { document.getElementById('procModal').classList.add('hidden'); }
     async function deleteProc(idx, e) {
@@ -4909,6 +5077,7 @@
         `);
       }
       gridEl.innerHTML = cells.join('');
+      renderGcalFooter();
     }
 
     let currentCalModalDate = '';
@@ -4924,8 +5093,40 @@
       document.getElementById('calDayModalTitle').textContent = `📅 民國 ${rocYr} 年 ${mNum} 月 ${dNum} 日（${cleanDate}）`;
       resetCalEventForm(cleanDate);
       renderCalDayModalList(cleanDate);
+      const gcalHintEl = document.getElementById('calModalGcalHint');
+      if (gcalHintEl) {
+        const cfg = state.gcalConfig || {};
+        if (isAdminUser() && isValidAppsScriptUrl((state.appsScriptUrl || '').trim()) && cfg.calendarId && cfg.autoSync !== false) {
+          gcalHintEl.textContent = '📆 儲存時自動同步至全課共用 Google 日曆';
+          gcalHintEl.className = 'text-[11px] text-emerald-700 font-bold';
+        } else if (cfg.calendarId) {
+          gcalHintEl.textContent = '📆 儲存於雲端後，管理員可一鍵同步至全課 Google 日曆';
+          gcalHintEl.className = 'text-[11px] text-slate-500 font-bold';
+        } else {
+          gcalHintEl.textContent = '';
+        }
+      }
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+    }
+
+    function buildSingleGoogleCalTemplateUrl(title, startDate, endDate, details) {
+      const s = parseFlexibleDate(startDate);
+      if (!s) return '';
+      const rawE = parseFlexibleDate(endDate || startDate);
+      const e = (rawE && rawE >= s) ? rawE : s;
+      const eDt = new Date(e + 'T00:00:00');
+      eDt.setDate(eDt.getDate() + 1);
+      const nextYmd = formatDateYmd(eDt.getFullYear(), eDt.getMonth() + 1, eDt.getDate());
+      const dates = `${s.replace(/-/g, '')}/${nextYmd.replace(/-/g, '')}`;
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: String(title || '尖山電機課提醒'),
+        dates,
+        details: String(details || '尖山電廠電機課維運及管理平台'),
+        ctz: 'Asia/Taipei'
+      });
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
     }
 
     function renderCalDayModalList(dateStr) {
@@ -4941,42 +5142,61 @@
       listEl.innerHTML = evts.map(ev => {
         if (ev.kind === 'manual' && ev.rawEvent) {
           const safeId = escapeHtml(ev.id);
+          const gcalSingleUrl = buildSingleGoogleCalTemplateUrl(
+            `${ev.rawEvent.cat || '📌 一般提醒'} ${ev.rawEvent.title || ev.label}`,
+            ev.rawEvent.date || dateStr,
+            ev.rawEvent.endDate || ev.rawEvent.date || dateStr,
+            ev.rawEvent.detail || ev.sub || ''
+          );
           return `<div class="p-3 rounded-xl border ${ev.badge} flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="text-xs font-bold">${escapeHtml(ev.rawEvent.cat || '📌 一般提醒')} · ${escapeHtml(ev.rawEvent.title || ev.label)}</div>
               ${ev.isRange ? `<div class="text-[11px] font-mono-num font-bold opacity-85 mt-0.5">📆 提醒區間：${escapeHtml(ev.rangeText)}（第 ${ev.dayIdx}/${ev.totalDays} 天）</div>` : ''}
               ${ev.rawEvent.detail ? `<div class="text-[11px] opacity-85 mt-1 whitespace-pre-wrap">${escapeHtml(ev.rawEvent.detail)}</div>` : ''}
             </div>
-            <div class="flex gap-2 shrink-0 text-[11px]">
+            <div class="flex flex-wrap items-center justify-end gap-2 shrink-0 text-[11px]">
+              ${gcalSingleUrl ? `<a href="${escapeHtml(gcalSingleUrl)}" target="_blank" rel="noopener noreferrer" class="text-blue-700 font-bold hover:underline" title="將此單筆提醒加入個人 Google 日曆">📅 加到日曆</a>` : ''}
               <button type="button" onclick="editCalEvent('${safeId}')" class="text-sky-700 font-bold hover:underline">編輯</button>
               <button type="button" onclick="delCalEvent('${safeId}')" class="text-rose-700 font-bold hover:underline">刪除</button>
             </div>
           </div>`;
         }
         if (ev.kind === 'pm') {
+          const gcalSingleUrl = buildSingleGoogleCalTemplateUrl(`${ev.icon} ${ev.label}`, dateStr, dateStr, ev.sub || '');
           return `<div class="p-3 rounded-xl border ${ev.badge} flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="text-xs font-bold">${ev.icon} ${escapeHtml(ev.label)}</div>
               ${ev.sub ? `<div class="text-[11px] opacity-85 mt-0.5">${escapeHtml(ev.sub)}</div>` : ''}
             </div>
-            <button type="button" onclick="closeCalDayModal(); openPmScheduleModal(${ev.pmIdx}, ${ev.pmMonth})" class="px-2.5 py-1 rounded-lg bg-white/90 border border-current text-[11px] font-bold hover:bg-white shrink-0">✏️ 編輯排程</button>
+            <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+              ${gcalSingleUrl ? `<a href="${escapeHtml(gcalSingleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-white/90 border border-blue-300 text-blue-700 text-[11px] font-bold hover:bg-white" title="加入個人 Google 日曆">📅</a>` : ''}
+              <button type="button" onclick="closeCalDayModal(); openPmScheduleModal(${ev.pmIdx}, ${ev.pmMonth})" class="px-2.5 py-1 rounded-lg bg-white/90 border border-current text-[11px] font-bold hover:bg-white shrink-0">✏️ 編輯排程</button>
+            </div>
           </div>`;
         }
         if (ev.kind === 'routine') {
+          const gcalSingleUrl = buildSingleGoogleCalTemplateUrl(`${ev.icon} ${ev.label}`, dateStr, dateStr, ev.sub || '');
           return `<div class="p-3 rounded-xl border ${ev.badge} flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="text-xs font-bold">${ev.icon} ${escapeHtml(ev.label)}</div>
               ${ev.sub ? `<div class="text-[11px] opacity-85 mt-0.5">${escapeHtml(ev.sub)}</div>` : ''}
             </div>
-            <button type="button" onclick="closeCalDayModal(); openRtModal(${ev.rtIdx})" class="px-2.5 py-1 rounded-lg bg-white/90 border border-teal-400 text-teal-900 text-[11px] font-bold hover:bg-white shrink-0">✏️ 修改日期</button>
+            <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+              ${gcalSingleUrl ? `<a href="${escapeHtml(gcalSingleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-white/90 border border-blue-300 text-blue-700 text-[11px] font-bold hover:bg-white" title="加入個人 Google 日曆">📅</a>` : ''}
+              <button type="button" onclick="closeCalDayModal(); openRtModal(${ev.rtIdx})" class="px-2.5 py-1 rounded-lg bg-white/90 border border-teal-400 text-teal-900 text-[11px] font-bold hover:bg-white shrink-0">✏️ 修改日期</button>
+            </div>
           </div>`;
         }
+        const gcalSingleUrl = buildSingleGoogleCalTemplateUrl(`${ev.icon} ${ev.label}`, dateStr, dateStr, ev.sub || '');
         return `<div class="p-3 rounded-xl border ${ev.badge} flex items-start justify-between gap-2">
           <div class="min-w-0">
             <div class="text-xs font-bold">${ev.icon} ${escapeHtml(ev.label)}</div>
             ${ev.sub ? `<div class="text-[11px] opacity-85 mt-0.5">${escapeHtml(ev.sub)}</div>` : ''}
           </div>
-          <span class="text-[10px] font-bold opacity-70 shrink-0">自動連動</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${gcalSingleUrl ? `<a href="${escapeHtml(gcalSingleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-white/90 border border-blue-300 text-blue-700 text-[10px] font-bold hover:bg-white" title="加入個人 Google 日曆">📅 加到日曆</a>` : ''}
+            <span class="text-[10px] font-bold opacity-70">自動連動</span>
+          </div>
         </div>`;
       }).join('');
     }
@@ -5074,6 +5294,7 @@
       resetCalEventForm(displayDate);
       renderCalDayModalList(displayDate);
       renderDashboardCalendar();
+      autoSyncManualEventToGcal('upsert', nextLocal, prev);
     }
 
     async function delCalEvent(id) {
@@ -5094,11 +5315,619 @@
       const keepDate = currentCalModalDate || startDate;
       renderCalDayModalList(keepDate);
       renderDashboardCalendar();
+      autoSyncManualEventToGcal('delete', ev);
     }
 
     function closeCalDayModal() {
       const modal = document.getElementById('calDayModal');
       if (modal) modal.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 全課共用 Google 日曆串接、一鍵訂閱與即時／整月同步
+    // =========================================================================
+
+    let gcalEmbedVisible = false;
+    let gcalAutoSyncTimer = null;
+
+    function getSharedGcalSubscribeUrl(calId) {
+      const id = String(calId || (state.gcalConfig && state.gcalConfig.calendarId) || '').trim();
+      if (!id) return '';
+      return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(id)}`;
+    }
+
+    function getSharedGcalEmbedUrl(calId) {
+      const id = String(calId || (state.gcalConfig && state.gcalConfig.calendarId) || '').trim();
+      if (!id) return '';
+      return `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(id)}&ctz=Asia%2FTaipei&showTitle=0&showPrint=1&showTabs=1&showCalendars=0&hl=zh_TW`;
+    }
+
+    function renderGcalFooter() {
+      const cfg = state.gcalConfig || {};
+      const calId = String(cfg.calendarId || '').trim();
+      const calName = String(cfg.calendarName || '尖山電廠電機課維運提醒日曆').trim();
+      const statusEl = document.getElementById('gcalFooterStatus');
+      const toggleBtn = document.getElementById('btnToggleGcalEmbed');
+      const topSubBtn = document.getElementById('btnGcalSubscribeTop');
+      const footerSubBtn = document.getElementById('btnGcalSubscribeFooter');
+      const embedTitleEl = document.getElementById('gcalEmbedTitle');
+      const embedFrame = document.getElementById('gcalEmbedFrame');
+
+      if (calId) {
+        if (statusEl) {
+          statusEl.textContent = `📆 共用日曆：${calName}${cfg.lastSyncAt ? '｜最後同步 ' + cfg.lastSyncAt : ''}`;
+          statusEl.className = 'text-[11px] font-bold text-emerald-700';
+        }
+        if (toggleBtn) toggleBtn.classList.remove('hidden');
+        if (topSubBtn) topSubBtn.title = `將「${calName}」加入您的私人 Google 日曆追蹤`;
+        if (footerSubBtn) footerSubBtn.textContent = `➕ 新增至 Google 日曆（追蹤「${calName}」）`;
+        if (embedTitleEl) embedTitleEl.textContent = calName;
+        if (gcalEmbedVisible && embedFrame) {
+          const wantSrc = getSharedGcalEmbedUrl(calId);
+          if (embedFrame.src !== wantSrc) embedFrame.src = wantSrc;
+        }
+      } else {
+        if (statusEl) {
+          statusEl.textContent = isAdminUser()
+            ? '📆 尚未綁定共用日曆（點擊上方「📆 同步至 Google 日曆」一鍵建立）'
+            : '📆 管理員尚未綁定全課共用 Google 日曆';
+          statusEl.className = 'text-[11px] font-bold text-slate-500';
+        }
+        if (toggleBtn) toggleBtn.classList.add('hidden');
+        if (footerSubBtn) footerSubBtn.textContent = '➕ 新增至 Google 日曆（追蹤全課共用日曆）';
+        const wrap = document.getElementById('gcalEmbedWrap');
+        if (wrap) wrap.classList.add('hidden');
+        gcalEmbedVisible = false;
+      }
+    }
+
+    function openSharedGoogleCalendarSubscribe() {
+      const calId = String((state.gcalConfig && state.gcalConfig.calendarId) || '').trim();
+      if (!calId) {
+        if (isAdminUser()) {
+          openGcalSyncModal();
+          showToast('請先點選「✨ 一鍵建立／綁定全課共用日曆」完成串接');
+        } else {
+          alert('管理員尚未完成全課共用 Google 日曆綁定，請聯繫管理員於儀表板點選「📆 同步至 Google 日曆」設定後再訂閱。');
+        }
+        return;
+      }
+      const url = getSharedGcalSubscribeUrl(calId);
+      window.open(url, '_blank', 'noopener');
+    }
+
+    function toggleGcalEmbedPreview(forceState) {
+      const calId = String((state.gcalConfig && state.gcalConfig.calendarId) || '').trim();
+      if (!calId) return;
+      const wrap = document.getElementById('gcalEmbedWrap');
+      const btn = document.getElementById('btnToggleGcalEmbed');
+      const frame = document.getElementById('gcalEmbedFrame');
+      if (!wrap) return;
+      gcalEmbedVisible = (typeof forceState === 'boolean') ? forceState : !gcalEmbedVisible;
+      if (gcalEmbedVisible) {
+        wrap.classList.remove('hidden');
+        if (frame) {
+          const wantSrc = getSharedGcalEmbedUrl(calId);
+          if (frame.src !== wantSrc) frame.src = wantSrc;
+        }
+        if (btn) btn.textContent = '📺 收合 Google 日曆檢視';
+      } else {
+        wrap.classList.add('hidden');
+        if (btn) btn.textContent = '📺 展開 Google 日曆檢視';
+      }
+    }
+
+    async function postAppsScriptJson(baseUrl, bodyObj) {
+      const resp = await fetch(baseUrl, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          ...bodyObj,
+          actorEmail: currentUserEmail || '',
+          role: currentUserRole || ''
+        })
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status} ${resp.statusText || ''}`.trim());
+      }
+      const text = await resp.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error('Apps Script 回傳非 JSON（請確認已更新 gas/程式碼.gs 並建立新版本部署，且存取權限設為「所有人」）');
+      }
+      if (!data || !data.ok) {
+        const errMsg = (data && data.error) || 'Apps Script 執行失敗';
+        if (String(errMsg).includes('Unsupported action')) {
+          throw new Error('Apps Script 尚未更新至支援 Google 日曆的版本（請將最新的 gas/程式碼.gs 貼入 Apps Script，點「部署 → 管理部署作業 → 編輯 → 建立新版本」重新部署）。');
+        }
+        throw new Error(errMsg);
+      }
+      return data;
+    }
+
+    async function saveGcalConfigToFirestore(nextPatch, showSuccessToast = false) {
+      const prev = state.gcalConfig || {};
+      const prevKinds = prev.syncKinds || {};
+      const patchKinds = (nextPatch && nextPatch.syncKinds) || {};
+      const merged = {
+        calendarId: String(nextPatch.calendarId !== undefined ? nextPatch.calendarId : (prev.calendarId || '')).trim(),
+        calendarName: String(nextPatch.calendarName !== undefined ? nextPatch.calendarName : (prev.calendarName || '尖山電廠電機課維運提醒日曆')).trim() || '尖山電廠電機課維運提醒日曆',
+        autoSync: nextPatch.autoSync !== undefined ? Boolean(nextPatch.autoSync) : (prev.autoSync !== false),
+        syncKinds: {
+          pm: patchKinds.pm !== undefined ? Boolean(patchKinds.pm) : (prevKinds.pm !== false),
+          routine: patchKinds.routine !== undefined ? Boolean(patchKinds.routine) : (prevKinds.routine !== false),
+          proc: patchKinds.proc !== undefined ? Boolean(patchKinds.proc) : (prevKinds.proc !== false),
+          manual: patchKinds.manual !== undefined ? Boolean(patchKinds.manual) : (prevKinds.manual !== false),
+          overhaul: patchKinds.overhaul !== undefined ? Boolean(patchKinds.overhaul) : Boolean(prevKinds.overhaul)
+        },
+        lastSyncAt: String(nextPatch.lastSyncAt !== undefined ? nextPatch.lastSyncAt : (prev.lastSyncAt || '')),
+        lastSyncSummary: String(nextPatch.lastSyncSummary !== undefined ? nextPatch.lastSyncSummary : (prev.lastSyncSummary || '')),
+        updatedAt: formatPmTimestamp(),
+        updatedBy: currentUserEmail || ''
+      };
+      state.gcalConfig = merged;
+      await setDoc(db.collection('pm_meta').doc('gcal_config'), cleanForFirestore(merged));
+      renderGcalFooter();
+      refreshGcalModalBoundUI();
+      if (showSuccessToast) showToast('✅ 已儲存全課共用 Google 日曆設定');
+      return merged;
+    }
+
+    function readGcalModalKinds() {
+      return {
+        pm: Boolean((document.getElementById('gcalKindPm') || {}).checked),
+        routine: Boolean((document.getElementById('gcalKindRoutine') || {}).checked),
+        proc: Boolean((document.getElementById('gcalKindProc') || {}).checked),
+        manual: Boolean((document.getElementById('gcalKindManual') || {}).checked),
+        overhaul: Boolean((document.getElementById('gcalKindOverhaul') || {}).checked)
+      };
+    }
+
+    function refreshGcalModalBoundUI() {
+      const cfg = state.gcalConfig || {};
+      const calId = String(cfg.calendarId || '').trim();
+      const calName = String(cfg.calendarName || '尖山電廠電機課維運提醒日曆').trim();
+      const gasHint = document.getElementById('gcalGasUrlHint');
+      if (gasHint) {
+        const url = (state.appsScriptUrl || '').trim();
+        gasHint.innerHTML = isValidAppsScriptUrl(url)
+          ? `<span class="text-emerald-700 font-bold">✅ 已綁定 Apps Script：</span>${escapeHtml(url)}`
+          : `<span class="text-rose-700 font-bold">⚠️ 尚未綁定 Apps Script /exec 網址，請先點右側「⚙️ 檢查／設定 Apps Script API」填入您的程式碼.gs 部署網址。</span>`;
+      }
+      const boundBox = document.getElementById('gcalBoundBox');
+      const urlText = document.getElementById('gcalSubscribeUrlText');
+      const guideName = document.getElementById('gcalShareGuideName');
+      if (boundBox) {
+        if (calId) {
+          boundBox.classList.remove('hidden');
+          if (urlText) urlText.textContent = getSharedGcalSubscribeUrl(calId);
+          if (guideName) guideName.textContent = calName;
+        } else {
+          boundBox.classList.add('hidden');
+        }
+      }
+    }
+
+    function openGcalSyncModal() {
+      if (!isAdminUser()) return;
+      const modal = document.getElementById('gcalSyncModal');
+      if (!modal) return;
+      const cfg = state.gcalConfig || {};
+      const kinds = cfg.syncKinds || {};
+      const nameEl = document.getElementById('gcalNameInput');
+      const idEl = document.getElementById('gcalIdInput');
+      if (nameEl) nameEl.value = cfg.calendarName || '尖山電廠電機課維運提醒日曆';
+      if (idEl) idEl.value = cfg.calendarId || '';
+      const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = Boolean(val); };
+      setChk('gcalKindPm', kinds.pm !== false);
+      setChk('gcalKindRoutine', kinds.routine !== false);
+      setChk('gcalKindProc', kinds.proc !== false);
+      setChk('gcalKindManual', kinds.manual !== false);
+      setChk('gcalKindOverhaul', Boolean(kinds.overhaul));
+      setChk('gcalAutoSyncChk', cfg.autoSync !== false);
+
+      const mLabel = document.getElementById('gcalSyncMonthLabel');
+      if (mLabel) mLabel.textContent = `民國 ${calYear - 1911} 年 ${calMonth} 月`;
+      const resBox = document.getElementById('gcalSyncResultBox');
+      if (resBox) {
+        if (cfg.lastSyncSummary) {
+          resBox.classList.remove('hidden');
+          resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-white border border-emerald-200 text-emerald-800';
+          resBox.textContent = `上次同步（${cfg.lastSyncAt || '-'}）：${cfg.lastSyncSummary}`;
+        } else {
+          resBox.classList.add('hidden');
+        }
+      }
+      refreshGcalModalBoundUI();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeGcalSyncModal() {
+      const modal = document.getElementById('gcalSyncModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function copyGcalSubscribeUrl() {
+      const url = getSharedGcalSubscribeUrl();
+      if (!url) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('📋 已複製全課共用 Google 日曆訂閱連結！'));
+      } else {
+        prompt('請複製下方訂閱連結：', url);
+      }
+    }
+
+    async function saveGcalConfigFromModal(showSuccessToast = false) {
+      if (!isAdminUser()) return null;
+      const calendarName = String((document.getElementById('gcalNameInput') || {}).value || '').trim() || '尖山電廠電機課維運提醒日曆';
+      const calendarId = String((document.getElementById('gcalIdInput') || {}).value || '').trim();
+      const autoSync = Boolean((document.getElementById('gcalAutoSyncChk') || {}).checked);
+      const syncKinds = readGcalModalKinds();
+      return await saveGcalConfigToFirestore({ calendarName, calendarId, autoSync, syncKinds }, showSuccessToast);
+    }
+
+    async function initSharedGoogleCalendar() {
+      if (!isAdminUser()) return;
+      const url = (state.appsScriptUrl || '').trim();
+      if (!isValidAppsScriptUrl(url)) {
+        alert('請先點選右上角「⚙️ 檢查／設定 Apps Script API」，填入您部署的程式碼.gs /exec 網址。');
+        return;
+      }
+      const btn = document.getElementById('btnGcalInitShared');
+      const origText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在連線 Google 日曆...'; }
+      try {
+        const calendarName = String((document.getElementById('gcalNameInput') || {}).value || '').trim() || '尖山電廠電機課維運提醒日曆';
+        const calendarId = String((document.getElementById('gcalIdInput') || {}).value || '').trim();
+        const data = await postAppsScriptJson(url, {
+          action: 'initSharedCalendar',
+          calendarName,
+          calendarId
+        });
+        const idEl = document.getElementById('gcalIdInput');
+        const nameEl = document.getElementById('gcalNameInput');
+        if (idEl) idEl.value = data.calendarId || '';
+        if (nameEl && data.name) nameEl.value = data.name;
+        await saveGcalConfigFromModal(false);
+        showToast(data.created ? `✅ 已自動建立全課共用日曆「${data.name}」並完成綁定！` : `✅ 已綁定全課共用日曆「${data.name}」！`);
+      } catch (err) {
+        alert('建立／綁定全課共用 Google 日曆失敗：\n\n' + (err && err.message ? err.message : err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origText; }
+      }
+    }
+
+    function buildGoogleCalSyncEventsForMonth(yearAd, month, syncKinds) {
+      const kinds = syncKinds || (state.gcalConfig && state.gcalConfig.syncKinds) || { pm: true, routine: true, proc: true, manual: true, overhaul: false };
+      const rocYear = yearAd - 1911;
+      const yKey = String(rocYear);
+      const mKey = String(month);
+      const monthPrefix = `${yearAd}-${String(month).padStart(2, '0')}-`;
+      const daysInMonth = new Date(yearAd, month, 0).getDate();
+      const monthStartStr = formatDateYmd(yearAd, month, 1);
+      const monthEndStr = formatDateYmd(yearAd, month, daysInMonth);
+      const out = [];
+
+      // 1. PM定檢項目
+      if (kinds.pm !== false) {
+        (state.pmItems || []).forEach((it, idx) => {
+          const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
+          const comp = (it.completedAtByYear && it.completedAtByYear[yKey]) || {};
+          const v = sch[mKey] || sch[month] || '';
+          const schedDate = getPmScheduledDateForMonth(it, rocYear, month);
+          if (!(v === 'V' || v === 'O' || (schedDate && schedDate.startsWith(monthPrefix)))) return;
+          const effStatus = (v === 'O' || v === 'V') ? v : 'V';
+          const ts = comp[mKey] || comp[month] || '';
+          let displayDate = '';
+          if (schedDate && schedDate.startsWith(monthPrefix)) displayDate = schedDate;
+          else if (effStatus === 'O' && ts) {
+            const tm = ts.match(/^(\d{2})\/(\d{2})/);
+            if (tm && Number(tm[1]) === month) {
+              displayDate = formatDateYmd(yearAd, month, Math.min(daysInMonth, Math.max(1, Number(tm[2]))));
+            }
+          }
+          if (!displayDate) displayDate = monthStartStr;
+          const isO = effStatus === 'O';
+          const descLines = [
+            `類別：PM定檢（${isO ? '已完工 O' : '待辦 V'}）`,
+            it.code ? `編號：${it.code}` : '',
+            it.owner ? `負責人：${it.owner}` : '',
+            isO && ts ? `完工時間：${ts}` : '',
+            it.note ? `備註：${it.note}` : ''
+          ].filter(Boolean);
+          out.push({
+            uid: `pm_${rocYear}_${month}_${String(it.code || it._id || idx).replace(/\s+/g, '_')}`,
+            kind: 'pm',
+            status: effStatus,
+            title: `${isO ? '✅' : '🔧'} PM(${effStatus}) ${it.name || ''}`,
+            startDate: displayDate,
+            endDate: displayDate,
+            description: descLines.join('\n')
+          });
+        });
+      }
+
+      // 2. 每月固定行政例行作業
+      if (kinds.routine !== false) {
+        (state.routines || []).forEach((r, idx) => {
+          const execDay = Math.min(daysInMonth, Math.max(1, Number(r.execDay) || 1));
+          const dStr = formatDateYmd(yearAd, month, execDay);
+          const descLines = [
+            `類別：每月固定行政例行作業`,
+            `期限：${r.dueDay || '每月'}`,
+            `狀態：${r.status || '待辦'}`,
+            r.path ? `路徑／說明：${r.path}` : ''
+          ].filter(Boolean);
+          out.push({
+            uid: `rt_${rocYear}_${month}_${String(r._id || r.seq || idx).replace(/\s+/g, '_')}`,
+            kind: 'routine',
+            title: `📋 行政例行：${r.name || ''}`,
+            startDate: dStr,
+            endDate: dStr,
+            description: descLines.join('\n')
+          });
+        });
+      }
+
+      // 3. 採購交貨日 / 開標日
+      if (kinds.proc !== false) {
+        (state.procurements || []).forEach((p, idx) => {
+          const pKey = String(p._id || p.id || idx).replace(/\s+/g, '_');
+          const dueStr = parseFlexibleDate(p.dueDate);
+          if (dueStr && dueStr.startsWith(monthPrefix)) {
+            const descLines = [
+              `類別：${p.type || '採購案件'}`,
+              `狀態：${p.status || ''}`,
+              `負責人：${p.owner || '未指派'}`,
+              p.vendor ? `廠商：${p.vendor}` : '',
+              p.note ? `備註：${p.note}` : ''
+            ].filter(Boolean);
+            out.push({
+              uid: `proc_${pKey}_due`,
+              kind: 'proc',
+              title: `${p.type === '發包採購' ? '📂 發包' : '🛒 交貨'}：${p.title || ''}`,
+              startDate: dueStr,
+              endDate: dueStr,
+              description: descLines.join('\n')
+            });
+          }
+          const bidMatch = String(p.note || '').match(/開標[^0-9]{0,6}(\d{2,4}[-\/]\d{1,2}[-\/]\d{1,2})/);
+          if (bidMatch) {
+            const bidStr = parseFlexibleDate(bidMatch[1]);
+            if (bidStr && bidStr.startsWith(monthPrefix) && bidStr !== dueStr) {
+              out.push({
+                uid: `proc_${pKey}_bid`,
+                kind: 'proc_bid',
+                title: `📢 開標：${p.title || ''}`,
+                startDate: bidStr,
+                endDate: bidStr,
+                description: `狀態：${p.status || ''}\n負責人：${p.owner || '未指派'}${p.note ? '\n備註：' + p.note : ''}`
+              });
+            }
+          }
+        });
+      }
+
+      // 4. 手動新增日期提醒（合併為完整多日連續全天行程）
+      if (kinds.manual !== false) {
+        (state.calendarEvents || []).forEach(ev => {
+          const startStr = parseFlexibleDate(ev.date);
+          if (!startStr) return;
+          const rawEnd = parseFlexibleDate(ev.endDate);
+          const endStr = (rawEnd && rawEnd >= startStr) ? rawEnd : startStr;
+          if (endStr < monthStartStr || startStr > monthEndStr) return;
+          const docId = String(ev._id || ev.id || '');
+          if (!docId) return;
+          const cat = ev.cat || '📌 一般提醒';
+          const icon = cat.split(' ')[0] || '📌';
+          out.push({
+            uid: `cal_${docId}`,
+            kind: 'manual',
+            cat,
+            title: `${icon} ${ev.title || ''}`,
+            startDate: startStr,
+            endDate: endStr,
+            description: [`類型：${cat}`, ev.detail || ''].filter(Boolean).join('\n')
+          });
+        });
+      }
+
+      // 5. 機組大修排程（僅管理員且主動勾選時，合併為連續全天行程）
+      if (kinds.overhaul && isAdminUser()) {
+        const oh = state.overhaul || {};
+        const ohStart = parseFlexibleDate(oh.startDate);
+        const ohEnd = parseFlexibleDate(oh.endDate);
+        if (ohStart && ohEnd && ohStart <= ohEnd && !(ohEnd < monthStartStr || ohStart > monthEndStr)) {
+          out.push({
+            uid: `oh_${ohStart}_${ohEnd}`,
+            kind: 'overhaul',
+            title: `🟣 ${oh.unit || '機組'} 大修排程（${oh.days || ''}）`,
+            startDate: ohStart,
+            endDate: ohEnd,
+            description: `機組：${oh.unit || ''}\n工期：${oh.days || ''}\n區間：${ohStart} ~ ${ohEnd}`
+          });
+        }
+      }
+
+      return { rangeStart: monthStartStr, rangeEnd: monthEndStr, events: out };
+    }
+
+    async function syncMonthToGoogleCalendar(yearAd, month, silent = false) {
+      if (!isAdminUser()) return null;
+      const url = (state.appsScriptUrl || '').trim();
+      if (!isValidAppsScriptUrl(url)) {
+        if (!silent) alert('尚未綁定 Google Apps Script /exec 網址，請先點「⚙️ 檢查／設定 Apps Script API」設定。');
+        return null;
+      }
+      const btn = document.getElementById('btnGcalSyncCurMonth');
+      const resBox = document.getElementById('gcalSyncResultBox');
+      const origText = btn ? btn.innerHTML : '';
+      if (!silent) {
+        const modal = document.getElementById('gcalSyncModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          await saveGcalConfigFromModal(false);
+        }
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ 同步中，請稍候...'; }
+      }
+      try {
+        const cfg = state.gcalConfig || {};
+        const { rangeStart, rangeEnd, events } = buildGoogleCalSyncEventsForMonth(yearAd, month, cfg.syncKinds);
+        const data = await postAppsScriptJson(url, {
+          action: 'syncCalendarEvents',
+          mode: 'syncRange',
+          calendarId: cfg.calendarId || '',
+          calendarName: cfg.calendarName || '尖山電廠電機課維運提醒日曆',
+          rangeStart,
+          rangeEnd,
+          events
+        });
+        const summary = `民國 ${yearAd - 1911} 年 ${month} 月共 ${data.total} 筆（新增 ${data.created}、更新 ${data.updated}、未變動 ${data.unchanged}、清除已刪 ${data.deleted}）`;
+        const nowTs = formatPmTimestamp();
+        await saveGcalConfigToFirestore({
+          calendarId: data.calendarId || cfg.calendarId || '',
+          calendarName: data.name || cfg.calendarName || '尖山電廠電機課維運提醒日曆',
+          lastSyncAt: nowTs,
+          lastSyncSummary: summary
+        }, false);
+        const idEl = document.getElementById('gcalIdInput');
+        if (idEl && data.calendarId) idEl.value = data.calendarId;
+        if (resBox && !silent) {
+          resBox.classList.remove('hidden');
+          resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-white border border-emerald-300 text-emerald-800';
+          resBox.textContent = `✅ 同步完成！${summary}`;
+        }
+        if (!silent) showToast(`📆 已同步至 Google 日曆：新增 ${data.created}、更新 ${data.updated} 筆`);
+        return data;
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        if (resBox && !silent) {
+          resBox.classList.remove('hidden');
+          resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-rose-50 border border-rose-300 text-rose-800';
+          resBox.textContent = `❌ 同步失敗：${msg}`;
+        }
+        if (!silent) alert('同步至 Google 日曆失敗：\n\n' + msg);
+        else console.warn('背景自動同步 Google 日曆失敗:', err);
+        return null;
+      } finally {
+        if (!silent && btn) { btn.disabled = false; btn.innerHTML = origText; }
+      }
+    }
+
+    async function syncThreeMonthsToGoogleCalendar() {
+      if (!isAdminUser()) return;
+      const url = (state.appsScriptUrl || '').trim();
+      if (!isValidAppsScriptUrl(url)) {
+        alert('尚未綁定 Google Apps Script /exec 網址，請先點「⚙️ 檢查／設定 Apps Script API」設定。');
+        return;
+      }
+      const btn = document.getElementById('btnGcalSyncThreeMonths');
+      const resBox = document.getElementById('gcalSyncResultBox');
+      const origText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在同步 3 個月...'; }
+      try {
+        await saveGcalConfigFromModal(false);
+        const targets = [-1, 0, 1].map(offset => {
+          const dt = new Date(calYear, calMonth - 1 + offset, 1);
+          return { y: dt.getFullYear(), m: dt.getMonth() + 1 };
+        });
+        let totCreated = 0, totUpdated = 0, totUnchanged = 0, totDeleted = 0, totAll = 0;
+        for (const t of targets) {
+          const res = await syncMonthToGoogleCalendar(t.y, t.m, true);
+          if (!res) throw new Error(`同步 ${t.y}/${t.m} 失敗，請確認 Apps Script 已更新並重新部署`);
+          totCreated += Number(res.created || 0);
+          totUpdated += Number(res.updated || 0);
+          totUnchanged += Number(res.unchanged || 0);
+          totDeleted += Number(res.deleted || 0);
+          totAll += Number(res.total || 0);
+        }
+        const summary = `前後 3 個月共 ${totAll} 筆（新增 ${totCreated}、更新 ${totUpdated}、未變動 ${totUnchanged}、清除已刪 ${totDeleted}）`;
+        await saveGcalConfigToFirestore({ lastSyncAt: formatPmTimestamp(), lastSyncSummary: summary }, false);
+        if (resBox) {
+          resBox.classList.remove('hidden');
+          resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-white border border-emerald-300 text-emerald-800';
+          resBox.textContent = `✅ 3 個月同步完成！${summary}`;
+        }
+        showToast(`🗓️ 已完成前後 3 個月同步（新增 ${totCreated}、更新 ${totUpdated} 筆）`);
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        if (resBox) {
+          resBox.classList.remove('hidden');
+          resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-rose-50 border border-rose-300 text-rose-800';
+          resBox.textContent = `❌ 同步失敗：${msg}`;
+        }
+        alert('同步前後 3 個月失敗：\n\n' + msg);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origText; }
+      }
+    }
+
+    async function autoSyncManualEventToGcal(op, ev, prevEv) {
+      if (!isAdminUser()) return;
+      const cfg = state.gcalConfig || {};
+      const url = (state.appsScriptUrl || '').trim();
+      if (!isValidAppsScriptUrl(url) || !cfg.calendarId || cfg.autoSync === false) return;
+      if (cfg.syncKinds && cfg.syncKinds.manual === false) return;
+      const docId = String((ev && (ev._id || ev.id)) || '');
+      if (!docId) return;
+      try {
+        if (op === 'delete') {
+          await postAppsScriptJson(url, {
+            action: 'syncCalendarEvents',
+            mode: 'deleteOne',
+            calendarId: cfg.calendarId,
+            uid: `cal_${docId}`,
+            startDate: parseFlexibleDate(ev.date) || '',
+            endDate: parseFlexibleDate(ev.endDate || ev.date) || ''
+          });
+          showToast('📆 已同步自 Google 日曆移除');
+          return;
+        }
+        const cat = ev.cat || '📌 一般提醒';
+        const icon = cat.split(' ')[0] || '📌';
+        await postAppsScriptJson(url, {
+          action: 'syncCalendarEvents',
+          mode: 'upsertOne',
+          calendarId: cfg.calendarId,
+          prevStartDate: prevEv ? parseFlexibleDate(prevEv.date) : '',
+          prevEndDate: prevEv ? parseFlexibleDate(prevEv.endDate || prevEv.date) : '',
+          event: {
+            uid: `cal_${docId}`,
+            kind: 'manual',
+            cat,
+            title: `${icon} ${ev.title || ''}`,
+            startDate: parseFlexibleDate(ev.date),
+            endDate: parseFlexibleDate(ev.endDate || ev.date),
+            description: [`類型：${cat}`, ev.detail || ''].filter(Boolean).join('\n')
+          }
+        });
+        await saveGcalConfigToFirestore({
+          lastSyncAt: formatPmTimestamp(),
+          lastSyncSummary: `自動同步「${ev.title || ''}」`
+        }, false);
+        showToast('📆 已自動同步至全課共用 Google 日曆');
+      } catch (err) {
+        console.warn('背景同步手動提醒至 Google 日曆失敗（已安全保存於 Firestore）:', err);
+      }
+    }
+
+    function scheduleAutoSyncMonthToGcal(yearAd, month) {
+      if (!isAdminUser()) return;
+      const cfg = state.gcalConfig || {};
+      const url = (state.appsScriptUrl || '').trim();
+      if (!isValidAppsScriptUrl(url) || !cfg.calendarId || cfg.autoSync === false) return;
+      const targetY = Number(yearAd) || calYear;
+      const targetM = Number(month) || calMonth;
+      if (gcalAutoSyncTimer) clearTimeout(gcalAutoSyncTimer);
+      gcalAutoSyncTimer = setTimeout(() => {
+        gcalAutoSyncTimer = null;
+        syncMonthToGoogleCalendar(targetY, targetM, true);
+      }, 900);
     }
 
     function renderDashboard() {

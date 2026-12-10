@@ -7,11 +7,14 @@
  * 2. PM定檢萬年曆 動態讀取與 CRUD：自動定位「📋 二、每月固定行政例行作業」上方區塊，絕不動到每月行政例行作業與危險津貼人資預報功能。
  * 3. 點選 O（完工）自動記錄完工時間（格式：MM/DD HH:mm，如 12/06 14:30），同步寫入對應月份格與「完成日期」欄；取消 O 切回 V 則自動清除該次完工時間。
  * 4. 設備圖面及庫位：提供 linkDriveImages() 自動比對 Google Drive「尖山電機課備品圖庫」資料夾內的 .jpg 圖片並轉換為可嵌入網頁預覽網址，以及 getEquipments API。
+ * 5. 全課共用 Google 日曆串接：提供 initSharedCalendar、getCalendarInfo、syncCalendarEvents（支援單筆即時同步與整月防重複完整同步），讓全課同仁一鍵「新增至 Google 日曆」追蹤。
  */
 
 const PM_SHEET_NAME = '📅 定檢與例行作業追蹤';
 const EQ_SHEET_NAME = '設備圖面及庫位';
 const DRIVE_IMAGE_FOLDER_NAME = '尖山電機課備品圖庫';
+const SHARED_CALENDAR_NAME = '尖山電廠電機課維運提醒日曆';
+const SHARED_CALENDAR_ID = ''; // 選填：可留空由系統自動建立並記錄於 ScriptProperties，或直接填入既有 Google 日曆 ID（如 xxx@group.calendar.google.com）
 const ROUTINE_SECTION_MARKER = '每月固定行政例行作業';
 const ADMIN_EMAILS = ['rayyyy23@gmail.com'];
 const PM_DATA_START_ROW = 12; // 第 11 列為表頭，第 12 列起為 PM定檢項目
@@ -158,7 +161,10 @@ function doGet(e) {
   try {
     const action = String(params.action || 'getPmItems');
     if (action === 'ping') {
-      return jsonOut_({ ok: true, title: 'PM定檢萬年曆與設備圖庫 API', sheet: PM_SHEET_NAME, eqSheet: EQ_SHEET_NAME, version: '2.3' }, cb);
+      return jsonOut_({ ok: true, title: 'PM定檢萬年曆、設備圖庫與 Google 日曆 API', sheet: PM_SHEET_NAME, eqSheet: EQ_SHEET_NAME, version: '2.4' }, cb);
+    }
+    if (action === 'getCalendarInfo') {
+      return jsonOut_(handleGetCalendarInfo_(params.calendarId || ''), cb);
     }
     if (action === 'getPmItems') {
       const sheet = getPmSheet_();
@@ -222,6 +228,13 @@ function doPost(e) {
     const body = JSON.parse(raw);
     const action = String(body.action || '');
     assertAdmin_(body);
+
+    if (action === 'initSharedCalendar') {
+      return jsonOut_(handleInitSharedCalendar_(body));
+    }
+    if (action === 'syncCalendarEvents') {
+      return jsonOut_(handleSyncCalendarEvents_(body));
+    }
 
     const sheet = getPmSheet_();
     if (action === 'togglePmCell') {
@@ -576,8 +589,367 @@ function handleGetEquipments_() {
   return { ok: true, count: items.length, items: items };
 }
 
+// =========================================================================
+// 全課共用 Google 日曆串接（CalendarApp）
+// =========================================================================
+
+function parseYmdDate_(ymdStr) {
+  const m = String(ymdStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0);
+}
+
+function addDays_(dateObj, days) {
+  return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + Number(days || 0), 0, 0, 0);
+}
+
+function formatYmd_(dateObj) {
+  return Utilities.formatDate(dateObj, 'Asia/Taipei', 'yyyy-MM-dd');
+}
+
+function buildCalendarLinks_(calendarId) {
+  const id = String(calendarId || '').trim();
+  if (!id) return { subscribeUrl: '', embedUrl: '' };
+  return {
+    subscribeUrl: 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(id),
+    embedUrl: 'https://calendar.google.com/calendar/embed?src=' + encodeURIComponent(id) + '&ctz=Asia%2FTaipei'
+  };
+}
+
+function getOrCreateSharedCalendar_(explicitId, createIfMissing, customName) {
+  const props = PropertiesService.getScriptProperties();
+  const targetName = String(customName || props.getProperty('SHARED_CALENDAR_NAME') || SHARED_CALENDAR_NAME).trim() || SHARED_CALENDAR_NAME;
+  const candidateId = String(explicitId || SHARED_CALENDAR_ID || props.getProperty('SHARED_CALENDAR_ID') || '').trim();
+
+  let cal = null;
+  let created = false;
+  if (candidateId) {
+    cal = CalendarApp.getCalendarById(candidateId);
+    if (!cal && explicitId) {
+      throw new Error('找不到指定的 Google 日曆 ID（請確認該日曆屬於目前 Apps Script 執行帳號或已授與變更權限）：' + candidateId);
+    }
+  }
+  if (!cal && createIfMissing) {
+    const existingList = CalendarApp.getCalendarsByName(targetName);
+    if (existingList && existingList.length > 0) {
+      cal = existingList[0];
+    } else {
+      cal = CalendarApp.createCalendar(targetName, {
+        summary: '尖山發電廠電機課維運及管理平台自動同步之全課共用日曆（PM定檢、行政例行、採購交貨／開標、手動提醒事項）',
+        timeZone: 'Asia/Taipei',
+        color: '#0284c7'
+      });
+      created = true;
+    }
+  }
+  if (!cal) {
+    return {
+      ok: true,
+      configured: false,
+      calendar: null,
+      calendarId: '',
+      name: targetName,
+      subscribeUrl: '',
+      embedUrl: '',
+      created: false
+    };
+  }
+  const calId = cal.getId();
+  const calName = cal.getName() || targetName;
+  props.setProperty('SHARED_CALENDAR_ID', calId);
+  props.setProperty('SHARED_CALENDAR_NAME', calName);
+  const links = buildCalendarLinks_(calId);
+  return {
+    ok: true,
+    configured: true,
+    calendar: cal,
+    calendarId: calId,
+    name: calName,
+    subscribeUrl: links.subscribeUrl,
+    embedUrl: links.embedUrl,
+    created: created
+  };
+}
+
+function handleGetCalendarInfo_(explicitId) {
+  const info = getOrCreateSharedCalendar_(explicitId, false, '');
+  return {
+    ok: true,
+    configured: info.configured,
+    calendarId: info.calendarId,
+    name: info.name,
+    subscribeUrl: info.subscribeUrl,
+    embedUrl: info.embedUrl
+  };
+}
+
+function handleInitSharedCalendar_(body) {
+  const explicitId = String((body && body.calendarId) || '').trim();
+  const customName = String((body && body.calendarName) || '').trim();
+  const info = getOrCreateSharedCalendar_(explicitId, true, customName);
+  return {
+    ok: true,
+    configured: true,
+    created: info.created,
+    calendarId: info.calendarId,
+    name: info.name,
+    subscribeUrl: info.subscribeUrl,
+    embedUrl: info.embedUrl
+  };
+}
+
+function getEventJianshanUid_(ev) {
+  try {
+    const tagVal = ev.getTag('jianshan_uid');
+    if (tagVal) return String(tagVal);
+  } catch (e) {}
+  const desc = String(ev.getDescription() || '');
+  const m = desc.match(/\[jianshan-uid:([^\]]+)\]/);
+  return m ? m[1] : '';
+}
+
+function applyEventColor_(ev, kind, status, cat) {
+  try {
+    const k = String(kind || '');
+    const c = String(cat || '');
+    let color = CalendarApp.EventColor.BLUE;
+    if (k === 'pm') {
+      color = String(status || '').toUpperCase() === 'O' ? CalendarApp.EventColor.GREEN : CalendarApp.EventColor.ORANGE;
+    } else if (k === 'routine') {
+      color = CalendarApp.EventColor.CYAN;
+    } else if (k === 'overhaul') {
+      color = CalendarApp.EventColor.MAUVE;
+    } else if (k === 'proc' || k === 'proc_bid') {
+      color = CalendarApp.EventColor.RED;
+    } else if (k === 'manual') {
+      if (c.indexOf('停電') !== -1) color = CalendarApp.EventColor.RED;
+      else if (c.indexOf('試驗') !== -1) color = CalendarApp.EventColor.GRAPE;
+      else if (c.indexOf('交辦') !== -1) color = CalendarApp.EventColor.CYAN;
+      else color = CalendarApp.EventColor.BLUE;
+    }
+    ev.setColor(color);
+  } catch (e) {}
+}
+
+function buildEventDescription_(rawDesc, uid) {
+  const base = String(rawDesc || '').trim();
+  const marker = '[jianshan-uid:' + uid + ']';
+  if (base.indexOf(marker) !== -1) return base;
+  return (base ? base + '\n\n' : '') + '---\n尖山電廠電機課維運管理平台自動同步 ' + marker;
+}
+
+function upsertSingleAllDayEvent_(calendar, existingEv, item) {
+  const uid = String(item.uid || '').trim();
+  const title = String(item.title || '').trim();
+  const startDt = parseYmdDate_(item.startDate);
+  const rawEndDt = parseYmdDate_(item.endDate || item.startDate);
+  if (!uid || !title || !startDt) return 'skipped';
+  const endDt = (rawEndDt && rawEndDt.getTime() >= startDt.getTime()) ? rawEndDt : startDt;
+  const isMultiDay = endDt.getTime() > startDt.getTime();
+  const endDtExclusive = addDays_(endDt, 1);
+  const fullDesc = buildEventDescription_(item.description || '', uid);
+
+  if (existingEv) {
+    const curTitle = String(existingEv.getTitle() || '');
+    const curDesc = String(existingEv.getDescription() || '');
+    const curStartYmd = existingEv.isAllDayEvent() ? formatYmd_(existingEv.getAllDayStartDate()) : '';
+    const curEndExclYmd = existingEv.isAllDayEvent() ? formatYmd_(existingEv.getAllDayEndDate()) : '';
+    const wantStartYmd = formatYmd_(startDt);
+    const wantEndExclYmd = formatYmd_(endDtExclusive);
+
+    if (curTitle === title && curDesc === fullDesc && curStartYmd === wantStartYmd && curEndExclYmd === wantEndExclYmd) {
+      return 'unchanged';
+    }
+    existingEv.setTitle(title);
+    existingEv.setDescription(fullDesc);
+    if (isMultiDay) {
+      existingEv.setAllDayDates(startDt, endDtExclusive);
+    } else {
+      existingEv.setAllDayDate(startDt);
+    }
+    try {
+      existingEv.setTag('jianshan_uid', uid);
+      if (item.kind) existingEv.setTag('jianshan_kind', String(item.kind));
+    } catch (e) {}
+    applyEventColor_(existingEv, item.kind, item.status, item.cat);
+    return 'updated';
+  }
+
+  const createdEv = isMultiDay
+    ? calendar.createAllDayEvent(title, startDt, endDtExclusive, { description: fullDesc })
+    : calendar.createAllDayEvent(title, startDt, { description: fullDesc });
+  try {
+    createdEv.setTag('jianshan_uid', uid);
+    if (item.kind) createdEv.setTag('jianshan_kind', String(item.kind));
+  } catch (e) {}
+  applyEventColor_(createdEv, item.kind, item.status, item.cat);
+  return 'created';
+}
+
+function handleSyncCalendarEvents_(body) {
+  const mode = String((body && body.mode) || 'syncRange').trim();
+  const info = getOrCreateSharedCalendar_(body && body.calendarId, true, body && body.calendarName);
+  const calendar = info.calendar;
+
+  if (mode === 'upsertOne') {
+    const item = body && body.event;
+    if (!item || !item.uid || !item.startDate || !item.title) {
+      return { ok: false, error: '缺少單筆同步必要欄位（uid / title / startDate）' };
+    }
+    const baseStart = parseYmdDate_(body.prevStartDate || item.startDate);
+    const baseEnd = parseYmdDate_(body.prevEndDate || item.endDate || item.startDate);
+    const searchStart = addDays_(baseStart, -60);
+    const searchEnd = addDays_(baseEnd, 61);
+    const existingList = calendar.getEvents(searchStart, searchEnd);
+    let matched = null;
+    for (let i = 0; i < existingList.length; i++) {
+      if (getEventJianshanUid_(existingList[i]) === String(item.uid)) {
+        if (!matched) {
+          matched = existingList[i];
+        } else {
+          existingList[i].deleteEvent();
+        }
+      }
+    }
+    const status = upsertSingleAllDayEvent_(calendar, matched, item);
+    return {
+      ok: true,
+      mode: 'upsertOne',
+      result: status,
+      calendarId: info.calendarId,
+      name: info.name,
+      subscribeUrl: info.subscribeUrl,
+      embedUrl: info.embedUrl
+    };
+  }
+
+  if (mode === 'deleteOne') {
+    const uid = String((body && body.uid) || '').trim();
+    if (!uid) return { ok: false, error: '缺少欲刪除的 uid' };
+    const sDt = parseYmdDate_(body.startDate) || new Date();
+    const eDt = parseYmdDate_(body.endDate || body.startDate) || sDt;
+    const existingList = calendar.getEvents(addDays_(sDt, -60), addDays_(eDt, 61));
+    let deleted = 0;
+    for (let i = 0; i < existingList.length; i++) {
+      if (getEventJianshanUid_(existingList[i]) === uid) {
+        existingList[i].deleteEvent();
+        deleted++;
+      }
+    }
+    return {
+      ok: true,
+      mode: 'deleteOne',
+      deleted: deleted,
+      calendarId: info.calendarId,
+      name: info.name,
+      subscribeUrl: info.subscribeUrl,
+      embedUrl: info.embedUrl
+    };
+  }
+
+  // mode === 'syncRange'：整月（或指定起訖區間）防重複完整同步
+  const rangeStart = parseYmdDate_(body && body.rangeStart);
+  const rangeEnd = parseYmdDate_(body && body.rangeEnd);
+  if (!rangeStart || !rangeEnd) {
+    return { ok: false, error: '請提供同步起訖日期 rangeStart / rangeEnd（YYYY-MM-DD）' };
+  }
+  const incomingEvents = Array.isArray(body && body.events) ? body.events : [];
+  const incomingByUid = {};
+  for (let i = 0; i < incomingEvents.length; i++) {
+    const it = incomingEvents[i];
+    if (it && it.uid && it.title && it.startDate) {
+      incomingByUid[String(it.uid)] = it;
+    }
+  }
+
+  const rangeStartYmd = formatYmd_(rangeStart);
+  const rangeEndYmd = formatYmd_(rangeEnd);
+  const existingEvents = calendar.getEvents(rangeStart, addDays_(rangeEnd, 1));
+  const existingByUid = {};
+  let deleted = 0;
+
+  for (let i = 0; i < existingEvents.length; i++) {
+    const ev = existingEvents[i];
+    const uid = getEventJianshanUid_(ev);
+    if (!uid) continue; // 非平台同步行程（使用者在 Google 日曆手動新增者），一律保留不動
+    if (existingByUid[uid]) {
+      // 清除重複殘留
+      ev.deleteEvent();
+      deleted++;
+      continue;
+    }
+    existingByUid[uid] = ev;
+  }
+
+  let created = 0;
+  let updated = 0;
+  let unchanged = 0;
+
+  const uidKeys = Object.keys(incomingByUid);
+  for (let i = 0; i < uidKeys.length; i++) {
+    const uid = uidKeys[i];
+    const res = upsertSingleAllDayEvent_(calendar, existingByUid[uid] || null, incomingByUid[uid]);
+    if (res === 'created') created++;
+    else if (res === 'updated') updated++;
+    else if (res === 'unchanged') unchanged++;
+  }
+
+  // 清除該月範圍內已於平台移除（或取消勾選）的舊同步事件
+  const existingUids = Object.keys(existingByUid);
+  for (let i = 0; i < existingUids.length; i++) {
+    const uid = existingUids[i];
+    if (incomingByUid[uid]) continue;
+    const ev = existingByUid[uid];
+    const evStartYmd = ev.isAllDayEvent() ? formatYmd_(ev.getAllDayStartDate()) : formatYmd_(ev.getStartTime());
+    if (evStartYmd >= rangeStartYmd && evStartYmd <= rangeEndYmd) {
+      ev.deleteEvent();
+      deleted++;
+    }
+  }
+
+  return {
+    ok: true,
+    mode: 'syncRange',
+    rangeStart: rangeStartYmd,
+    rangeEnd: rangeEndYmd,
+    calendarId: info.calendarId,
+    name: info.name,
+    subscribeUrl: info.subscribeUrl,
+    embedUrl: info.embedUrl,
+    total: uidKeys.length,
+    created: created,
+    updated: updated,
+    unchanged: unchanged,
+    deleted: deleted
+  };
+}
+
 /**
- * 於試算表上方工具列新增快捷選單，方便一鍵執行 linkDriveImages()
+ * 供管理員在試算表選單或 Apps Script 編輯器一鍵建立／檢視全課共用 Google 日曆，同時完成 CalendarApp 權限授權
+ */
+function setupSharedGoogleCalendar() {
+  const info = getOrCreateSharedCalendar_('', true, SHARED_CALENDAR_NAME);
+  const msg = [
+    (info.created ? '✅ 已自動建立全課共用 Google 日曆！' : '📅 已找到現有全課共用 Google 日曆：'),
+    '',
+    '日曆名稱：' + info.name,
+    '日曆 ID：' + info.calendarId,
+    '',
+    '同仁一鍵訂閱網址（新增至 Google 日曆）：',
+    info.subscribeUrl,
+    '',
+    '【下一步：開放課內同仁訂閱】',
+    '請開啟 Google 日曆 → 左側找到「' + info.name + '」→ 設定和共用 → 勾選「供公開使用」或於「與特定使用者共用」加入課內同仁 Gmail，即可讓大家一鍵新增追蹤！'
+  ].join('\n');
+  Logger.log(msg);
+  try {
+    SpreadsheetApp.getUi().alert('尖山電廠電機課共用 Google 日曆', msg, SpreadsheetApp.getUi().ButtonSet.OK);
+  } catch (e) {}
+  return info;
+}
+
+/**
+ * 於試算表上方工具列新增快捷選單，方便一鍵執行 linkDriveImages() 與建立共用日曆
  */
 function onOpen() {
   try {
@@ -585,7 +957,9 @@ function onOpen() {
       .createMenu('⚡ 電機課工具')
       .addItem('🔗 自動轉換備品圖片網址 (linkDriveImages)', 'linkDriveImages')
       .addItem('📅 更新定檢表頭為 PM定檢萬年曆', 'renameSheetHeaderToPmCalendar')
+      .addItem('📆 建立／查看電機課共用 Google 日曆', 'setupSharedGoogleCalendar')
       .addToUi();
   } catch (e) {}
 }
+
 
