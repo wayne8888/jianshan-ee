@@ -47,7 +47,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.7</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.8</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -1087,19 +1087,35 @@
           <button type="button" onclick="saveGcalConfigFromModal(true)" class="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold">💾 僅儲存設定</button>
         </div>
 
-        <!-- 已綁定之訂閱連結區 -->
-        <div id="gcalBoundBox" class="hidden p-3 rounded-lg bg-white border border-blue-200 space-y-2">
+        <!-- 已綁定之訂閱連結與僅限系統會員白名單權限區 -->
+        <div id="gcalBoundBox" class="hidden p-3 rounded-lg bg-white border border-blue-200 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-blue-900">🔗 全課同仁「新增至 Google 日曆」訂閱連結</span>
+            <span class="font-bold text-blue-900">🔗 本系統核准同仁「新增至 Google 日曆」訂閱連結</span>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" onclick="copyGcalSubscribeUrl()" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">📋 複製連結</button>
               <button type="button" onclick="openSharedGoogleCalendarSubscribe()" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">➕ 立即加入我的 Google 日曆</button>
             </div>
           </div>
           <div id="gcalSubscribeUrlText" class="text-[11px] font-mono-num text-blue-700 break-all bg-blue-50/70 px-2.5 py-1.5 rounded border border-blue-100"></div>
-          <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
-            💡 <b>讓自己私人帳號與全課同仁都能追蹤這本日曆（只需設定一次）：</b><br>
-            開啟 <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener noreferrer" class="underline font-bold text-amber-900">Google 日曆設定</a> → 左側點選「<span id="gcalShareGuideName" class="font-bold">尖山電廠電機課維運提醒日曆</span>」→ 進入「存取權限」勾選「<b>供公開使用</b>」（或於「與特定使用者共用」加入自己與課內同仁 Gmail），點「➕ 新增至 Google 日曆」即可永久追蹤！
+
+          <!-- 🔒 僅限登入本系統已核准人員白名單 -->
+          <div class="p-3 rounded-lg bg-indigo-50/80 border border-indigo-200 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-indigo-950">🔒 權限控管：僅限本系統已核准登入帳號（絕不設公開）</div>
+              <span id="gcalApprovedCountBadge" class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold font-mono-num">已核准 0 人</span>
+            </div>
+            <div class="text-[11px] text-slate-600 leading-relaxed">
+              日曆維持<b>私人不公開</b>，僅授權給下方已通過本系統審核之同仁 Gmail（停用或刪除帳號時也會自動撤銷日曆權限）；同仁登入自己的 Google 帳號點「➕ 新增至 Google 日曆」即可追蹤，未授權者完全無法瀏覽。
+            </div>
+            <div id="gcalApprovedEmailChips" class="flex flex-wrap gap-1 max-h-20 overflow-y-auto"></div>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <button type="button" id="btnGcalSyncAcl" onclick="syncApprovedUsersToGoogleCalendar(false)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-2xs">🔐 同步本系統已核准人員至 Google 日曆權限</button>
+              <button type="button" onclick="copyApprovedUserEmails()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] font-bold">📋 複製已核准 Gmail 清單</button>
+            </div>
+            <div id="gcalAclResultBox" class="hidden p-2 rounded-lg text-[11px] font-bold leading-relaxed"></div>
+            <div class="text-[10px] text-slate-500 leading-relaxed">
+              💡 若要自動同步權限名單，請在 Apps Script 編輯器左側點「<b>服務 +</b>」→ 新增「<b>Google Calendar API</b>」後重新部署新版本；或直接點「📋 複製已核准 Gmail 清單」貼到 <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener noreferrer" class="underline font-bold text-indigo-700">Google 日曆設定</a>「<span id="gcalShareGuideName" class="font-bold">尖山電廠電機課維運提醒日曆</span> → 與特定使用者共用」。
+            </div>
           </div>
         </div>
       </div>
@@ -2232,12 +2248,27 @@
       if (!isAdminUser()) return;
       usersUnsub = db.collection('users').onSnapshot(snap => {
         const list = [];
+        const approvedList = [];
         let pending = 0;
         snap.forEach(d => {
           const u = { uid: d.id, ...d.data() };
           list.push(u);
+          const isApproved = u.status !== 'rejected' && (u.approved === true || u.status === 'approved');
+          if (isApproved && u.email) {
+            approvedList.push({
+              name: u.name || u.email,
+              email: String(u.email).trim().toLowerCase(),
+              role: u.role || 'member'
+            });
+          }
           if (u.status === 'pending' || (!u.status && u.approved === false)) pending++;
         });
+        if (!approvedList.some(x => x.email === ROOT_ADMIN_EMAIL.toLowerCase())) {
+          approvedList.unshift({ name: '最高管理員', email: ROOT_ADMIN_EMAIL.toLowerCase(), role: 'admin' });
+        }
+        state.approvedUsers = approvedList;
+        if (typeof refreshGcalModalBoundUI === 'function') refreshGcalModalBoundUI();
+
         const badge = document.getElementById('pendingUsersBadge');
         if (badge) {
           if (pending > 0) { badge.textContent = pending; badge.classList.remove('hidden'); }
@@ -2269,7 +2300,12 @@
     function setUserStatus(uid, status) {
       if (!isAdminUser()) return;
       db.collection('users').doc(uid).update({ status, approved: status === 'approved' })
-        .then(() => showToast(status === 'approved' ? '✅ 已核准開通' : '⛔ 已停用帳號'))
+        .then(() => {
+          showToast(status === 'approved' ? '✅ 已核准開通' : '⛔ 已停用帳號');
+          setTimeout(() => {
+            if (typeof syncApprovedUsersToGoogleCalendar === 'function') syncApprovedUsersToGoogleCalendar(true);
+          }, 600);
+        })
         .catch(err => alert('更新帳號狀態失敗：' + (err && err.message ? err.message : err)));
     }
     function changeUserRole(uid, role) {
@@ -2292,6 +2328,9 @@
         const userDocRef = db.collection('users').doc(uid);
         await deleteDoc(userDocRef);
         showToast(`🗑️ 已永久刪除帳號：${label}`);
+        setTimeout(() => {
+          if (typeof syncApprovedUsersToGoogleCalendar === 'function') syncApprovedUsersToGoogleCalendar(true);
+        }, 600);
       } catch (err) {
         console.error('刪除帳號失敗:', err);
         alert('刪除帳號失敗：' + (err && err.message ? err.message : err));
@@ -5442,8 +5481,15 @@
       }
       if (!data || !data.ok) {
         const errMsg = (data && data.error) || 'Apps Script 執行失敗';
-        if (String(errMsg).includes('Unsupported action')) {
-          throw new Error('Apps Script 尚未更新至支援 Google 日曆的版本（請將最新的 gas/程式碼.gs 貼入 Apps Script，點「部署 → 管理部署作業 → 編輯 → 建立新版本」重新部署）。');
+        const isCalendarAction = ['initSharedCalendar', 'syncCalendarEvents', 'syncCalendarAcl'].includes(bodyObj && bodyObj.action);
+        if (String(errMsg).includes('Unsupported action') || (isCalendarAction && String(errMsg).includes('找不到工作表'))) {
+          throw new Error(
+            '偵測到目前綁定的 Apps Script 仍為舊版本（舊版會先檢查試算表工作表，尚未包含 Google 日曆功能）。\n\n'
+            + '請依下列步驟更新一次即可：\n'
+            + '1. 開啟試算表 → 擴充功能 → Apps Script → 貼上最新的 gas/程式碼.gs 並儲存\n'
+            + '2. （僅限系統會員追蹤用）左側點「服務 +」→ 新增「Google Calendar API」\n'
+            + '3. 右上角點「部署 → 管理部署作業 → ✏️ 編輯 → 版本改選『建立新版本』→ 部署」'
+          );
         }
         throw new Error(errMsg);
       }
@@ -5488,6 +5534,20 @@
       };
     }
 
+    function getApprovedSystemUsers() {
+      const list = Array.isArray(state.approvedUsers) ? state.approvedUsers : [];
+      const byEmail = {};
+      list.forEach(u => {
+        const em = String((u && u.email) || '').trim().toLowerCase();
+        if (em && em.includes('@')) byEmail[em] = { name: u.name || em, email: em, role: u.role || 'member' };
+      });
+      if (ROOT_ADMIN_EMAIL) {
+        const rootEm = ROOT_ADMIN_EMAIL.trim().toLowerCase();
+        if (!byEmail[rootEm]) byEmail[rootEm] = { name: '最高管理員', email: rootEm, role: 'admin' };
+      }
+      return Object.values(byEmail);
+    }
+
     function refreshGcalModalBoundUI() {
       const cfg = state.gcalConfig || {};
       const calId = String(cfg.calendarId || '').trim();
@@ -5502,6 +5562,15 @@
       const boundBox = document.getElementById('gcalBoundBox');
       const urlText = document.getElementById('gcalSubscribeUrlText');
       const guideName = document.getElementById('gcalShareGuideName');
+      const countBadge = document.getElementById('gcalApprovedCountBadge');
+      const chipsEl = document.getElementById('gcalApprovedEmailChips');
+      const approvedUsers = getApprovedSystemUsers();
+      if (countBadge) countBadge.textContent = `已核准 ${approvedUsers.length} 人`;
+      if (chipsEl) {
+        chipsEl.innerHTML = approvedUsers.map(u =>
+          `<span class="px-2 py-0.5 rounded bg-white border border-indigo-200 text-[10px] font-mono-num text-indigo-900" title="${escapeHtml(u.name)}">${escapeHtml(u.name)} (${escapeHtml(u.email)})</span>`
+        ).join('');
+      }
       if (boundBox) {
         if (calId) {
           boundBox.classList.remove('hidden');
@@ -5563,6 +5632,64 @@
       }
     }
 
+    function copyApprovedUserEmails() {
+      const emails = getApprovedSystemUsers().map(u => u.email).join(', ');
+      if (!emails) {
+        alert('目前查無已核准同仁 Email。');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(emails).then(() => showToast(`📋 已複製 ${getApprovedSystemUsers().length} 位已核准同仁 Gmail！`));
+      } else {
+        prompt('請複製以下已核准同仁 Gmail 清單：', emails);
+      }
+    }
+
+    async function syncApprovedUsersToGoogleCalendar(silent = false) {
+      if (!isAdminUser()) return null;
+      const cfg = state.gcalConfig || {};
+      const url = (state.appsScriptUrl || '').trim();
+      const calId = String((document.getElementById('gcalIdInput') || {}).value || cfg.calendarId || '').trim();
+      if (!isValidAppsScriptUrl(url) || !calId) {
+        if (!silent) alert('請先完成 Apps Script 網址與全課共用 Google 日曆綁定。');
+        return null;
+      }
+      const btn = document.getElementById('btnGcalSyncAcl');
+      const resBox = document.getElementById('gcalAclResultBox');
+      const origText = btn ? btn.textContent : '';
+      if (!silent && btn) { btn.disabled = true; btn.textContent = '⏳ 正在同步白名單權限...'; }
+      try {
+        const allowedEmails = getApprovedSystemUsers().map(u => u.email);
+        const data = await postAppsScriptJson(url, {
+          action: 'syncCalendarAcl',
+          calendarId: calId,
+          calendarName: cfg.calendarName || '尖山電廠電機課維運提醒日曆',
+          allowedEmails,
+          sendNotifications: false
+        });
+        const summary = `🔒 已鎖定私人白名單（共 ${data.allowedCount} 位系統核准人員｜新授權 ${data.added}、保留 ${data.kept}、撤銷未核准 ${data.removed}${data.publicRemoved ? '、已自動關閉公開存取' : ''}）`;
+        if (resBox && !silent) {
+          resBox.classList.remove('hidden');
+          resBox.className = 'p-2 rounded-lg text-[11px] font-bold leading-relaxed bg-emerald-50 border border-emerald-300 text-emerald-800';
+          resBox.textContent = summary;
+        }
+        if (!silent) showToast('🔐 已將 Google 日曆權限同步為僅限系統已核准人員！');
+        return data;
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        if (resBox && !silent) {
+          resBox.classList.remove('hidden');
+          resBox.className = 'p-2 rounded-lg text-[11px] font-bold leading-relaxed bg-rose-50 border border-rose-300 text-rose-800 whitespace-pre-line';
+          resBox.textContent = `❌ 白名單同步失敗：${msg}`;
+        }
+        if (!silent) alert('同步 Google 日曆白名單權限失敗：\n\n' + msg);
+        else console.warn('背景同步 Google 日曆白名單權限失敗:', err);
+        return null;
+      } finally {
+        if (!silent && btn) { btn.disabled = false; btn.textContent = origText; }
+      }
+    }
+
     async function saveGcalConfigFromModal(showSuccessToast = false) {
       if (!isAdminUser()) return null;
       const calendarName = String((document.getElementById('gcalNameInput') || {}).value || '').trim() || '尖山電廠電機課維運提醒日曆';
@@ -5595,6 +5722,8 @@
         if (idEl) idEl.value = data.calendarId || '';
         if (nameEl && data.name) nameEl.value = data.name;
         await saveGcalConfigFromModal(false);
+        // 綁定成功後嘗試自動套用本系統已核准人員私人白名單（未啟用 Google Calendar API 服務時不中斷綁定）
+        await syncApprovedUsersToGoogleCalendar(true);
         showToast(data.created ? `✅ 已自動建立全課共用日曆「${data.name}」並完成綁定！` : `✅ 已綁定全課共用日曆「${data.name}」！`);
       } catch (err) {
         alert('建立／綁定全課共用 Google 日曆失敗：\n\n' + (err && err.message ? err.message : err));

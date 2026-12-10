@@ -235,6 +235,9 @@ function doPost(e) {
     if (action === 'syncCalendarEvents') {
       return jsonOut_(handleSyncCalendarEvents_(body));
     }
+    if (action === 'syncCalendarAcl') {
+      return jsonOut_(handleSyncCalendarAcl_(body));
+    }
 
     const sheet = getPmSheet_();
     if (action === 'togglePmCell') {
@@ -925,6 +928,118 @@ function handleSyncCalendarEvents_(body) {
 }
 
 /**
+ * 僅限本系統已核准登入帳號存取：將全課共用 Google 日曆權限同步為私人白名單（絕不公開）
+ * 需先於 Apps Script 編輯器左側點「服務 +」→ 新增「Google Calendar API」
+ */
+function handleSyncCalendarAcl_(body) {
+  if (typeof Calendar === 'undefined' || !Calendar || !Calendar.Acl) {
+    return {
+      ok: false,
+      needCalendarService: true,
+      error: '尚未於 Apps Script 啟用「Google Calendar API」進階服務。\n請在 Apps Script 編輯器左側點擊「服務 +」→ 選取「Google Calendar API」→ 按「新增」，再點右上角「部署 → 管理部署作業 → 編輯 → 建立新版本 → 部署」。'
+    };
+  }
+  const info = getOrCreateSharedCalendar_(body && body.calendarId, true, body && body.calendarName);
+  const calId = info.calendarId;
+  const rawEmails = Array.isArray(body && body.allowedEmails) ? body.allowedEmails : [];
+  const allowedSet = {};
+  for (let i = 0; i < rawEmails.length; i++) {
+    const em = String(rawEmails[i] || '').trim().toLowerCase();
+    if (em && em.indexOf('@') !== -1) {
+      allowedSet[em] = true;
+    }
+  }
+  // 永遠保留最高管理員與目前執行者（擁有者）
+  for (let i = 0; i < ADMIN_EMAILS.length; i++) {
+    allowedSet[String(ADMIN_EMAILS[i] || '').trim().toLowerCase()] = true;
+  }
+  let ownerEmail = '';
+  try {
+    ownerEmail = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+    if (ownerEmail) allowedSet[ownerEmail] = true;
+  } catch (e) {}
+
+  const aclResp = Calendar.Acl.list(calId);
+  const items = (aclResp && aclResp.items) ? aclResp.items : [];
+  const existingUsers = {};
+  let publicRemoved = false;
+  let removed = 0;
+
+  for (let i = 0; i < items.length; i++) {
+    const rule = items[i];
+    const scopeType = rule && rule.scope ? String(rule.scope.type || '') : '';
+    const scopeVal = rule && rule.scope ? String(rule.scope.value || '').trim().toLowerCase() : '';
+    const role = String((rule && rule.role) || '');
+
+    // 強制移除公開權限（scope.type === 'default'），確保非系統人員絕無法檢視
+    if (scopeType === 'default') {
+      try {
+        Calendar.Acl.remove(calId, rule.id);
+        publicRemoved = true;
+      } catch (e) {}
+      continue;
+    }
+
+    if (scopeType === 'user' && scopeVal) {
+      if (role === 'owner' || scopeVal === calId.toLowerCase()) {
+        existingUsers[scopeVal] = 'owner';
+        continue;
+      }
+      if (!allowedSet[scopeVal]) {
+        // 已停用或刪除之帳號：自動撤銷 Google 日曆檢視權限
+        try {
+          Calendar.Acl.remove(calId, rule.id);
+          removed++;
+        } catch (e) {}
+      } else {
+        existingUsers[scopeVal] = role;
+      }
+    }
+  }
+
+  let added = 0;
+  let kept = 0;
+  const failed = [];
+  const sendNotify = Boolean(body && body.sendNotifications);
+  const allowedList = Object.keys(allowedSet);
+
+  for (let i = 0; i < allowedList.length; i++) {
+    const email = allowedList[i];
+    if (existingUsers[email]) {
+      kept++;
+      continue;
+    }
+    try {
+      Calendar.Acl.insert(
+        {
+          role: 'reader',
+          scope: { type: 'user', value: email }
+        },
+        calId,
+        { sendNotifications: sendNotify }
+      );
+      added++;
+    } catch (err) {
+      failed.push(email + ': ' + (err && err.message ? err.message : err));
+    }
+  }
+
+  return {
+    ok: true,
+    aclSupported: true,
+    calendarId: calId,
+    name: info.name,
+    subscribeUrl: info.subscribeUrl,
+    allowedCount: allowedList.length,
+    added: added,
+    kept: kept,
+    removed: removed,
+    publicRemoved: publicRemoved,
+    failed: failed
+  };
+}
+
+/**
  * 供管理員在試算表選單或 Apps Script 編輯器一鍵建立／檢視全課共用 Google 日曆，同時完成 CalendarApp 權限授權
  */
 function setupSharedGoogleCalendar() {
@@ -938,12 +1053,13 @@ function setupSharedGoogleCalendar() {
     '同仁一鍵訂閱網址（新增至 Google 日曆）：',
     info.subscribeUrl,
     '',
-    '【下一步：開放課內同仁訂閱】',
-    '請開啟 Google 日曆 → 左側找到「' + info.name + '」→ 設定和共用 → 勾選「供公開使用」或於「與特定使用者共用」加入課內同仁 Gmail，即可讓大家一鍵新增追蹤！'
+    '【🔒 僅限本系統已核准同仁存取（不須公開）】',
+    '1. 在 Apps Script 編輯器左側點「服務 +」→ 新增「Google Calendar API」，並重新部署新版本。',
+    '2. 回到管理平台點「📆 同步至 Google 日曆」→ 按「🔐 同步本系統已核准人員至 Google 日曆權限」，即可自動只授權給已核准同仁（且自動停用公開權限）！'
   ].join('\n');
   Logger.log(msg);
   try {
-    SpreadsheetApp.getUi().alert('尖山電廠電機課共用 Google 日曆', msg, SpreadsheetApp.getUi().ButtonSet.OK);
+    SpreadsheetApp.getUi().alert('尖山電廠電機課共用 Google 日曆（私人白名單模式）', msg, SpreadsheetApp.getUi().ButtonSet.OK);
   } catch (e) {}
   return info;
 }
@@ -961,5 +1077,6 @@ function onOpen() {
       .addToUi();
   } catch (e) {}
 }
+
 
 
