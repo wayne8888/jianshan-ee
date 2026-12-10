@@ -47,7 +47,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.8</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.9</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -5887,11 +5887,13 @@
       return { rangeStart: monthStartStr, rangeEnd: monthEndStr, events: out };
     }
 
-    async function syncMonthToGoogleCalendar(yearAd, month, silent = false) {
+    async function syncMonthToGoogleCalendar(yearAd, month, silent = false, throwOnError = false) {
       if (!isAdminUser()) return null;
       const url = (state.appsScriptUrl || '').trim();
       if (!isValidAppsScriptUrl(url)) {
-        if (!silent) alert('尚未綁定 Google Apps Script /exec 網址，請先點「⚙️ 檢查／設定 Apps Script API」設定。');
+        const errText = '尚未綁定 Google Apps Script /exec 網址，請先點「⚙️ 檢查／設定 Apps Script API」設定。';
+        if (throwOnError) throw new Error(errText);
+        if (!silent) alert(errText);
         return null;
       }
       const btn = document.getElementById('btnGcalSyncCurMonth');
@@ -5935,6 +5937,7 @@
         return data;
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
+        if (throwOnError) throw new Error(msg);
         if (resBox && !silent) {
           resBox.classList.remove('hidden');
           resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-rose-50 border border-rose-300 text-rose-800';
@@ -5966,14 +5969,32 @@
           return { y: dt.getFullYear(), m: dt.getMonth() + 1 };
         });
         let totCreated = 0, totUpdated = 0, totUnchanged = 0, totDeleted = 0, totAll = 0;
-        for (const t of targets) {
-          const res = await syncMonthToGoogleCalendar(t.y, t.m, true);
-          if (!res) throw new Error(`同步 ${t.y}/${t.m} 失敗，請確認 Apps Script 已更新並重新部署`);
+        for (let idx = 0; idx < targets.length; idx++) {
+          const t = targets[idx];
+          if (btn) btn.textContent = `⏳ 同步 ${t.y}/${t.m} (${idx + 1}/${targets.length})...`;
+          let res = null;
+          try {
+            res = await syncMonthToGoogleCalendar(t.y, t.m, true, true);
+          } catch (firstErr) {
+            // 若觸發 Google 短時間寫入頻率限制，等待 2.5 秒自動重試一次
+            if (btn) btn.textContent = `⏳ 等待冷卻後重試 ${t.y}/${t.m}...`;
+            await new Promise(r => setTimeout(r, 2500));
+            try {
+              res = await syncMonthToGoogleCalendar(t.y, t.m, true, true);
+            } catch (secondErr) {
+              const realMsg = secondErr && secondErr.message ? secondErr.message : String(secondErr);
+              throw new Error(`同步 ${t.y}/${t.m} 失敗：${realMsg}`);
+            }
+          }
+          if (!res) throw new Error(`同步 ${t.y}/${t.m} 未取得回傳資料`);
           totCreated += Number(res.created || 0);
           totUpdated += Number(res.updated || 0);
           totUnchanged += Number(res.unchanged || 0);
           totDeleted += Number(res.deleted || 0);
           totAll += Number(res.total || 0);
+          if (idx < targets.length - 1) {
+            await new Promise(r => setTimeout(r, 700));
+          }
         }
         const summary = `前後 3 個月共 ${totAll} 筆（新增 ${totCreated}、更新 ${totUpdated}、未變動 ${totUnchanged}、清除已刪 ${totDeleted}）`;
         await saveGcalConfigToFirestore({ lastSyncAt: formatPmTimestamp(), lastSyncSummary: summary }, false);
@@ -5987,7 +6008,7 @@
         const msg = err && err.message ? err.message : String(err);
         if (resBox) {
           resBox.classList.remove('hidden');
-          resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-rose-50 border border-rose-300 text-rose-800';
+          resBox.className = 'p-3 rounded-lg text-xs font-bold leading-relaxed bg-rose-50 border border-rose-300 text-rose-800 whitespace-pre-line';
           resBox.textContent = `❌ 同步失敗：${msg}`;
         }
         alert('同步前後 3 個月失敗：\n\n' + msg);

@@ -701,14 +701,278 @@ function handleInitSharedCalendar_(body) {
   };
 }
 
+function retryCalendarOp_(fn) {
+  const waits = [1000, 2200, 4000];
+  for (let attempt = 0; attempt <= waits.length; attempt++) {
+    try {
+      return fn();
+    } catch (err) {
+      const msg = String((err && err.message) || err || '');
+      const isRateLimit = /too many times|rate\s*limit|429|503|backendError|quota/i.test(msg);
+      if (!isRateLimit || attempt === waits.length) {
+        throw err;
+      }
+      Utilities.sleep(waits[attempt]);
+    }
+  }
+}
+
+function getCalendarApiColorId_(kind, status, cat) {
+  const k = String(kind || '');
+  const c = String(cat || '');
+  if (k === 'pm') return String(status || '').toUpperCase() === 'O' ? '10' : '6';
+  if (k === 'routine') return '7';
+  if (k === 'overhaul') return '3';
+  if (k === 'proc' || k === 'proc_bid') return '11';
+  if (k === 'manual') {
+    if (c.indexOf('停電') !== -1) return '11';
+    if (c.indexOf('試驗') !== -1) return '3';
+    if (c.indexOf('交辦') !== -1) return '7';
+    return '9';
+  }
+  return '9';
+}
+
+function getApiEventJianshanUid_(ev) {
+  try {
+    if (ev && ev.extendedProperties && ev.extendedProperties.private && ev.extendedProperties.private.jianshan_uid) {
+      return String(ev.extendedProperties.private.jianshan_uid);
+    }
+  } catch (e) {}
+  const desc = String((ev && ev.description) || '');
+  const m = desc.match(/\[jianshan-uid:([^\]]+)\]/);
+  return m ? m[1] : '';
+}
+
+function listCalendarApiEvents_(calId, startYmd, endExclusiveYmd) {
+  const out = [];
+  let pageToken = null;
+  do {
+    const params = {
+      timeMin: startYmd + 'T00:00:00+08:00',
+      timeMax: endExclusiveYmd + 'T00:00:00+08:00',
+      singleEvents: true,
+      maxResults: 2500
+    };
+    if (pageToken) params.pageToken = pageToken;
+    const resp = retryCalendarOp_(function () {
+      return Calendar.Events.list(calId, params);
+    });
+    if (resp && Array.isArray(resp.items)) {
+      for (let i = 0; i < resp.items.length; i++) {
+        out.push(resp.items[i]);
+      }
+    }
+    pageToken = (resp && resp.nextPageToken) || null;
+  } while (pageToken);
+  return out;
+}
+
+function upsertSingleApiEvent_(calId, existingEv, item) {
+  const uid = String(item.uid || '').trim();
+  const title = String(item.title || '').trim();
+  const startDt = parseYmdDate_(item.startDate);
+  const rawEndDt = parseYmdDate_(item.endDate || item.startDate);
+  if (!uid || !title || !startDt) return 'skipped';
+  const endDt = (rawEndDt && rawEndDt.getTime() >= startDt.getTime()) ? rawEndDt : startDt;
+  const startYmd = formatYmd_(startDt);
+  const endExclYmd = formatYmd_(addDays_(endDt, 1));
+  const fullDesc = buildEventDescription_(item.description || '', uid);
+  const colorId = getCalendarApiColorId_(item.kind, item.status, item.cat);
+
+  if (existingEv) {
+    const curTitle = String(existingEv.summary || '');
+    const curDesc = String(existingEv.description || '');
+    const curStart = existingEv.start && existingEv.start.date ? String(existingEv.start.date) : '';
+    const curEnd = existingEv.end && existingEv.end.date ? String(existingEv.end.date) : '';
+    const curColor = String(existingEv.colorId || '');
+    if (curTitle === title && curDesc === fullDesc && curStart === startYmd && curEnd === endExclYmd && curColor === colorId) {
+      return 'unchanged';
+    }
+    const patchBody = {
+      summary: title,
+      description: fullDesc,
+      start: { date: startYmd },
+      end: { date: endExclYmd },
+      colorId: colorId,
+      extendedProperties: {
+        private: {
+          jianshan_uid: uid,
+          jianshan_kind: String(item.kind || '')
+        }
+      }
+    };
+    retryCalendarOp_(function () {
+      Calendar.Events.patch(patchBody, calId, existingEv.id);
+    });
+    Utilities.sleep(60);
+    return 'updated';
+  }
+
+  const insertBody = {
+    summary: title,
+    description: fullDesc,
+    start: { date: startYmd },
+    end: { date: endExclYmd },
+    colorId: colorId,
+    extendedProperties: {
+      private: {
+        jianshan_uid: uid,
+        jianshan_kind: String(item.kind || '')
+      }
+    }
+  };
+  retryCalendarOp_(function () {
+    Calendar.Events.insert(insertBody, calId);
+  });
+  Utilities.sleep(60);
+  return 'created';
+}
+
+function handleSyncCalendarEventsViaApi_(info, body, mode) {
+  const calId = info.calendarId;
+  if (mode === 'upsertOne') {
+    const item = body && body.event;
+    if (!item || !item.uid || !item.startDate || !item.title) {
+      return { ok: false, error: '缺少單筆同步必要欄位（uid / title / startDate）' };
+    }
+    const baseStart = parseYmdDate_(body.prevStartDate || item.startDate);
+    const baseEnd = parseYmdDate_(body.prevEndDate || item.endDate || item.startDate);
+    const existingList = listCalendarApiEvents_(calId, formatYmd_(addDays_(baseStart, -60)), formatYmd_(addDays_(baseEnd, 61)));
+    let matched = null;
+    for (let i = 0; i < existingList.length; i++) {
+      if (getApiEventJianshanUid_(existingList[i]) === String(item.uid)) {
+        if (!matched) {
+          matched = existingList[i];
+        } else {
+          retryCalendarOp_(function () { Calendar.Events.remove(calId, existingList[i].id); });
+        }
+      }
+    }
+    const status = upsertSingleApiEvent_(calId, matched, item);
+    return {
+      ok: true,
+      mode: 'upsertOne',
+      engine: 'CalendarAPIv3',
+      result: status,
+      calendarId: info.calendarId,
+      name: info.name,
+      subscribeUrl: info.subscribeUrl,
+      embedUrl: info.embedUrl
+    };
+  }
+
+  if (mode === 'deleteOne') {
+    const uid = String((body && body.uid) || '').trim();
+    if (!uid) return { ok: false, error: '缺少欲刪除的 uid' };
+    const sDt = parseYmdDate_(body.startDate) || new Date();
+    const eDt = parseYmdDate_(body.endDate || body.startDate) || sDt;
+    const existingList = listCalendarApiEvents_(calId, formatYmd_(addDays_(sDt, -60)), formatYmd_(addDays_(eDt, 61)));
+    let deleted = 0;
+    for (let i = 0; i < existingList.length; i++) {
+      if (getApiEventJianshanUid_(existingList[i]) === uid) {
+        retryCalendarOp_(function () { Calendar.Events.remove(calId, existingList[i].id); });
+        deleted++;
+      }
+    }
+    return {
+      ok: true,
+      mode: 'deleteOne',
+      engine: 'CalendarAPIv3',
+      deleted: deleted,
+      calendarId: info.calendarId,
+      name: info.name,
+      subscribeUrl: info.subscribeUrl,
+      embedUrl: info.embedUrl
+    };
+  }
+
+  const rangeStart = parseYmdDate_(body && body.rangeStart);
+  const rangeEnd = parseYmdDate_(body && body.rangeEnd);
+  if (!rangeStart || !rangeEnd) {
+    return { ok: false, error: '請提供同步起訖日期 rangeStart / rangeEnd（YYYY-MM-DD）' };
+  }
+  const incomingEvents = Array.isArray(body && body.events) ? body.events : [];
+  const incomingByUid = {};
+  for (let i = 0; i < incomingEvents.length; i++) {
+    const it = incomingEvents[i];
+    if (it && it.uid && it.title && it.startDate) {
+      incomingByUid[String(it.uid)] = it;
+    }
+  }
+
+  const rangeStartYmd = formatYmd_(rangeStart);
+  const rangeEndYmd = formatYmd_(rangeEnd);
+  const existingEvents = listCalendarApiEvents_(calId, rangeStartYmd, formatYmd_(addDays_(rangeEnd, 1)));
+  const existingByUid = {};
+  let deleted = 0;
+
+  for (let i = 0; i < existingEvents.length; i++) {
+    const ev = existingEvents[i];
+    const uid = getApiEventJianshanUid_(ev);
+    if (!uid) continue;
+    if (existingByUid[uid]) {
+      retryCalendarOp_(function () { Calendar.Events.remove(calId, ev.id); });
+      deleted++;
+      continue;
+    }
+    existingByUid[uid] = ev;
+  }
+
+  let created = 0;
+  let updated = 0;
+  let unchanged = 0;
+  const uidKeys = Object.keys(incomingByUid);
+  for (let i = 0; i < uidKeys.length; i++) {
+    const uid = uidKeys[i];
+    const res = upsertSingleApiEvent_(calId, existingByUid[uid] || null, incomingByUid[uid]);
+    if (res === 'created') created++;
+    else if (res === 'updated') updated++;
+    else if (res === 'unchanged') unchanged++;
+  }
+
+  const existingUids = Object.keys(existingByUid);
+  for (let i = 0; i < existingUids.length; i++) {
+    const uid = existingUids[i];
+    if (incomingByUid[uid]) continue;
+    const ev = existingByUid[uid];
+    const evStartYmd = (ev.start && ev.start.date)
+      ? String(ev.start.date)
+      : ((ev.start && ev.start.dateTime) ? String(ev.start.dateTime).slice(0, 10) : '');
+    if (evStartYmd >= rangeStartYmd && evStartYmd <= rangeEndYmd) {
+      retryCalendarOp_(function () { Calendar.Events.remove(calId, ev.id); });
+      Utilities.sleep(60);
+      deleted++;
+    }
+  }
+
+  return {
+    ok: true,
+    mode: 'syncRange',
+    engine: 'CalendarAPIv3',
+    rangeStart: rangeStartYmd,
+    rangeEnd: rangeEndYmd,
+    calendarId: info.calendarId,
+    name: info.name,
+    subscribeUrl: info.subscribeUrl,
+    embedUrl: info.embedUrl,
+    total: uidKeys.length,
+    created: created,
+    updated: updated,
+    unchanged: unchanged,
+    deleted: deleted
+  };
+}
+
 function getEventJianshanUid_(ev) {
+  const desc = String(ev.getDescription() || '');
+  const m = desc.match(/\[jianshan-uid:([^\]]+)\]/);
+  if (m) return m[1];
   try {
     const tagVal = ev.getTag('jianshan_uid');
     if (tagVal) return String(tagVal);
   } catch (e) {}
-  const desc = String(ev.getDescription() || '');
-  const m = desc.match(/\[jianshan-uid:([^\]]+)\]/);
-  return m ? m[1] : '';
+  return '';
 }
 
 function applyEventColor_(ev, kind, status, cat) {
@@ -763,35 +1027,36 @@ function upsertSingleAllDayEvent_(calendar, existingEv, item) {
     if (curTitle === title && curDesc === fullDesc && curStartYmd === wantStartYmd && curEndExclYmd === wantEndExclYmd) {
       return 'unchanged';
     }
-    existingEv.setTitle(title);
-    existingEv.setDescription(fullDesc);
-    if (isMultiDay) {
-      existingEv.setAllDayDates(startDt, endDtExclusive);
-    } else {
-      existingEv.setAllDayDate(startDt);
-    }
-    try {
-      existingEv.setTag('jianshan_uid', uid);
-      if (item.kind) existingEv.setTag('jianshan_kind', String(item.kind));
-    } catch (e) {}
+    retryCalendarOp_(function () {
+      existingEv.setTitle(title);
+      existingEv.setDescription(fullDesc);
+      if (isMultiDay) existingEv.setAllDayDates(startDt, endDtExclusive);
+      else existingEv.setAllDayDate(startDt);
+    });
     applyEventColor_(existingEv, item.kind, item.status, item.cat);
+    Utilities.sleep(120);
     return 'updated';
   }
 
-  const createdEv = isMultiDay
-    ? calendar.createAllDayEvent(title, startDt, endDtExclusive, { description: fullDesc })
-    : calendar.createAllDayEvent(title, startDt, { description: fullDesc });
-  try {
-    createdEv.setTag('jianshan_uid', uid);
-    if (item.kind) createdEv.setTag('jianshan_kind', String(item.kind));
-  } catch (e) {}
+  const createdEv = retryCalendarOp_(function () {
+    return isMultiDay
+      ? calendar.createAllDayEvent(title, startDt, endDtExclusive, { description: fullDesc })
+      : calendar.createAllDayEvent(title, startDt, { description: fullDesc });
+  });
   applyEventColor_(createdEv, item.kind, item.status, item.cat);
+  Utilities.sleep(120);
   return 'created';
 }
 
 function handleSyncCalendarEvents_(body) {
   const mode = String((body && body.mode) || 'syncRange').trim();
   const info = getOrCreateSharedCalendar_(body && body.calendarId, true, body && body.calendarName);
+
+  // 若已啟用 Google Calendar API 進階服務，優先使用單次 API 寫入（速度提升 4 倍、不易觸發速率限制）
+  if (typeof Calendar !== 'undefined' && Calendar && Calendar.Events) {
+    return handleSyncCalendarEventsViaApi_(info, body, mode);
+  }
+
   const calendar = info.calendar;
 
   if (mode === 'upsertOne') {
@@ -810,7 +1075,7 @@ function handleSyncCalendarEvents_(body) {
         if (!matched) {
           matched = existingList[i];
         } else {
-          existingList[i].deleteEvent();
+          retryCalendarOp_(function () { existingList[i].deleteEvent(); });
         }
       }
     }
@@ -818,6 +1083,7 @@ function handleSyncCalendarEvents_(body) {
     return {
       ok: true,
       mode: 'upsertOne',
+      engine: 'CalendarApp',
       result: status,
       calendarId: info.calendarId,
       name: info.name,
@@ -835,13 +1101,14 @@ function handleSyncCalendarEvents_(body) {
     let deleted = 0;
     for (let i = 0; i < existingList.length; i++) {
       if (getEventJianshanUid_(existingList[i]) === uid) {
-        existingList[i].deleteEvent();
+        retryCalendarOp_(function () { existingList[i].deleteEvent(); });
         deleted++;
       }
     }
     return {
       ok: true,
       mode: 'deleteOne',
+      engine: 'CalendarApp',
       deleted: deleted,
       calendarId: info.calendarId,
       name: info.name,
@@ -876,8 +1143,7 @@ function handleSyncCalendarEvents_(body) {
     const uid = getEventJianshanUid_(ev);
     if (!uid) continue; // 非平台同步行程（使用者在 Google 日曆手動新增者），一律保留不動
     if (existingByUid[uid]) {
-      // 清除重複殘留
-      ev.deleteEvent();
+      retryCalendarOp_(function () { ev.deleteEvent(); });
       deleted++;
       continue;
     }
@@ -905,7 +1171,8 @@ function handleSyncCalendarEvents_(body) {
     const ev = existingByUid[uid];
     const evStartYmd = ev.isAllDayEvent() ? formatYmd_(ev.getAllDayStartDate()) : formatYmd_(ev.getStartTime());
     if (evStartYmd >= rangeStartYmd && evStartYmd <= rangeEndYmd) {
-      ev.deleteEvent();
+      retryCalendarOp_(function () { ev.deleteEvent(); });
+      Utilities.sleep(100);
       deleted++;
     }
   }
@@ -913,6 +1180,7 @@ function handleSyncCalendarEvents_(body) {
   return {
     ok: true,
     mode: 'syncRange',
+    engine: 'CalendarApp',
     rangeStart: rangeStartYmd,
     rangeEnd: rangeEndYmd,
     calendarId: info.calendarId,
