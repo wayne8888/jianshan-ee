@@ -47,7 +47,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.10</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.11</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -171,7 +171,7 @@
           </div>
         </div>
 
-        <!-- 全課共用 Google 日曆訂閱頁尾列（比照 Google 日曆左下角一鍵追蹤體驗） -->
+        <!-- 全課共用 Google 日曆訂閱頁尾列 -->
         <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span class="text-slate-500">顯示活動採用的時區：(GMT+08:00) 台北標準時間</span>
@@ -179,20 +179,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span id="gcalFooterStatus" class="text-[11px] font-bold text-slate-500">📆 尚未綁定全課共用 Google 日曆</span>
-            <button type="button" id="btnToggleGcalEmbed" onclick="toggleGcalEmbedPreview()" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold shadow-2xs">📺 展開 Google 日曆檢視</button>
           </div>
-        </div>
-
-        <!-- 可折疊之官方 Google 日曆嵌入預覽區（左下角自帶「新增至 Google 日曆」） -->
-        <div id="gcalEmbedWrap" class="hidden border-t border-slate-200 bg-white p-4 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="font-bold text-slate-700">📆 <span id="gcalEmbedTitle">尖山電廠電機課維運提醒日曆</span>（Google 日曆即時嵌入檢視）</div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="openSharedGoogleCalendarSubscribe()" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-2xs">➕ 新增至我的 Google 日曆</button>
-              <button type="button" onclick="toggleGcalEmbedPreview(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">收合</button>
-            </div>
-          </div>
-          <iframe id="gcalEmbedFrame" title="尖山電廠電機課共用 Google 日曆" class="w-full h-[560px] rounded-xl border border-slate-200 bg-slate-50" frameborder="0" scrolling="no"></iframe>
         </div>
       </div>
     </section>
@@ -1154,7 +1141,12 @@
         <div class="flex flex-wrap items-center gap-2 pt-1">
           <button type="button" id="btnGcalSyncCurMonth" onclick="syncMonthToGoogleCalendar(calYear, calMonth)" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📆 立即同步本月（<span id="gcalSyncMonthLabel"></span>）</button>
           <button type="button" id="btnGcalSyncThreeMonths" onclick="syncThreeMonthsToGoogleCalendar()" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs">🗓️ 同步前後 3 個月</button>
-          <button type="button" id="btnGcalSyncFullYear" onclick="syncFullYearToGoogleCalendar()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">📅 同步整年（<span id="gcalSyncYearLabel"></span>）</button>
+          <div class="inline-flex items-center gap-1.5 bg-white border border-sky-300 rounded-lg pl-2.5 pr-1 py-1 shadow-2xs">
+            <span class="text-[11px] font-bold text-sky-900">民國</span>
+            <input type="number" id="gcalFullYearRocInput" min="110" max="150" oninput="onGcalFullYearInputChange()" class="w-14 text-center border border-sky-200 rounded px-1 py-0.5 text-xs font-mono-num font-bold text-sky-900 bg-sky-50/60" title="預設連動左側「🎯 目標民國年」，亦可直接修改欲同步的年度">
+            <span class="text-[11px] font-bold text-sky-900">年</span>
+            <button type="button" id="btnGcalSyncFullYear" onclick="syncFullYearToGoogleCalendar()" class="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">📅 同步整年（<span id="gcalSyncYearLabel"></span>）</button>
+          </div>
         </div>
         <div id="gcalSyncResultBox" class="hidden p-3 rounded-lg text-xs font-bold leading-relaxed"></div>
       </div>
@@ -5367,7 +5359,6 @@
     // 全課共用 Google 日曆串接、一鍵訂閱與即時／整月同步
     // =========================================================================
 
-    let gcalEmbedVisible = false;
     let gcalAutoSyncTimer = null;
 
     function getSharedGcalSubscribeUrl(calId) {
@@ -5376,36 +5367,21 @@
       return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(id)}`;
     }
 
-    function getSharedGcalEmbedUrl(calId) {
-      const id = String(calId || (state.gcalConfig && state.gcalConfig.calendarId) || '').trim();
-      if (!id) return '';
-      return `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(id)}&ctz=Asia%2FTaipei&showTitle=0&showPrint=1&showTabs=1&showCalendars=0&hl=zh_TW`;
-    }
-
     function renderGcalFooter() {
       const cfg = state.gcalConfig || {};
       const calId = String(cfg.calendarId || '').trim();
       const calName = String(cfg.calendarName || '尖山電廠電機課維運提醒日曆').trim();
       const statusEl = document.getElementById('gcalFooterStatus');
-      const toggleBtn = document.getElementById('btnToggleGcalEmbed');
       const topSubBtn = document.getElementById('btnGcalSubscribeTop');
       const footerSubBtn = document.getElementById('btnGcalSubscribeFooter');
-      const embedTitleEl = document.getElementById('gcalEmbedTitle');
-      const embedFrame = document.getElementById('gcalEmbedFrame');
 
       if (calId) {
         if (statusEl) {
           statusEl.textContent = `📆 共用日曆：${calName}${cfg.lastSyncAt ? '｜最後同步 ' + cfg.lastSyncAt : ''}`;
           statusEl.className = 'text-[11px] font-bold text-emerald-700';
         }
-        if (toggleBtn) toggleBtn.classList.remove('hidden');
         if (topSubBtn) topSubBtn.title = `將「${calName}」加入您的私人 Google 日曆追蹤`;
         if (footerSubBtn) footerSubBtn.textContent = `➕ 新增至 Google 日曆（追蹤「${calName}」）`;
-        if (embedTitleEl) embedTitleEl.textContent = calName;
-        if (gcalEmbedVisible && embedFrame) {
-          const wantSrc = getSharedGcalEmbedUrl(calId);
-          if (embedFrame.src !== wantSrc) embedFrame.src = wantSrc;
-        }
       } else {
         if (statusEl) {
           statusEl.textContent = isAdminUser()
@@ -5413,11 +5389,7 @@
             : '📆 管理員尚未綁定全課共用 Google 日曆';
           statusEl.className = 'text-[11px] font-bold text-slate-500';
         }
-        if (toggleBtn) toggleBtn.classList.add('hidden');
         if (footerSubBtn) footerSubBtn.textContent = '➕ 新增至 Google 日曆（追蹤全課共用日曆）';
-        const wrap = document.getElementById('gcalEmbedWrap');
-        if (wrap) wrap.classList.add('hidden');
-        gcalEmbedVisible = false;
       }
     }
 
@@ -5434,27 +5406,6 @@
       }
       const url = getSharedGcalSubscribeUrl(calId);
       window.open(url, '_blank', 'noopener');
-    }
-
-    function toggleGcalEmbedPreview(forceState) {
-      const calId = String((state.gcalConfig && state.gcalConfig.calendarId) || '').trim();
-      if (!calId) return;
-      const wrap = document.getElementById('gcalEmbedWrap');
-      const btn = document.getElementById('btnToggleGcalEmbed');
-      const frame = document.getElementById('gcalEmbedFrame');
-      if (!wrap) return;
-      gcalEmbedVisible = (typeof forceState === 'boolean') ? forceState : !gcalEmbedVisible;
-      if (gcalEmbedVisible) {
-        wrap.classList.remove('hidden');
-        if (frame) {
-          const wantSrc = getSharedGcalEmbedUrl(calId);
-          if (frame.src !== wantSrc) frame.src = wantSrc;
-        }
-        if (btn) btn.textContent = '📺 收合 Google 日曆檢視';
-      } else {
-        wrap.classList.add('hidden');
-        if (btn) btn.textContent = '📺 展開 Google 日曆檢視';
-      }
     }
 
     async function postAppsScriptJson(baseUrl, bodyObj) {
@@ -5603,8 +5554,11 @@
 
       const mLabel = document.getElementById('gcalSyncMonthLabel');
       if (mLabel) mLabel.textContent = `民國 ${calYear - 1911} 年 ${calMonth} 月`;
+      const defaultRocY = Number(state.targetYear) || (calYear - 1911);
+      const yInput = document.getElementById('gcalFullYearRocInput');
+      if (yInput) yInput.value = String(defaultRocY);
       const yLabel = document.getElementById('gcalSyncYearLabel');
-      if (yLabel) yLabel.textContent = `民國 ${calYear - 1911} 年`;
+      if (yLabel) yLabel.textContent = `民國 ${defaultRocY} 年`;
       const resBox = document.getElementById('gcalSyncResultBox');
       if (resBox) {
         if (cfg.lastSyncSummary) {
@@ -6044,9 +5998,23 @@
       await runGcalBatchMonthSync(targets, 'btnGcalSyncThreeMonths', '前後 3 個月');
     }
 
+    function onGcalFullYearInputChange() {
+      const el = document.getElementById('gcalFullYearRocInput');
+      const yLabel = document.getElementById('gcalSyncYearLabel');
+      const v = Number(el && el.value);
+      if (yLabel && Number.isFinite(v) && v >= 100 && v <= 200) {
+        yLabel.textContent = `民國 ${Math.round(v)} 年`;
+      }
+    }
+
     async function syncFullYearToGoogleCalendar() {
-      const targetYearAd = Number(calYear) || new Date().getFullYear();
-      const rocY = targetYearAd - 1911;
+      if (!isAdminUser()) return;
+      const el = document.getElementById('gcalFullYearRocInput');
+      const rawRoc = Number(el && el.value);
+      const rocY = (Number.isFinite(rawRoc) && rawRoc >= 100 && rawRoc <= 200)
+        ? Math.round(rawRoc)
+        : (Number(state.targetYear) || (calYear - 1911));
+      const targetYearAd = rocY + 1911;
       const targets = [];
       for (let m = 1; m <= 12; m++) {
         targets.push({ y: targetYearAd, m });
