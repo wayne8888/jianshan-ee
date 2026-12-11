@@ -47,7 +47,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.12</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.13</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -348,21 +348,63 @@
 
       <!-- 發包看板 -->
       <div id="procView-發包" class="space-y-4">
+        <!-- 預算類別總覽與快速切換 KPI -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button type="button" onclick="setProcBudgetFilter('all')" id="procBudgetCard-all" class="text-left bg-white rounded-2xl p-4 border-2 border-slate-800 shadow-sm transition-all hover:shadow-md">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">📊 全部發包預算</span>
+              <span id="contractKpiAllCnt" class="px-2 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-slate-800 text-white">0 案</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline justify-between gap-2">
+              <div><div class="text-[10px] text-slate-400 font-bold">預估預算總計</div><div id="contractKpiAllAmt" class="text-lg font-bold font-mono-num text-slate-900">$0</div></div>
+              <div class="text-right"><div class="text-[10px] text-slate-400 font-bold">決標總計</div><div id="contractKpiAllAward" class="text-sm font-bold font-mono-num text-emerald-700">$0</div></div>
+            </div>
+          </button>
+          <button type="button" onclick="setProcBudgetFilter('固定資產預算')" id="procBudgetCard-固定資產預算" class="text-left bg-indigo-50/70 rounded-2xl p-4 border border-indigo-200 shadow-sm transition-all hover:shadow-md hover:border-indigo-400">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-indigo-900">🏛️ 固定資產預算</span>
+              <span id="contractKpiFixedCnt" class="px-2 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">0 案</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline justify-between gap-2">
+              <div><div class="text-[10px] text-indigo-600/80 font-bold">資本支出預估</div><div id="contractKpiFixedAmt" class="text-lg font-bold font-mono-num text-indigo-950">$0</div></div>
+              <div class="text-right"><div class="text-[10px] text-indigo-600/80 font-bold">決標金額</div><div id="contractKpiFixedAward" class="text-sm font-bold font-mono-num text-emerald-700">$0</div></div>
+            </div>
+          </button>
+          <button type="button" onclick="setProcBudgetFilter('維護預算')" id="procBudgetCard-維護預算" class="text-left bg-teal-50/70 rounded-2xl p-4 border border-teal-200 shadow-sm transition-all hover:shadow-md hover:border-teal-400">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-teal-900">🔧 維護預算</span>
+              <span id="contractKpiMaintCnt" class="px-2 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-teal-100 text-teal-800 border border-teal-200">0 案</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline justify-between gap-2">
+              <div><div class="text-[10px] text-teal-700/80 font-bold">維護費用預估</div><div id="contractKpiMaintAmt" class="text-lg font-bold font-mono-num text-teal-950">$0</div></div>
+              <div class="text-right"><div class="text-[10px] text-teal-700/80 font-bold">決標金額</div><div id="contractKpiMaintAward" class="text-sm font-bold font-mono-num text-emerald-700">$0</div></div>
+            </div>
+          </button>
+        </div>
+        <div id="contractUnclassifiedBar" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-amber-900 font-bold">
+            <span>⚠️</span>
+            <span id="contractUnclassifiedText">尚有 0 件既有發包案未指定預算類別（固定資產／維護預算），可直接於下表快速切換歸類。</span>
+          </div>
+          <button type="button" onclick="setProcBudgetFilter('未分類')" id="procBudgetBtn-未分類" class="px-3 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] transition-colors">僅看未歸類案件</button>
+        </div>
         <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
           <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap gap-2 items-center justify-between bg-slate-50/50">
             <div class="flex items-center gap-2 flex-wrap" id="procContractFilterBtns"></div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="contractSearchInput" oninput="renderProc()" placeholder="🔍 搜尋案名 / WBS / 廠商..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-700 bg-white w-44 sm:w-52 focus:outline-none focus:border-sky-500">
               <select id="contractCatFilter" onchange="renderProc()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-700 bg-white font-bold"><option value="">全部類別</option><option value="財物">財物</option><option value="勞務">勞務</option><option value="工程">工程</option></select>
+              <button type="button" id="contractGroupToggleBtn" onclick="toggleProcGroupByBudget()" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-bold hover:bg-indigo-100 transition-colors" title="切換是否依固定資產／維護預算分組顯示">📂 按預算分組</button>
             </div>
           </div>
           <div class="table-container">
-            <table class="w-full text-left min-w-[1300px]">
+            <table class="w-full text-left min-w-[1360px]">
               <thead>
                 <tr class="text-xs text-slate-500 bg-slate-50 border-b border-slate-200 whitespace-nowrap">
-                  <th class="py-3 px-4 font-bold w-64">案名 / 品名 / 備註</th>
+                  <th class="py-3 px-4 font-bold w-72">預算 / 性質 / 案名與備註</th>
                   <th class="py-3 px-4 font-bold w-40">廠商 / 階段</th>
                   <th class="py-3 px-4 font-bold w-32 text-right">預估/決標金額</th>
-                  <th class="py-3 px-4 font-bold w-36">相關單號(ERP/SAP)</th>
+                  <th class="py-3 px-4 font-bold w-44">WBS / 相關單號</th>
                   <th class="py-3 px-4 font-bold w-24">核定層級</th>
                   <th class="py-3 px-4 font-bold text-center w-28">預定交貨日</th>
                   <th class="py-3 px-4 font-bold text-center w-40">負責人 / 狀態</th>
@@ -732,7 +774,22 @@
           </div>
         </div>
         <div class="bg-emerald-50/40 p-4 rounded-xl border border-emerald-100 space-y-4">
-          <div class="flex items-center gap-2 border-b border-emerald-100 pb-2 mb-2"><span class="text-lg">💰</span><h4 class="font-bold text-emerald-900">金額與廠商資訊</h4></div>
+          <div class="flex items-center gap-2 border-b border-emerald-100 pb-2 mb-2"><span class="text-lg">💰</span><h4 class="font-bold text-emerald-900">預算類別、WBS 編號與金額資訊</h4></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-indigo-800 mb-1">預算類別（固定資產 / 維護預算）</label>
+              <select id="nProcBudgetType" onchange="updateProcWbsHint()" class="w-full border border-indigo-300 rounded-lg px-3 py-2 bg-white font-bold text-slate-800 focus:border-indigo-500">
+                <option value="">❔ 未指定（待歸類）</option>
+                <option value="固定資產預算">🏛️ 固定資產預算（資本支出）</option>
+                <option value="維護預算">🔧 維護預算（經常維護）</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-indigo-800 mb-1">WBS 編號</label>
+              <input type="text" id="nProcWbs" placeholder="請先選擇預算類別並輸入對應 WBS 編號" class="w-full border border-indigo-300 rounded-lg px-3 py-2 font-mono-num font-bold text-indigo-900 bg-white focus:border-indigo-500">
+              <div id="nProcWbsHint" class="text-[11px] text-slate-500 mt-1">固定資產預算與維護預算之 WBS 編碼不同，請依所屬預算填寫。</div>
+            </div>
+          </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div><label class="block text-xs font-bold text-emerald-800 mb-1">預估預算 (元)</label><input type="number" id="nProcAmt" class="w-full border border-emerald-300 rounded-lg px-3 py-2 font-mono-num font-bold text-emerald-700 bg-white"></div>
             <div><label class="block text-xs font-bold text-amber-700 mb-1">決標金額 (元)</label><input type="number" id="nProcAwardAmt" class="w-full border border-amber-300 rounded-lg px-3 py-2 font-mono-num font-bold text-amber-800 bg-white"></div>
@@ -1257,6 +1314,8 @@
     let pmFilter = 'all';
     let procFilter = '發包';
     let procStageFilter = 'all';
+    let procBudgetFilter = 'all';
+    let procGroupByBudget = true;
     let memoFilter = 'all';
     let auditFilter = 'all';
     let eqCatFilter = 'all';
@@ -1426,6 +1485,13 @@
       if (/工程|施工|改善案|建置案|統包/.test(txt)) return '工程';
       if (/勞務|檢修工作|維修工作|維護工作|保養工作|定檢工作|大修.*工作|委外|清洗|校驗|檢測工作|技術服務|代操作|巡檢/.test(txt)) return '勞務';
       if (/採購|備品|配件|材料|設備|工具|馬達|電纜|變壓器|開關|比流器|計|儀|墊片|電動閥|標示牌|熱風機|梯/.test(txt)) return '財物';
+      return '未分類';
+    }
+
+    function detectProcBudgetType(p) {
+      const raw = String((p && p.budgetType) || '').trim();
+      if (raw === '固定資產預算' || raw.includes('固定資產') || raw.includes('資本')) return '固定資產預算';
+      if (raw === '維護預算' || raw.includes('維護')) return '維護預算';
       return '未分類';
     }
 
@@ -3178,7 +3244,7 @@
       const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_${yr}年PM定檢萬年曆.csv`; a.click();
     }
-    function exportProcCsv() { if (!isAdminUser()) return; const headers = ['類別', '採購性質', '階段', '採購案名', '負責人', '廠商', '預估金額', '決標金額', 'PR單號', 'ERP單號', 'SAP單號', '驗收單號', '交貨日', '狀態', '核定層級', '備註']; const rows = (state.procurements || []).map(p => [p.type, detectProcCategory(p), p.stage || '', `"${p.title}"`, p.owner || '', `"${p.vendor || ''}"`, p.amount || 0, p.awardAmt || 0, p.reqNo || '', p.erp || '', p.sap || '', p.val || '', p.dueDate || '', p.status, p.level || '', `"${p.note || ''}"`].join(',')); const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_採購清冊_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); }
+    function exportProcCsv() { if (!isAdminUser()) return; const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`; const headers = ['類別', '預算類別', 'WBS編號', '採購性質', '階段', '採購案名', '負責人', '廠商', '預估金額', '決標金額', 'PR單號', 'ERP單號', 'SAP單號', '驗收單號', '交貨日', '狀態', '核定層級', '備註']; const rows = (state.procurements || []).map(p => { const bt = detectProcBudgetType(p); return [p.type, bt === '未分類' ? '' : bt, csvEsc(p.wbs || ''), detectProcCategory(p), p.stage || '', csvEsc(p.title || ''), p.owner || '', csvEsc(p.vendor || ''), p.amount || 0, p.awardAmt || 0, p.reqNo || '', p.erp || '', p.sap || '', p.val || '', p.dueDate || '', p.status, p.level || '', csvEsc(p.note || '')].join(','); }); const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_採購清冊_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); }
     function restoreJson(evt) {
       if (!isAdminUser()) return;
       const file = evt.target.files[0];
@@ -3400,6 +3466,28 @@
       renderProc(); 
     }
     function setProcStageFilter(stage) { procStageFilter = stage; renderProc(); }
+    function setProcBudgetFilter(budget) { procBudgetFilter = budget || 'all'; renderProc(); }
+    function toggleProcGroupByBudget() { procGroupByBudget = !procGroupByBudget; renderProc(); }
+    function updateProcWbsHint() {
+      const btEl = document.getElementById('nProcBudgetType');
+      const wbsEl = document.getElementById('nProcWbs');
+      const hintEl = document.getElementById('nProcWbsHint');
+      if (!btEl || !wbsEl || !hintEl) return;
+      const bt = btEl.value;
+      if (bt === '固定資產預算') {
+        wbsEl.placeholder = '請輸入固定資產／資本支出 WBS 編號（如 B類 WBS）';
+        hintEl.className = 'text-[11px] text-indigo-700 font-bold mt-1';
+        hintEl.textContent = '🏛️ 固定資產預算：請填寫資本支出對應之 WBS 編號（與維護預算編碼不同）。';
+      } else if (bt === '維護預算') {
+        wbsEl.placeholder = '請輸入維護預算 WBS 編號';
+        hintEl.className = 'text-[11px] text-teal-700 font-bold mt-1';
+        hintEl.textContent = '🔧 維護預算：請填寫經常維護／檢修對應之 WBS 編號（與固定資產編碼不同）。';
+      } else {
+        wbsEl.placeholder = '請先選擇預算類別並輸入對應 WBS 編號';
+        hintEl.className = 'text-[11px] text-slate-500 mt-1';
+        hintEl.textContent = '固定資產預算與維護預算之 WBS 編碼不同，請依所屬預算填寫。';
+      }
+    }
     function toggleProcFields() {
       const type = document.getElementById('nProcType').value;
       document.getElementById('contractStageField').classList.toggle('hidden', type !== '發包採購');
@@ -3412,35 +3500,40 @@
       }
     }
     function openProcModal(idx = -1) {
-      const isE = idx >= 0; 
-      document.getElementById('procModalTitle').textContent = isE ? '✏️ 編輯採購案件' : '➕ 新增採購案件'; 
+      const isE = idx >= 0;
+      document.getElementById('procModalTitle').textContent = isE ? '✏️ 編輯採購案件' : '➕ 新增採購案件';
       document.getElementById('editProcIdx').value = idx;
-      const p = isE ? state.procurements[idx] : { type: procFilter === '發包' ? '發包採購' : '小額採購', owner: '', applyDate: '', category: '財物', matType: '一般物料', stage: procFilter === '發包' ? '第一階段' : '', title: '', vendor: '', amount: '', awardAmt: '', reqNo: '', erp: '', sap: '', val: '', dueDate: '', status: procFilter === '發包' ? '未送陳' : '請購送件中', note: '', level: '' };
+      const defaultBudget = (procFilter === '發包' && (procBudgetFilter === '固定資產預算' || procBudgetFilter === '維護預算')) ? procBudgetFilter : '';
+      const p = isE ? state.procurements[idx] : { type: procFilter === '發包' ? '發包採購' : '小額採購', owner: '', applyDate: '', category: '財物', budgetType: defaultBudget, wbs: '', matType: '一般物料', stage: procFilter === '發包' ? '第一階段' : '', title: '', vendor: '', amount: '', awardAmt: '', reqNo: '', erp: '', sap: '', val: '', dueDate: '', status: procFilter === '發包' ? '未送陳' : '請購送件中', note: '', level: '' };
       document.getElementById('nProcType').value = p.type;
-      toggleProcFields(); 
+      toggleProcFields();
       document.getElementById('nProcOwner').value = p.owner || '';
       document.getElementById('nProcApplyDate').value = p.applyDate || '';
       const detCat = detectProcCategory(p);
       document.getElementById('nProcCategory').value = ['財物', '勞務', '工程'].includes(detCat) ? detCat : '財物';
+      const detBudget = detectProcBudgetType(p);
+      document.getElementById('nProcBudgetType').value = (detBudget === '固定資產預算' || detBudget === '維護預算') ? detBudget : '';
+      document.getElementById('nProcWbs').value = p.wbs || '';
+      updateProcWbsHint();
       document.getElementById('nProcMatType').value = p.matType || '一般物料';
       document.getElementById('nProcStage').value = detectContractStage(p);
-      document.getElementById('nProcTitle').value = p.title || ''; 
-      document.getElementById('nProcVendor').value = p.vendor || ''; 
-      document.getElementById('nProcAmt').value = p.amount || ''; 
-      document.getElementById('nProcAwardAmt').value = p.awardAmt || ''; 
+      document.getElementById('nProcTitle').value = p.title || '';
+      document.getElementById('nProcVendor').value = p.vendor || '';
+      document.getElementById('nProcAmt').value = p.amount || '';
+      document.getElementById('nProcAwardAmt').value = p.awardAmt || '';
       document.getElementById('nProcReqNo').value = p.reqNo || '';
-      document.getElementById('nProcERP').value = p.erp || ''; 
-      document.getElementById('nProcSAP').value = p.sap || ''; 
-      document.getElementById('nProcVal').value = p.val || ''; 
+      document.getElementById('nProcERP').value = p.erp || '';
+      document.getElementById('nProcSAP').value = p.sap || '';
+      document.getElementById('nProcVal').value = p.val || '';
       document.getElementById('nProcLevel').value = p.level || '';
-      document.getElementById('nProcDue').value = p.dueDate || ''; 
+      document.getElementById('nProcDue').value = p.dueDate || '';
       const sel = document.getElementById('nProcStatus');
       if (!Array.from(sel.options).some(o => o.value === p.status) && p.status) {
         const opt = document.createElement('option'); opt.value = p.status; opt.textContent = p.status; sel.appendChild(opt);
       }
       sel.value = p.status;
-      document.getElementById('nProcNote').value = p.note || ''; 
-      document.getElementById('procModal').classList.remove('hidden'); 
+      document.getElementById('nProcNote').value = p.note || '';
+      document.getElementById('procModal').classList.remove('hidden');
       document.getElementById('procModal').classList.add('flex');
     }
     async function quickUpdateProcCategory(idx, newCat) {
@@ -3461,6 +3554,27 @@
         renderProc();
       }
     }
+    async function quickUpdateProcBudgetType(idx, newBudget) {
+      const p = state.procurements && state.procurements[idx];
+      if (!p || !p._id || !['', '固定資產預算', '維護預算'].includes(newBudget)) return;
+      const beforeData = cleanForFirestore(p);
+      const oldBudget = detectProcBudgetType(p);
+      const nextLabel = newBudget || '未分類';
+      if (oldBudget === nextLabel) return;
+      const updated = { ...beforeData, budgetType: newBudget };
+      const pageName = p.type === '發包採購' ? '發包採購追蹤' : '小額採購及驗收追蹤';
+      const ok = await saveSharedDoc('procurements', p._id, updated, {
+        pageName,
+        action: 'update',
+        summary: `調整${p.type || '採購'}「${p.title}」預算類別：${oldBudget} → ${nextLabel}`,
+        beforeData
+      }, `✅ 已將「${p.title}」歸類為【${nextLabel}】`);
+      if (ok) {
+        p.budgetType = newBudget;
+        renderProc();
+        if (typeof renderDashboard === 'function') renderDashboard();
+      }
+    }
     async function saveProc() {
       const idx = Number(document.getElementById('editProcIdx').value);
       const title = document.getElementById('nProcTitle').value.trim();
@@ -3469,32 +3583,42 @@
       const beforeData = prev ? cleanForFirestore(prev) : null;
       const docId = (prev && prev._id) ? prev._id : genDocId('proc');
       const procType = document.getElementById('nProcType').value;
-      const p = { 
-        type: procType, 
+      const budgetType = document.getElementById('nProcBudgetType').value;
+      const wbs = document.getElementById('nProcWbs').value.trim();
+      const p = {
+        type: procType,
         owner: document.getElementById('nProcOwner').value.trim(),
         applyDate: document.getElementById('nProcApplyDate').value,
         category: document.getElementById('nProcCategory').value,
+        budgetType: budgetType,
+        wbs: wbs,
         matType: document.getElementById('nProcMatType').value,
-        stage: document.getElementById('nProcStage').value, 
-        title: title, 
-        vendor: document.getElementById('nProcVendor').value.trim(), 
-        amount: Number(document.getElementById('nProcAmt').value) || 0, 
+        stage: document.getElementById('nProcStage').value,
+        title: title,
+        vendor: document.getElementById('nProcVendor').value.trim(),
+        amount: Number(document.getElementById('nProcAmt').value) || 0,
         awardAmt: Number(document.getElementById('nProcAwardAmt').value) || 0,
         reqNo: document.getElementById('nProcReqNo').value.trim(),
-        erp: document.getElementById('nProcERP').value.trim(), 
-        sap: document.getElementById('nProcSAP').value.trim(), 
-        val: document.getElementById('nProcVal').value.trim(), 
-        dueDate: document.getElementById('nProcDue').value, 
-        status: document.getElementById('nProcStatus').value, 
-        note: document.getElementById('nProcNote').value.trim(), 
+        erp: document.getElementById('nProcERP').value.trim(),
+        sap: document.getElementById('nProcSAP').value.trim(),
+        val: document.getElementById('nProcVal').value.trim(),
+        dueDate: document.getElementById('nProcDue').value,
+        status: document.getElementById('nProcStatus').value,
+        note: document.getElementById('nProcNote').value.trim(),
         level: document.getElementById('nProcLevel').value.trim(),
         order: prev && prev.order != null ? prev.order : -Date.now()
       };
       const pageName = procType === '發包採購' ? '發包採購追蹤' : '小額採購及驗收追蹤';
+      const metaParts = [
+        budgetType || '',
+        wbs ? `WBS:${wbs}` : '',
+        p.category,
+        `狀態：${p.status}`
+      ].filter(Boolean);
       const ok = await saveSharedDoc('procurements', docId, p, {
         pageName,
         action: prev ? 'update' : 'create',
-        summary: `${prev ? '修改' : '新增'}${procType}「${title}」（${p.category}｜狀態：${p.status}）`,
+        summary: `${prev ? '修改' : '新增'}${procType}「${title}」（${metaParts.join('｜')}）`,
         beforeData
       }, '✅ 採購資料已完整儲存');
       if (ok) {
@@ -6102,8 +6226,11 @@
           const pKey = String(p._id || p.id || idx).replace(/\s+/g, '_');
           const dueStr = parseFlexibleDate(p.dueDate);
           if (dueStr && dueStr.startsWith(monthPrefix)) {
+            const bt = detectProcBudgetType(p);
             const descLines = [
               `類別：${p.type || '採購案件'}`,
+              bt !== '未分類' ? `預算類別：${bt}` : '',
+              p.wbs ? `WBS 編號：${p.wbs}` : '',
               `狀態：${p.status || ''}`,
               `負責人：${p.owner || '未指派'}`,
               p.vendor ? `廠商：${p.vendor}` : '',
@@ -6440,8 +6567,13 @@
       const procs = state.procurements || [];
       const contracts = procs.filter(p => p.type === '發包採購');
       const activeContracts = contracts.filter(p => p.status !== '已結案');
+      const activeFixedCnt = activeContracts.filter(p => detectProcBudgetType(p) === '固定資產預算').length;
+      const activeMaintCnt = activeContracts.filter(p => detectProcBudgetType(p) === '維護預算').length;
+      const pendingContractCnt = activeContracts.filter(p => p.status === '未送陳').length;
       document.getElementById('kpiContractCnt').textContent = `${activeContracts.length} 案`;
-      document.getElementById('kpiContractSub').textContent = `待送陳 ${activeContracts.filter(p => p.status === '未送陳').length} 案`;
+      document.getElementById('kpiContractSub').textContent = (activeFixedCnt + activeMaintCnt > 0)
+        ? `固定資產 ${activeFixedCnt}｜維護 ${activeMaintCnt}｜待送陳 ${pendingContractCnt}`
+        : `待送陳 ${pendingContractCnt} 案`;
 
       const smalls = procs.filter(p => p.type === '小額採購');
       const activeSmalls = smalls.filter(p => p.status !== '已結案');
@@ -6633,47 +6765,179 @@
 
       if (procFilter === '發包') {
         const contracts = ps.filter(p => p.type === '發包採購');
+        const sumAmt = (arr, key) => arr.reduce((acc, item) => acc + (Number(item[key]) || 0), 0);
+        const fixedContracts = contracts.filter(c => detectProcBudgetType(c) === '固定資產預算');
+        const maintContracts = contracts.filter(c => detectProcBudgetType(c) === '維護預算');
+        const unclassContracts = contracts.filter(c => detectProcBudgetType(c) === '未分類');
+
+        if (procBudgetFilter === '未分類' && unclassContracts.length === 0) {
+          procBudgetFilter = 'all';
+        }
+
+        // 更新預算分類 KPI 卡片數據
+        const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        setTxt('contractKpiAllCnt', `${contracts.length} 案`);
+        setTxt('contractKpiAllAmt', '$' + sumAmt(contracts, 'amount').toLocaleString());
+        setTxt('contractKpiAllAward', '$' + sumAmt(contracts, 'awardAmt').toLocaleString());
+        setTxt('contractKpiFixedCnt', `${fixedContracts.length} 案`);
+        setTxt('contractKpiFixedAmt', '$' + sumAmt(fixedContracts, 'amount').toLocaleString());
+        setTxt('contractKpiFixedAward', '$' + sumAmt(fixedContracts, 'awardAmt').toLocaleString());
+        setTxt('contractKpiMaintCnt', `${maintContracts.length} 案`);
+        setTxt('contractKpiMaintAmt', '$' + sumAmt(maintContracts, 'amount').toLocaleString());
+        setTxt('contractKpiMaintAward', '$' + sumAmt(maintContracts, 'awardAmt').toLocaleString());
+
+        // 切換 KPI 卡片選中樣式
+        const cardAll = document.getElementById('procBudgetCard-all');
+        const cardFixed = document.getElementById('procBudgetCard-固定資產預算');
+        const cardMaint = document.getElementById('procBudgetCard-維護預算');
+        if (cardAll) cardAll.className = procBudgetFilter === 'all'
+          ? 'text-left bg-white rounded-2xl p-4 border-2 border-slate-800 ring-2 ring-slate-200 shadow-md transition-all'
+          : 'text-left bg-white rounded-2xl p-4 border border-slate-200 shadow-sm transition-all hover:shadow-md hover:border-slate-400';
+        if (cardFixed) cardFixed.className = procBudgetFilter === '固定資產預算'
+          ? 'text-left bg-indigo-50 rounded-2xl p-4 border-2 border-indigo-600 ring-2 ring-indigo-200 shadow-md transition-all'
+          : 'text-left bg-indigo-50/70 rounded-2xl p-4 border border-indigo-200 shadow-sm transition-all hover:shadow-md hover:border-indigo-400';
+        if (cardMaint) cardMaint.className = procBudgetFilter === '維護預算'
+          ? 'text-left bg-teal-50 rounded-2xl p-4 border-2 border-teal-600 ring-2 ring-teal-200 shadow-md transition-all'
+          : 'text-left bg-teal-50/70 rounded-2xl p-4 border border-teal-200 shadow-sm transition-all hover:shadow-md hover:border-teal-400';
+
+        // 既有未分類案件提示列
+        const unclassBar = document.getElementById('contractUnclassifiedBar');
+        const unclassTxt = document.getElementById('contractUnclassifiedText');
+        const unclassBtn = document.getElementById('procBudgetBtn-未分類');
+        if (unclassBar) {
+          unclassBar.classList.toggle('hidden', unclassContracts.length === 0);
+          if (unclassTxt) unclassTxt.textContent = `尚有 ${unclassContracts.length} 件發包案未指定預算類別（固定資產／維護預算），可直接於下表快速切換歸類。`;
+          if (unclassBtn) {
+            const isUnclassActive = procBudgetFilter === '未分類';
+            unclassBtn.textContent = isUnclassActive ? '顯示全部預算案件' : `僅看未歸類 (${unclassContracts.length})`;
+            unclassBtn.onclick = () => setProcBudgetFilter(isUnclassActive ? 'all' : '未分類');
+            unclassBtn.className = isUnclassActive
+              ? 'px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border border-amber-700 font-bold text-[11px] transition-colors shadow-xs'
+              : 'px-3 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] transition-colors';
+          }
+        }
+
+        const budgetPool = procBudgetFilter === 'all'
+          ? contracts
+          : contracts.filter(c => detectProcBudgetType(c) === procBudgetFilter);
+
         const stages = [
-          { k: 'all', l: `全部階段 (${contracts.length})` },
-          { k: '第一階段', l: `第一階段 (${contracts.filter(c => detectContractStage(c) === '第一階段').length})` },
-          { k: '第二階段', l: `第二階段 (${contracts.filter(c => detectContractStage(c) === '第二階段').length})` },
-          { k: '第三階段', l: `第三階段 (${contracts.filter(c => detectContractStage(c) === '第三階段').length})` },
-          { k: '第四階段', l: `第四階段 (${contracts.filter(c => detectContractStage(c) === '第四階段').length})` },
-          { k: '第五階段', l: `第五階段 (${contracts.filter(c => detectContractStage(c) === '第五階段').length})` },
-          { k: '全案廢標作廢', l: `廢標作廢 (${contracts.filter(c => detectContractStage(c) === '全案廢標作廢').length})` }
+          { k: 'all', l: `全部階段 (${budgetPool.length})` },
+          { k: '第一階段', l: `第一階段 (${budgetPool.filter(c => detectContractStage(c) === '第一階段').length})` },
+          { k: '第二階段', l: `第二階段 (${budgetPool.filter(c => detectContractStage(c) === '第二階段').length})` },
+          { k: '第三階段', l: `第三階段 (${budgetPool.filter(c => detectContractStage(c) === '第三階段').length})` },
+          { k: '第四階段', l: `第四階段 (${budgetPool.filter(c => detectContractStage(c) === '第四階段').length})` },
+          { k: '第五階段', l: `第五階段 (${budgetPool.filter(c => detectContractStage(c) === '第五階段').length})` },
+          { k: '全案廢標作廢', l: `廢標作廢 (${budgetPool.filter(c => detectContractStage(c) === '全案廢標作廢').length})` }
         ];
         document.getElementById('procContractFilterBtns').innerHTML = stages.map(s => `<button type="button" onclick="setProcStageFilter('${s.k}')" class="px-3 py-1.5 rounded-full text-[11px] font-bold transition-all ${procStageFilter === s.k ? 'bg-slate-800 text-white shadow-md' : 'bg-white text-slate-500 hover:bg-slate-100 border border-slate-200'}">${s.l}</button>`).join('');
-        const stagePool = contracts.filter(c => procStageFilter === 'all' || detectContractStage(c) === procStageFilter);
+
+        const stagePool = budgetPool.filter(c => procStageFilter === 'all' || detectContractStage(c) === procStageFilter);
         const catSelEl = document.getElementById('contractCatFilter');
         const prevCatVal = catSelEl.value;
         const built = buildCatOptions(stagePool, '全部類別', prevCatVal);
         catSelEl.innerHTML = built.html;
         catSelEl.value = built.validVal;
         const catFilter = catSelEl.value;
-        const filtered = stagePool.filter(c => catFilter === '' || detectProcCategory(c) === catFilter);
+        const searchEl = document.getElementById('contractSearchInput');
+        const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+
+        const groupBtn = document.getElementById('contractGroupToggleBtn');
+        if (groupBtn) {
+          groupBtn.classList.toggle('hidden', procBudgetFilter !== 'all');
+          groupBtn.textContent = procGroupByBudget ? '📂 按預算分組' : '📋 扁平清單';
+          groupBtn.className = (procBudgetFilter !== 'all' ? 'hidden ' : '') + (procGroupByBudget
+            ? 'px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-bold hover:bg-indigo-100 transition-colors'
+            : 'px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 text-xs font-bold hover:bg-slate-100 transition-colors');
+        }
+
+        const filtered = stagePool.filter(c => {
+          if (catFilter !== '' && detectProcCategory(c) !== catFilter) return false;
+          if (!q) return true;
+          const hay = [c.title, c.wbs, c.vendor, c.owner, c.reqNo, c.erp, c.sap, c.val, c.note, detectProcBudgetType(c)].map(v => String(v || '').toLowerCase()).join(' ');
+          return hay.includes(q);
+        });
+
         if (filtered.length === 0) {
           document.getElementById('procBodyContract').innerHTML = `<tr><td colspan="8" class="py-10 text-center text-xs text-slate-400">查無符合篩選條件的發包採購案件</td></tr>`;
           return;
         }
-        document.getElementById('procBodyContract').innerHTML = filtered.map(p => {
+
+        const budgetSelectClsMap = {
+          '固定資產預算': 'bg-indigo-50 text-indigo-800 border-indigo-300',
+          '維護預算': 'bg-teal-50 text-teal-800 border-teal-300',
+          '未分類': 'bg-amber-50 text-amber-800 border-amber-300'
+        };
+        const wbsBadgeClsMap = {
+          '固定資產預算': 'bg-indigo-50 text-indigo-800 border-indigo-200',
+          '維護預算': 'bg-teal-50 text-teal-800 border-teal-200',
+          '未分類': 'bg-slate-100 text-slate-700 border-slate-200'
+        };
+
+        const renderContractRow = (p) => {
           const trueIdx = state.procurements.indexOf(p);
           const stg = detectContractStage(p);
           const cat = detectProcCategory(p);
+          const bt = detectProcBudgetType(p);
           const catCls = catColorMap[cat] || catColorMap['未分類'];
+          const btCls = budgetSelectClsMap[bt] || budgetSelectClsMap['未分類'];
+          const wbsCls = wbsBadgeClsMap[bt] || wbsBadgeClsMap['未分類'];
           const refNos = [];
           if(p.reqNo) refNos.push(`PR: ${p.reqNo}`);
           if(p.erp && p.erp !== '非經') refNos.push(`ERP: ${p.erp}`);
           if(p.sap) refNos.push(`SAP: ${p.sap}`);
           if(p.val) refNos.push(`驗收: ${p.val}`);
+          const wbsHtml = p.wbs
+            ? `<div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-bold ${wbsCls} mb-1">WBS: ${escapeHtml(p.wbs)}</div>`
+            : `<div class="text-[10px] text-slate-400 mb-0.5">WBS: 未填</div>`;
           let stageColor = 'bg-slate-100 text-slate-600 border-slate-200';
           if(stg === '第一階段') stageColor = 'bg-sky-100 text-sky-800 border-sky-300';
           if(stg === '第二階段') stageColor = 'bg-indigo-100 text-indigo-800 border-indigo-300';
           if(stg === '第三階段') stageColor = 'bg-amber-100 text-amber-800 border-amber-300';
           if(stg === '第四階段') stageColor = 'bg-emerald-100 text-emerald-800 border-emerald-300';
           if(stg === '全案廢標作廢') stageColor = 'bg-rose-100 text-rose-800 border-rose-300';
+          const budgetSelect = `<select onclick="event.stopPropagation()" onchange="quickUpdateProcBudgetType(${trueIdx}, this.value)" title="快速切換預算類別（固定資產預算／維護預算）" class="px-1.5 py-0.5 rounded border text-[10px] font-bold cursor-pointer focus:outline-none ${btCls}"><option value="固定資產預算" ${bt === '固定資產預算' ? 'selected' : ''}>🏛️ 固定資產</option><option value="維護預算" ${bt === '維護預算' ? 'selected' : ''}>🔧 維護預算</option><option value="" ${bt === '未分類' ? 'selected' : ''}>❔ 未指定預算</option></select>`;
           const catSelect = `<select onclick="event.stopPropagation()" onchange="quickUpdateProcCategory(${trueIdx}, this.value)" title="快速切換採購性質（財物／勞務／工程）" class="px-1.5 py-0.5 rounded border text-[10px] font-bold cursor-pointer focus:outline-none ${catCls}"><option value="財物" ${cat === '財物' ? 'selected' : ''}>📦 財物</option><option value="勞務" ${cat === '勞務' ? 'selected' : ''}>🛠️ 勞務</option><option value="工程" ${cat === '工程' ? 'selected' : ''}>🏗️ 工程</option>${cat === '未分類' ? '<option value="未分類" selected>❔ 未分類</option>' : ''}</select>`;
-          return `<tr class="hover:bg-slate-50 cursor-pointer" onclick="openProcModal(${trueIdx})"><td class="py-3 px-4"><div class="flex items-start gap-1.5 flex-wrap">${catSelect}<div class="font-bold text-slate-900 flex-1 min-w-[160px]">${escapeHtml(p.title)}</div></div>${p.note ? `<div class="text-[11px] text-amber-700 mt-1 truncate max-w-[260px]">📝 ${escapeHtml(p.note)}</div>` : ''}</td><td class="py-3 px-4"><span class="inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold ${stageColor} mb-1">${stg}</span><div class="text-slate-600 font-bold">${escapeHtml(p.vendor || '-')}</div></td><td class="py-3 px-4 text-right"><div class="text-[11px] text-slate-500">預 ${p.amount ? '$'+Number(p.amount).toLocaleString() : '-'}</div><div class="text-xs font-bold text-emerald-700 mt-0.5">決 ${p.awardAmt ? '$'+Number(p.awardAmt).toLocaleString() : '-'}</div></td><td class="py-3 px-4 font-mono-num text-[10px] text-slate-600 leading-relaxed">${refNos.length ? refNos.map(escapeHtml).join('<br>') : '-'}</td><td class="py-3 px-4 text-xs font-bold text-slate-600">${escapeHtml(p.level || '-')}</td><td class="py-3 px-4 text-center font-mono-num text-slate-500">${escapeHtml(p.dueDate || '-')}</td><td class="py-3 px-4 text-center"><div class="font-bold text-sky-800 mb-1">👤 ${escapeHtml(p.owner || '未指派')}</div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-200 bg-white">${escapeHtml(p.status || '')}</span></td><td class="py-3 px-4 text-right"><button type="button" onclick="deleteProc(${trueIdx}, event)" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`;
-        }).join('');
+          return `<tr class="hover:bg-slate-50 cursor-pointer" onclick="openProcModal(${trueIdx})"><td class="py-3 px-4"><div class="flex items-center gap-1.5 flex-wrap mb-1">${budgetSelect}${catSelect}</div><div class="font-bold text-slate-900 leading-snug">${escapeHtml(p.title)}</div>${p.note ? `<div class="text-[11px] text-amber-700 mt-1 truncate max-w-[280px]">📝 ${escapeHtml(p.note)}</div>` : ''}</td><td class="py-3 px-4"><span class="inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold ${stageColor} mb-1">${stg}</span><div class="text-slate-600 font-bold">${escapeHtml(p.vendor || '-')}</div></td><td class="py-3 px-4 text-right"><div class="text-[11px] text-slate-500">預 ${p.amount ? '$'+Number(p.amount).toLocaleString() : '-'}</div><div class="text-xs font-bold text-emerald-700 mt-0.5">決 ${p.awardAmt ? '$'+Number(p.awardAmt).toLocaleString() : '-'}</div></td><td class="py-3 px-4 font-mono-num text-[10px] text-slate-600 leading-relaxed">${wbsHtml}${refNos.length ? `<div>${refNos.map(escapeHtml).join('<br>')}</div>` : ''}</td><td class="py-3 px-4 text-xs font-bold text-slate-600">${escapeHtml(p.level || '-')}</td><td class="py-3 px-4 text-center font-mono-num text-slate-500">${escapeHtml(p.dueDate || '-')}</td><td class="py-3 px-4 text-center"><div class="font-bold text-sky-800 mb-1">👤 ${escapeHtml(p.owner || '未指派')}</div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-200 bg-white">${escapeHtml(p.status || '')}</span></td><td class="py-3 px-4 text-right"><button type="button" onclick="deleteProc(${trueIdx}, event)" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`;
+        };
+
+        if (procBudgetFilter === 'all' && procGroupByBudget) {
+          const groups = [
+            {
+              key: '固定資產預算',
+              label: '🏛️ 固定資產預算（資本支出）',
+              rowCls: 'bg-indigo-50/90 border-y border-indigo-200',
+              titleCls: 'text-indigo-950',
+              badgeCls: 'bg-indigo-600 text-white'
+            },
+            {
+              key: '維護預算',
+              label: '🔧 維護預算（經常維護）',
+              rowCls: 'bg-teal-50/90 border-y border-teal-200',
+              titleCls: 'text-teal-950',
+              badgeCls: 'bg-teal-600 text-white'
+            },
+            {
+              key: '未分類',
+              label: '❔ 尚未歸類預算（舊資料可直接於列上切換）',
+              rowCls: 'bg-amber-50/90 border-y border-amber-200',
+              titleCls: 'text-amber-950',
+              badgeCls: 'bg-amber-600 text-white'
+            }
+          ];
+          const htmlParts = [];
+          groups.forEach(g => {
+            const items = filtered.filter(c => detectProcBudgetType(c) === g.key);
+            if (!items.length) return;
+            const estTotal = sumAmt(items, 'amount');
+            const awdTotal = sumAmt(items, 'awardAmt');
+            htmlParts.push(`<tr class="${g.rowCls}"><td colspan="8" class="py-2.5 px-4"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="text-xs font-extrabold ${g.titleCls}">${g.label}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-mono-num font-bold ${g.badgeCls}">${items.length} 案</span></div><div class="flex items-center gap-4 text-[11px] font-mono-num font-bold"><span class="text-slate-600">預估小計：$${estTotal.toLocaleString()}</span><span class="text-emerald-700">決標小計：$${awdTotal.toLocaleString()}</span></div></div></td></tr>`);
+            items.forEach(p => htmlParts.push(renderContractRow(p)));
+          });
+          document.getElementById('procBodyContract').innerHTML = htmlParts.join('');
+        } else {
+          document.getElementById('procBodyContract').innerHTML = filtered.map(renderContractRow).join('');
+        }
       } else {
         const smalls = ps.filter(p => p.type === '小額採購');
         const activeSmalls = smalls.filter(p => p.status !== '已結案');

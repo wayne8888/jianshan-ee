@@ -25,8 +25,10 @@ rules_version = '2';
 // Fields:
 //   - title: string (required, 1..300) - 採購案名
 //   - type, owner, applyDate, category, matType, stage, vendor, reqNo, erp, sap, val, dueDate, status, note, level: string (optional, bounded)
+//   - budgetType: string (optional, '' | '固定資產預算' | '維護預算') - 預算類別
+//   - wbs: string (optional, <=100) - WBS編號
 //   - amount, awardAmt: number or string (optional, bounded)
-//   - id, order, createdAt, updatedAt, createdBy, updatedBy: optional metadata
+//   - id, order, sortOrder, createdAt, updatedAt, createdBy, updatedBy: optional metadata
 //
 // Collection: memo_tasks (長期追蹤與設備備忘錄看板)
 // Document ID: {docId}
@@ -327,6 +329,11 @@ service cloud.firestore {
         && isOptionalString(data, 'applyDate', 40)
         && isOptionalString(data, 'category', 50)
         && isOptionalString(data, 'matType', 50)
+        && (!('budgetType' in data)
+            || data.budgetType == null
+            || (data.budgetType is string
+                && data.budgetType in ['', '固定資產預算', '維護預算']))
+        && isOptionalString(data, 'wbs', 100)
         && isOptionalString(data, 'stage', 50)
         && isOptionalString(data, 'vendor', 200)
         && isOptionalNumberOrString(data, 'amount', 30)
