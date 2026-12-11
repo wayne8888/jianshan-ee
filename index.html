@@ -21,56 +21,48 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['標楷體', 'DFKai-SB', 'BiauKai', 'BiauKaiTC', 'Kaiti TC', 'LXGW WenKai TC', 'KaiTi', 'STKaiti', 'serif'],
-            serif: ['標楷體', 'DFKai-SB', 'BiauKai', 'BiauKaiTC', 'Kaiti TC', 'LXGW WenKai TC', 'KaiTi', 'STKaiti', 'serif'],
-            mono: ['標楷體', 'DFKai-SB', 'BiauKai', 'BiauKaiTC', 'Kaiti TC', 'LXGW WenKai TC', 'KaiTi', 'STKaiti', 'serif']
+            sans: ['Noto Sans TC', 'sans-serif']
           },
           fontSize: {
-            xs: ['calc(0.9375rem * var(--ui-font-scale, 1))', { lineHeight: '1.45' }],
-            sm: ['calc(1.0625rem * var(--ui-font-scale, 1))', { lineHeight: '1.5' }],
-            base: ['calc(1.1875rem * var(--ui-font-scale, 1))', { lineHeight: '1.55' }],
-            lg: ['calc(1.3125rem * var(--ui-font-scale, 1))', { lineHeight: '1.5' }],
-            xl: ['calc(1.5rem * var(--ui-font-scale, 1))', { lineHeight: '1.4' }],
-            '2xl': ['calc(1.75rem * var(--ui-font-scale, 1))', { lineHeight: '1.3' }],
-            '3xl': ['calc(2.125rem * var(--ui-font-scale, 1))', { lineHeight: '1.25' }]
+            xs: ['calc(0.875rem * var(--ui-font-scale, 1))', { lineHeight: '1.45' }],
+            sm: ['calc(0.96875rem * var(--ui-font-scale, 1))', { lineHeight: '1.5' }],
+            base: ['calc(1.09375rem * var(--ui-font-scale, 1))', { lineHeight: '1.55' }],
+            lg: ['calc(1.21875rem * var(--ui-font-scale, 1))', { lineHeight: '1.5' }],
+            xl: ['calc(1.375rem * var(--ui-font-scale, 1))', { lineHeight: '1.4' }],
+            '2xl': ['calc(1.625rem * var(--ui-font-scale, 1))', { lineHeight: '1.3' }],
+            '3xl': ['calc(2rem * var(--ui-font-scale, 1))', { lineHeight: '1.25' }]
           }
         }
       }
     };
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --font-kai: '標楷體', 'DFKai-SB', 'BiauKai', 'BiauKaiTC', 'Kaiti TC', 'LXGW WenKai TC', 'KaiTi', 'STKaiti', serif;
       --ui-font-scale: 1;
     }
-    html, body, button, input, select, textarea, pre, code {
-      font-family: var(--font-kai);
-    }
     body {
+      font-family: 'Noto Sans TC', sans-serif;
       font-size: calc(1rem * var(--ui-font-scale, 1));
-      line-height: 1.55;
       background-color: #f1f5f9;
       color: #0f172a;
     }
-    .font-mono-num { font-family: var(--font-kai); font-variant-numeric: tabular-nums; }
-    /* 標楷體視覺字面略小，統一將極小固定 px 字級等比放大以提升整體清晰度 */
-    .text-\[9px\] { font-size: calc(12px * var(--ui-font-scale, 1)) !important; }
-    .text-\[10px\] { font-size: calc(13px * var(--ui-font-scale, 1)) !important; }
-    .text-\[11px\] { font-size: calc(14px * var(--ui-font-scale, 1)) !important; }
-    .text-\[12px\] { font-size: calc(15px * var(--ui-font-scale, 1)) !important; }
-    .text-\[13px\] { font-size: calc(16.5px * var(--ui-font-scale, 1)) !important; }
-    .text-\[14px\] { font-size: calc(18px * var(--ui-font-scale, 1)) !important; }
-    .text-\[15px\] { font-size: calc(18.5px * var(--ui-font-scale, 1)) !important; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    /* 搭配字級切換器（--ui-font-scale）將固定 px 字級等比縮放並略微放大預設閱讀字級 */
+    .text-\[9px\] { font-size: calc(11px * var(--ui-font-scale, 1)) !important; }
+    .text-\[10px\] { font-size: calc(12px * var(--ui-font-scale, 1)) !important; }
+    .text-\[11px\] { font-size: calc(13px * var(--ui-font-scale, 1)) !important; }
+    .text-\[12px\] { font-size: calc(13.5px * var(--ui-font-scale, 1)) !important; }
+    .text-\[13px\] { font-size: calc(14.5px * var(--ui-font-scale, 1)) !important; }
+    .text-\[14px\] { font-size: calc(15.5px * var(--ui-font-scale, 1)) !important; }
+    .text-\[15px\] { font-size: calc(16.5px * var(--ui-font-scale, 1)) !important; }
     @media (min-width: 640px) {
-      .sm\:text-\[13px\] { font-size: calc(16.5px * var(--ui-font-scale, 1)) !important; }
-      .sm\:text-\[14px\] { font-size: calc(18px * var(--ui-font-scale, 1)) !important; }
+      .sm\:text-\[13px\] { font-size: calc(14.5px * var(--ui-font-scale, 1)) !important; }
+      .sm\:text-\[14px\] { font-size: calc(15.5px * var(--ui-font-scale, 1)) !important; }
     }
     /* 左上角版本號維持 RULE-04 極小灰色標示；字級切換按鈕保持精簡 */
-    #appVersionBadge { font-size: 11px !important; }
-    .ui-font-btn { font-size: 13px !important; line-height: 1.2 !important; }
+    #appVersionBadge { font-size: 10px !important; }
+    .ui-font-btn { font-size: 12px !important; line-height: 1.2 !important; }
     .nav-active { background: #e0f2fe; color: #0369a1 !important; font-weight: 700; box-shadow: inset 4px 0 0 #0284c7; }
     .table-container { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     tbody tr:nth-child(even) { background-color: #fafbfc; }
@@ -131,7 +123,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.16</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.17</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -183,7 +175,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <div id="toastBox" class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold items-center gap-1.5"><span class="animate-pulse">✨</span> <span id="toastMsg">已同步</span></div>
-        <div class="inline-flex items-center bg-slate-100 border border-slate-200/80 rounded-lg p-0.5 shrink-0" role="group" aria-label="字體大小切換" title="切換介面字體大小（標楷體）">
+        <div class="inline-flex items-center bg-slate-100 border border-slate-200/80 rounded-lg p-0.5 shrink-0" role="group" aria-label="字體大小切換" title="切換介面字體大小">
           <span class="ui-font-btn px-1.5 text-slate-500 font-bold select-none">字級</span>
           <button type="button" data-font-scale="0.92" onclick="setUiFontScale(0.92)" class="ui-font-btn px-2 py-1 rounded-md font-bold text-slate-600 hover:text-slate-900 transition-colors">小</button>
           <button type="button" data-font-scale="1" onclick="setUiFontScale(1)" class="ui-font-btn px-2 py-1 rounded-md font-bold bg-white text-sky-700 shadow-2xs transition-colors">中</button>
@@ -10249,7 +10241,7 @@ ${bodyBlocks}
       showToast(`📄 已匯出${targetRocYear != null ? `民國 ${targetRocYear} 年` : '全部年份'}工作日誌 Word 檔（共 ${logs.length} 天）`);
     }
 
-    // --- 介面字體大小切換（標楷體字級即時調整，儲存於本機瀏覽器） ---
+    // --- 介面字體大小切換（字級即時調整，儲存於本機瀏覽器） ---
     function syncUiFontButtons(scaleVal) {
       const target = String(scaleVal);
       document.querySelectorAll('.ui-font-btn[data-font-scale]').forEach((btn) => {
@@ -10268,7 +10260,7 @@ ${bodyBlocks}
       syncUiFontButtons(num);
       const labelMap = { '0.92': '小', '1': '中（預設）', '1.12': '大', '1.24': '特大' };
       if (typeof showToast === 'function') {
-        showToast(`🔤 已切換標楷體字級：${labelMap[String(num)] || num}`);
+        showToast(`🔤 已切換介面字級：${labelMap[String(num)] || num}`);
       }
     }
     (function initUiFontButtons() {
