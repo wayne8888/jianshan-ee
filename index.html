@@ -25,7 +25,32 @@
     .wl-color-pill-active { box-shadow: 0 0 0 2px #0f172a; transform: translateY(-1px); }
     .wl-inline-editor { min-height: 150px; line-height: 1.85; outline: none; white-space: pre-wrap; word-break: break-word; }
     .wl-inline-editor:empty::before { content: attr(data-placeholder); color: #94a3b8; pointer-events: none; }
-    .wl-inline-editor .wl-ed-line { min-height: 1.6em; }
+    .wl-inline-editor .wl-ed-line { min-height: 1.6em; position: relative; border-radius: 6px; padding: 1px 4px; transition: background-color 0.35s ease, border-color 0.2s ease; }
+    .wl-inline-editor .wl-ed-line[data-remote-editor] {
+      border-left: 3px solid var(--wl-remote-color, #10b981);
+      background-color: rgba(16, 185, 129, 0.08);
+      padding-left: 8px;
+    }
+    .wl-inline-editor .wl-ed-line[data-remote-editor]::after {
+      content: attr(data-remote-editor);
+      display: inline-block;
+      margin-left: 8px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      background-color: var(--wl-remote-color, #10b981);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.6;
+      vertical-align: middle;
+      pointer-events: none;
+      user-select: none;
+    }
+    @keyframes wlLiveFlash {
+      0% { background-color: rgba(14, 165, 233, 0.24); }
+      100% { background-color: transparent; }
+    }
+    .wl-live-flash { animation: wlLiveFlash 1.2s ease-out; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
@@ -47,7 +72,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.14</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.15</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -196,7 +221,7 @@
               <h2 class="text-base font-bold text-slate-900">📓 電機課工作日誌（全課即時協作）</h2>
               <span id="worklogCountBadge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 font-mono-num text-xs font-bold">共 0 天</span>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1">支援多人即時共同編輯（點擊「✏️ 編輯」或雙擊內容區即可原地編輯），同時儲存將自動智慧合併雙方紀錄不互相覆蓋，亦可點「➕ 追加一筆」安全快速新增單筆工項</p>
+            <p class="text-[11px] text-slate-500 mt-1">像 Google 文件一樣支援多人即時共同編輯：邊打字邊自動同步、即時看見其他同仁正在輸入的內容與位置（不中斷打字、不互相覆蓋），亦可點「➕ 追加一筆」快速寫入單筆工項</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openTodayWorkLog()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">➕ 填寫／編輯今日日誌</button>
@@ -1331,6 +1356,21 @@
     let worklogPendingConflict = null; // { docId, remoteDoc, mergeRes }
     let worklogPresenceDocId = null;
     let worklogPresenceTimer = null;
+    let worklogPresenceField = 'items'; // 'leave' | 'attend' | 'items'
+    let worklogPresenceLineId = '';
+    let worklogLastPresencePushMs = 0;
+    let worklogIsComposing = false;
+    let worklogAutoSyncTimer = null;
+    let worklogAutoSyncThrottleStartMs = 0;
+    let worklogSyncInFlight = false;
+    let worklogSyncDirty = false;
+    let worklogLastSelfSyncedAtMs = 0;
+    let worklogDeferredRemotePatch = false;
+    let worklogSessionHadChanges = false;
+    let worklogSessionInitialDoc = null;
+    let worklogLineIdSeq = 0;
+    let worklogLastSyncStatusText = '☁️ 即時同步已開啟';
+    let worklogLastSyncStatusKind = 'idle'; // 'idle' | 'typing' | 'syncing' | 'synced' | 'conflict' | 'error'
     let worklogQuickAppendId = null;
     let worklogQuickAppendDraft = '';
     let worklogQuickAppendColor = 'AUTO';
@@ -7373,10 +7413,11 @@
           .map(entry => {
             if (typeof entry === 'string') {
               const t = entry.trim();
-              return { text: t, color: autoDetectWorkLogColor(t) };
+              return { id: '', text: t, color: autoDetectWorkLogColor(t) };
             }
             if (entry && typeof entry === 'object') {
               return {
+                id: entry.id ? String(entry.id).trim().slice(0, 48) : '',
                 text: String(entry.text || '').trim(),
                 color: normalizeWorkLogColor(entry.color)
               };
@@ -7391,7 +7432,7 @@
         .split('\n')
         .map(line => line.trim())
         .filter(Boolean)
-        .map(text => ({ text, color: autoDetectWorkLogColor(text) }));
+        .map(text => ({ id: '', text, color: autoDetectWorkLogColor(text) }));
     }
 
     function getUncoloredLegacyWorkLogs(allLogs) {
@@ -7703,18 +7744,46 @@
     }
 
     // =========================================================================
-    // 🤝 多人即時共同編輯引擎（3-Way 智慧合併 + Firestore Transaction + 在線協作顯示）
+    // 🤝 Google 文件等級即時共同編輯引擎（逐行即時同步 + 游標安全局部修補 + 3-Way 合併）
     // =========================================================================
     const WORKLOG_PRESENCE_HEARTBEAT_MS = 25000;
     const WORKLOG_PRESENCE_TTL_MS = 90000;
+    const WORKLOG_PRESENCE_MIN_PUSH_MS = 1200;
+    const WORKLOG_AUTOSYNC_DEBOUNCE_MS = 450;
+    const WORKLOG_AUTOSYNC_MAX_WAIT_MS = 1200;
+    const WORKLOG_COLLAB_COLORS = ['#059669', '#7c3aed', '#ea580c', '#0284c7', '#db2777', '#0d9488'];
 
-    function cloneWorkLogItems(items) {
+    function getWorkLogCollabColor(key) {
+      const s = String(key || 'u');
+      let h = 0;
+      for (let i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) | 0;
+      return WORKLOG_COLLAB_COLORS[Math.abs(h) % WORKLOG_COLLAB_COLORS.length];
+    }
+
+    function generateWorkLogLineId() {
+      const uidPart = getWorkLogPresenceKey().slice(0, 6) || 'u';
+      worklogLineIdSeq = (worklogLineIdSeq + 1) % 100000;
+      return `l_${uidPart}_${Date.now().toString(36)}_${worklogLineIdSeq.toString(36)}`;
+    }
+
+    function cloneWorkLogItems(items, ensureIds = false) {
       return (Array.isArray(items) ? items : [])
-        .map(it => ({
-          text: String((it && it.text) || '').trim(),
-          color: normalizeWorkLogColor(it && it.color)
-        }))
+        .map(it => {
+          const text = String((it && it.text) || '').trim();
+          const color = normalizeWorkLogColor(it && it.color);
+          const rawId = (it && it.id) ? String(it.id).trim().slice(0, 48) : '';
+          const id = rawId || (ensureIds ? generateWorkLogLineId() : '');
+          return id ? { id, text, color } : { id: '', text, color };
+        })
         .filter(it => it.text.length > 0);
+    }
+
+    function toFirestoreWorkLogItems(items) {
+      return cloneWorkLogItems(items, true).slice(0, 300).map(it => ({
+        id: it.id,
+        text: it.text,
+        color: it.color
+      }));
     }
 
     function stripWorkLogPresenceField(docObj) {
@@ -7757,7 +7826,16 @@
         const at = Number(entry.at || 0);
         if (!at || (nowMs - at) > WORKLOG_PRESENCE_TTL_MS) return;
         const name = String(entry.name || '其他同仁').trim();
-        if (name) res.push({ key: k, name, at });
+        if (name) {
+          res.push({
+            key: k,
+            name,
+            color: String(entry.color || getWorkLogCollabColor(k)),
+            field: String(entry.field || 'items'),
+            lineId: String(entry.lineId || ''),
+            at
+          });
+        }
       });
       res.sort((a, b) => b.at - a.at);
       return res;
@@ -7773,30 +7851,54 @@
         if (!entry || typeof entry !== 'object') return;
         const at = Number(entry.at || 0);
         if (!at || (nowMs - at) > WORKLOG_PRESENCE_TTL_MS) return;
-        out[k] = {
+        const cleanEntry = {
           name: String(entry.name || '同仁').slice(0, 60),
+          color: String(entry.color || getWorkLogCollabColor(k)).slice(0, 24),
+          field: String(entry.field || 'items').slice(0, 16),
+          lineId: String(entry.lineId || '').slice(0, 48),
           at
         };
+        out[k] = cleanEntry;
       });
       return out;
     }
 
-    function touchWorkLogPresence(docId) {
+    function buildSelfPresenceEntry(nowMs = Date.now()) {
+      const selfKey = getWorkLogPresenceKey();
+      return {
+        name: String(currentUserName || currentUserEmail || '同仁').slice(0, 60),
+        color: getWorkLogCollabColor(selfKey),
+        field: String(worklogPresenceField || 'items').slice(0, 16),
+        lineId: String(worklogPresenceLineId || '').slice(0, 48),
+        at: nowMs
+      };
+    }
+
+    function touchWorkLogPresence(docId, force = false) {
       const selfKey = getWorkLogPresenceKey();
       if (!docId || docId === '__NEW__' || !selfKey || !currentUserUid) return;
-      const displayName = String(currentUserName || currentUserEmail || '同仁').slice(0, 60);
+      const nowMs = Date.now();
+      if (!force && (nowMs - worklogLastPresencePushMs) < WORKLOG_PRESENCE_MIN_PUSH_MS) return;
+      worklogLastPresencePushMs = nowMs;
       db.collection('work_logs').doc(String(docId)).update({
-        [`activeEditors.${selfKey}`]: { name: displayName, at: Date.now() }
+        [`activeEditors.${selfKey}`]: buildSelfPresenceEntry(nowMs)
       }).catch(() => {});
     }
 
     function stopWorkLogPresence() {
+      if (worklogAutoSyncTimer) {
+        clearTimeout(worklogAutoSyncTimer);
+        worklogAutoSyncTimer = null;
+      }
+      worklogAutoSyncThrottleStartMs = 0;
       if (worklogPresenceTimer) {
         clearInterval(worklogPresenceTimer);
         worklogPresenceTimer = null;
       }
       const prevDocId = worklogPresenceDocId;
       worklogPresenceDocId = null;
+      worklogPresenceField = 'items';
+      worklogPresenceLineId = '';
       const selfKey = getWorkLogPresenceKey();
       if (prevDocId && prevDocId !== '__NEW__' && selfKey && currentUserUid) {
         db.collection('work_logs').doc(String(prevDocId)).update({
@@ -7814,11 +7916,11 @@
         stopWorkLogPresence();
       }
       worklogPresenceDocId = String(docId);
-      touchWorkLogPresence(worklogPresenceDocId);
+      touchWorkLogPresence(worklogPresenceDocId, true);
       if (worklogPresenceTimer) clearInterval(worklogPresenceTimer);
       worklogPresenceTimer = setInterval(() => {
         if (worklogEditingId && worklogEditingId === worklogPresenceDocId && document.getElementById('wlInlineEditorBox')) {
-          touchWorkLogPresence(worklogPresenceDocId);
+          touchWorkLogPresence(worklogPresenceDocId, true);
         } else {
           stopWorkLogPresence();
         }
@@ -7829,13 +7931,18 @@
       stopWorkLogPresence();
     });
 
+    function workLogItemsMatch(a, b) {
+      if (a && b && a.id && b.id) return a.id === b.id;
+      return String((a && a.text) || '') === String((b && b.text) || '');
+    }
+
     function computeWorkLogLcsMap(baseItems, targetItems) {
       const m = baseItems.length;
       const n = targetItems.length;
       const dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
       for (let i = m - 1; i >= 0; i--) {
         for (let j = n - 1; j >= 0; j--) {
-          if (baseItems[i].text === targetItems[j].text) {
+          if (workLogItemsMatch(baseItems[i], targetItems[j])) {
             dp[i][j] = dp[i + 1][j + 1] + 1;
           } else {
             dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
@@ -7846,7 +7953,7 @@
       let i = 0;
       let j = 0;
       while (i < m && j < n) {
-        if (baseItems[i].text === targetItems[j].text) {
+        if (workLogItemsMatch(baseItems[i], targetItems[j])) {
           map[i] = j;
           i++;
           j++;
@@ -7935,22 +8042,35 @@
       const conflicts = [];
       let autoMerged = false;
 
+      const copyIt = it => ({ id: it.id || '', text: it.text, color: it.color });
+
       const pushDedupConcurrent = (rSlice, lSlice) => {
+        const idxById = new Map();
         const idxByText = new Map();
         rSlice.forEach(it => {
-          const itemCopy = { text: it.text, color: it.color };
-          idxByText.set(it.text, merged.length);
+          const itemCopy = copyIt(it);
+          const pos = merged.length;
+          if (itemCopy.id) idxById.set(itemCopy.id, pos);
+          idxByText.set(itemCopy.text, pos);
           merged.push(itemCopy);
         });
         lSlice.forEach(it => {
-          if (idxByText.has(it.text)) {
-            const existingIdx = idxByText.get(it.text);
+          const existingIdx = (it.id && idxById.has(it.id))
+            ? idxById.get(it.id)
+            : (idxByText.has(it.text) ? idxByText.get(it.text) : -1);
+          if (existingIdx !== -1) {
             if (merged[existingIdx].color === '#000000' && it.color !== '#000000') {
               merged[existingIdx].color = it.color;
             }
+            if (!merged[existingIdx].id && it.id) {
+              merged[existingIdx].id = it.id;
+            }
           } else {
-            idxByText.set(it.text, merged.length);
-            merged.push({ text: it.text, color: it.color });
+            const itemCopy = copyIt(it);
+            const pos = merged.length;
+            if (itemCopy.id) idxById.set(itemCopy.id, pos);
+            idxByText.set(itemCopy.text, pos);
+            merged.push(itemCopy);
           }
         });
       };
@@ -7961,32 +8081,35 @@
         const lSlice = local.slice(lStart, lEnd);
 
         if (workLogItemsEqual(rSlice, lSlice)) {
-          rSlice.forEach(it => merged.push({ text: it.text, color: it.color }));
+          rSlice.forEach((it, idx) => {
+            const lMatch = lSlice[idx];
+            merged.push({ id: it.id || (lMatch && lMatch.id) || '', text: it.text, color: it.color });
+          });
           return;
         }
         if (workLogItemsEqual(lSlice, bSlice)) {
-          rSlice.forEach(it => merged.push({ text: it.text, color: it.color }));
+          rSlice.forEach(it => merged.push(copyIt(it)));
           autoMerged = true;
           return;
         }
         if (workLogItemsEqual(rSlice, bSlice)) {
-          lSlice.forEach(it => merged.push({ text: it.text, color: it.color }));
+          lSlice.forEach(it => merged.push(copyIt(it)));
           return;
         }
         if (bSlice.length === 0) {
-          // 雙方於同位置純新增不同工項（含同時建立新日誌）：無衝突合併雙方工項
+          // 雙方於同位置純新增不同工項（含同時按 Enter 輸入新行或同時建立新日誌）：無衝突合併
           pushDedupConcurrent(rSlice, lSlice);
           autoMerged = true;
           return;
         }
         // 雙方皆針對同一段原有工項進行異動（同步改寫同一行或一方刪除、一方修改）
         if (rSlice.length === 0 && lSlice.length > 0) {
-          lSlice.forEach(it => merged.push({ text: it.text, color: it.color }));
+          lSlice.forEach(it => merged.push(copyIt(it)));
           conflicts.push({ type: 'items', reason: 'delete_vs_edit', base: bSlice, remote: rSlice, local: lSlice });
           return;
         }
         if (lSlice.length === 0 && rSlice.length > 0) {
-          rSlice.forEach(it => merged.push({ text: it.text, color: it.color }));
+          rSlice.forEach(it => merged.push(copyIt(it)));
           conflicts.push({ type: 'items', reason: 'edit_vs_delete', base: bSlice, remote: rSlice, local: lSlice });
           return;
         }
@@ -8002,6 +8125,8 @@
         const bItem = base[anc.b];
         const rItem = remote[anc.r];
         const lItem = local[anc.l];
+        const anchorId = rItem.id || lItem.id || bItem.id || '';
+
         let color = bItem.color;
         if (lItem.color === bItem.color && rItem.color !== bItem.color) {
           color = rItem.color;
@@ -8011,7 +8136,22 @@
         } else {
           color = lItem.color;
         }
-        merged.push({ text: bItem.text, color });
+
+        // 具備穩定行 ID 時，同 ID 錨點亦可精準追蹤文字修改
+        if (lItem.text === rItem.text) {
+          merged.push({ id: anchorId, text: lItem.text, color });
+        } else if (lItem.text === bItem.text) {
+          merged.push({ id: anchorId, text: rItem.text, color });
+          autoMerged = true;
+        } else if (rItem.text === bItem.text) {
+          merged.push({ id: anchorId, text: lItem.text, color });
+        } else {
+          // 雙方同時修改同一條穩定 ID 工項為不同文字：保留雙方不覆蓋並標記衝突
+          merged.push({ id: anchorId, text: rItem.text, color: rItem.color });
+          merged.push({ id: generateWorkLogLineId(), text: lItem.text, color: lItem.color });
+          conflicts.push({ type: 'items', reason: 'both_edited', lineId: anchorId, base: [bItem], remote: [rItem], local: [lItem] });
+        }
+
         bPos = anc.b + 1;
         rPos = anc.r + 1;
         lPos = anc.l + 1;
@@ -8051,6 +8191,22 @@
       };
     }
 
+    function ensureUniqueInlineLineIds(editorEl) {
+      if (!editorEl) return;
+      const seen = new Set();
+      Array.from(editorEl.children).forEach(child => {
+        if (child.nodeType !== 1) return;
+        const lid = (child.dataset && child.dataset.lid) ? String(child.dataset.lid).trim() : '';
+        if (!lid || seen.has(lid)) {
+          const fresh = generateWorkLogLineId();
+          child.dataset.lid = fresh;
+          seen.add(fresh);
+        } else {
+          seen.add(lid);
+        }
+      });
+    }
+
     function getCurrentEditingTargetDate() {
       if (!worklogEditingId) return '';
       if (worklogEditingId === '__NEW__') {
@@ -8060,6 +8216,29 @@
       return parseFlexibleDate(worklogEditingPresetDate || worklogEditingId) || String(worklogEditingId);
     }
 
+    function setWorkLogSyncStatusUI(kind, text) {
+      worklogLastSyncStatusKind = kind || 'idle';
+      worklogLastSyncStatusText = text || '☁️ 即時同步已開啟';
+      const clsMap = {
+        idle: 'bg-sky-100 text-sky-800 border-sky-300',
+        typing: 'bg-amber-50 text-amber-800 border-amber-300',
+        syncing: 'bg-amber-100 text-amber-900 border-amber-300 animate-pulse',
+        synced: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+        conflict: 'bg-rose-100 text-rose-800 border-rose-300',
+        error: 'bg-rose-50 text-rose-700 border-rose-300'
+      };
+      const cls = clsMap[worklogLastSyncStatusKind] || clsMap.idle;
+      const pill = document.getElementById('wlInlineSyncStatus');
+      if (pill) {
+        pill.className = `px-2 py-0.5 rounded-full border text-[10px] font-bold ${cls}`;
+        pill.textContent = worklogLastSyncStatusText;
+      }
+      const footerSt = document.getElementById('wlInlineFooterStatus');
+      if (footerSt) {
+        footerSt.textContent = worklogLastSyncStatusText;
+      }
+    }
+
     function renderWorkLogCollabBarInnerHtml(targetDocId) {
       const docId = String(targetDocId || getCurrentEditingTargetDate() || '');
       const remoteDoc = docId
@@ -8067,58 +8246,32 @@
         : null;
       const otherEditors = remoteDoc ? getWorkLogOtherActiveEditors(remoteDoc) : [];
 
-      const base = worklogEditingBase;
-      let remoteChanged = false;
-      if (remoteDoc && base) {
-        if (!base.exists) {
-          remoteChanged = true;
-        } else if (Number(remoteDoc.updatedAtMs || 0) !== Number(base.updatedAtMs || 0)) {
-          remoteChanged = workLogContentDiffers(base, {
-            leaveMsg: String(remoteDoc.leaveMsg || '').trim(),
-            attendMsg: String(remoteDoc.attendMsg || '').trim(),
-            items: getWorkLogItems(remoteDoc)
-          });
-        }
-      }
-
       const blocks = [];
 
-      // 1. 其他同仁同時在線編輯提示
+      // 1. 其他同仁即時共同編輯 Avatar 條（顯示對方色標與正在輸入區塊）
       if (otherEditors.length > 0) {
-        const names = otherEditors.map(e => escapeHtml(e.name)).join('、');
+        const chipsHtml = otherEditors.map(e => {
+          const fieldLabel = e.field === 'leave' ? '差假訊息' : (e.field === 'attend' ? '出勤訊息' : '工作內容');
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-white text-[11px] font-bold shadow-2xs" style="background-color:${escapeHtml(e.color)};">
+            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>${escapeHtml(e.name)}（${fieldLabel}）
+          </span>`;
+        }).join('');
         blocks.push(`<div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs">
-          <div class="flex items-center gap-2 font-bold">
-            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>共同編輯中：${names} 也正在編輯本日誌</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-bold">👥 即時共同編輯中：</span>${chipsHtml}
           </div>
-          <span class="text-[11px] text-emerald-700">儲存時系統會自動智慧合併，不會互相覆蓋</span>
+          <span class="text-[11px] text-emerald-700">⚡ 雙方打字皆會即時自動同步並顯示於畫面</span>
         </div>`);
       }
 
-      // 2. 遠端剛被他人更新的即時同步橫幅
-      if (remoteChanged && remoteDoc) {
-        const remoteItemsCount = getWorkLogItems(remoteDoc).length;
-        const baseItemsCount = (base && Array.isArray(base.items)) ? base.items.length : 0;
-        const diffNum = remoteItemsCount - baseItemsCount;
-        const diffHint = diffNum > 0 ? `（新增 ${diffNum} 行）` : (diffNum < 0 ? `（調整 ${Math.abs(diffNum)} 行）` : '（更新內容）');
-        const who = escapeHtml(remoteDoc.updatedBy || '其他同仁');
-        const when = remoteDoc.updatedAt ? `於 ${escapeHtml(remoteDoc.updatedAt)}` : '剛剛';
-        blocks.push(`<div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs">
-          <div class="leading-relaxed">
-            <span class="font-bold">🔔 協作同步提醒：</span>「<b>${who}</b>」${when} 更新了本日誌${diffHint}。您可繼續打字，點儲存時將自動合併雙方內容，或立即同步查看：
-          </div>
-          <button type="button" onclick="pullRemoteWorkLogIntoEditor()" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-2xs shrink-0">🔄 立即合併對方更新</button>
-        </div>`);
-      }
-
-      // 3. 同欄位／同行衝突確認面板（僅在雙方改到同一行或同一訊息欄時顯示）
+      // 2. 同欄位／同行衝突確認面板（僅在雙方剛好同時修改同一行或同一欄重疊處時顯示）
       if (worklogPendingConflict && worklogPendingConflict.docId === docId && worklogPendingConflict.mergeRes) {
         const cRemote = worklogPendingConflict.remoteDoc || {};
         const who = escapeHtml(cRemote.updatedBy || '其他同仁');
         const conflictListHtml = (worklogPendingConflict.mergeRes.conflicts || []).map(c => {
           if (c.type === 'field') {
             return `<div class="p-2 rounded-lg bg-white border border-rose-200 space-y-1 text-[11px]">
-              <div class="font-bold text-rose-800">欄位衝突：${escapeHtml(c.field)}</div>
+              <div class="font-bold text-rose-800">同欄位衝突：${escapeHtml(c.field)}</div>
               <div><span class="font-bold text-sky-700">${who}的版本：</span>${escapeHtml(c.remote || '（空）')}</div>
               <div><span class="font-bold text-emerald-700">您的版本：</span>${escapeHtml(c.local || '（空）')}</div>
             </div>`;
@@ -8126,19 +8279,19 @@
           const rTxt = (c.remote || []).map(x => x.text).join(' / ') || '（已刪除）';
           const lTxt = (c.local || []).map(x => x.text).join(' / ') || '（已刪除）';
           return `<div class="p-2 rounded-lg bg-white border border-rose-200 space-y-1 text-[11px]">
-            <div class="font-bold text-rose-800">同筆工項衝突</div>
+            <div class="font-bold text-rose-800">同一行文字同時修改</div>
             <div><span class="font-bold text-sky-700">${who}的版本：</span>${escapeHtml(rTxt)}</div>
             <div><span class="font-bold text-emerald-700">您的版本：</span>${escapeHtml(lTxt)}</div>
           </div>`;
         }).join('');
 
         blocks.push(`<div class="p-3 rounded-xl bg-rose-50 border-2 border-rose-300 space-y-2.5 text-xs">
-          <div class="font-bold text-rose-900">⚠️ 偵測到您與「${who}」同時修改了相同欄位或同一行工項（已暫停覆蓋以保護雙方紀錄）：</div>
+          <div class="font-bold text-rose-900">⚠️ 您與「${who}」剛好同時改到同一行／同一欄位（已暫停覆寫以保護雙方紀錄）：</div>
           <div class="space-y-1.5 max-h-44 overflow-y-auto">${conflictListHtml}</div>
           <div class="flex flex-wrap items-center gap-2 pt-1">
-            <button type="button" onclick="applyPendingWorkLogMergeToEditor()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-2xs">🤝 合併雙方內容至編輯框檢視（推薦）</button>
-            <button type="button" onclick="confirmSaveWorkLogKeepingBoth()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs">⚡ 直接保留雙方內容並儲存</button>
-            <button type="button" onclick="dismissPendingWorkLogConflict()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold">關閉提示</button>
+            <button type="button" onclick="applyPendingWorkLogMergeToEditor()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-2xs">🤝 合併雙方內容至編輯框（推薦）</button>
+            <button type="button" onclick="confirmSaveWorkLogKeepingBoth()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs">⚡ 直接保留雙方內容並立即同步</button>
+            <button type="button" onclick="dismissPendingWorkLogConflict()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold">稍後處理</button>
           </div>
         </div>`);
       }
@@ -8146,13 +8299,574 @@
       return blocks.join('');
     }
 
+    function applyRemotePresenceBadges(otherEditors) {
+      const list = Array.isArray(otherEditors) ? otherEditors : [];
+      const leaveBadge = document.getElementById('wlInlineLeavePresence');
+      const attendBadge = document.getElementById('wlInlineAttendPresence');
+
+      const leaveEditors = list.filter(e => e.field === 'leave');
+      if (leaveBadge) {
+        if (leaveEditors.length > 0) {
+          leaveBadge.innerHTML = leaveEditors.map(e => `<span class="px-1.5 py-0.5 rounded-full text-white text-[10px] font-bold" style="background-color:${escapeHtml(e.color)};">● ${escapeHtml(e.name)} 輸入中</span>`).join(' ');
+          leaveBadge.classList.remove('hidden');
+        } else {
+          leaveBadge.innerHTML = '';
+          leaveBadge.classList.add('hidden');
+        }
+      }
+
+      const attendEditors = list.filter(e => e.field === 'attend');
+      if (attendBadge) {
+        if (attendEditors.length > 0) {
+          attendBadge.innerHTML = attendEditors.map(e => `<span class="px-1.5 py-0.5 rounded-full text-white text-[10px] font-bold" style="background-color:${escapeHtml(e.color)};">● ${escapeHtml(e.name)} 輸入中</span>`).join(' ');
+          attendBadge.classList.remove('hidden');
+        } else {
+          attendBadge.innerHTML = '';
+          attendBadge.classList.add('hidden');
+        }
+      }
+
+      const editorEl = document.getElementById('wlInlineContentEditor');
+      if (!editorEl) return;
+      const editorsByLine = new Map();
+      list.forEach(e => {
+        if (e.field === 'items' && e.lineId) {
+          if (!editorsByLine.has(e.lineId)) editorsByLine.set(e.lineId, []);
+          editorsByLine.get(e.lineId).push(e);
+        }
+      });
+
+      Array.from(editorEl.children).forEach(lineEl => {
+        if (lineEl.nodeType !== 1) return;
+        const lid = lineEl.dataset ? lineEl.dataset.lid : '';
+        const assigned = lid ? editorsByLine.get(lid) : null;
+        if (assigned && assigned.length > 0) {
+          const label = `● ${assigned.map(e => e.name).join('、')} 編輯中`;
+          if (lineEl.getAttribute('data-remote-editor') !== label) {
+            lineEl.setAttribute('data-remote-editor', label);
+          }
+          lineEl.style.setProperty('--wl-remote-color', assigned[0].color || '#10b981');
+        } else if (lineEl.hasAttribute('data-remote-editor')) {
+          lineEl.removeAttribute('data-remote-editor');
+          lineEl.style.removeProperty('--wl-remote-color');
+        }
+      });
+    }
+
     function refreshInlineWorkLogCollabUI() {
+      const docId = getCurrentEditingTargetDate();
+      const remoteDoc = docId
+        ? (state.workLogs || []).find(w => String(w._id || w.id || w.date) === docId)
+        : null;
+      const otherEditors = remoteDoc ? getWorkLogOtherActiveEditors(remoteDoc) : [];
+
       const bar = document.getElementById('wlInlineCollabBar');
-      if (!bar) return;
-      const html = renderWorkLogCollabBarInnerHtml();
-      bar.innerHTML = html;
-      if (html) bar.classList.remove('hidden');
-      else bar.classList.add('hidden');
+      if (bar) {
+        const html = renderWorkLogCollabBarInnerHtml(docId);
+        bar.innerHTML = html;
+        if (html) bar.classList.remove('hidden');
+        else bar.classList.add('hidden');
+      }
+      applyRemotePresenceBadges(otherEditors);
+    }
+
+    function triggerLiveFlash(el) {
+      if (!el || !el.classList) return;
+      el.classList.remove('wl-live-flash');
+      void el.offsetWidth;
+      el.classList.add('wl-live-flash');
+    }
+
+    // 游標安全局部修補：將他人剛打的字即時顯示於畫面，完全不中斷自己正在打的那一行與注音輸入法
+    function patchInlineEditorLive(remoteDoc, fromSelfMerge = false) {
+      const box = document.getElementById('wlInlineEditorBox');
+      if (!box) return;
+
+      const docId = getCurrentEditingTargetDate();
+      const targetDoc = remoteDoc || (docId
+        ? (state.workLogs || []).find(w => String(w._id || w.id || w.date) === docId)
+        : null);
+
+      const otherEditors = targetDoc ? getWorkLogOtherActiveEditors(targetDoc) : [];
+      applyRemotePresenceBadges(otherEditors);
+
+      if (!targetDoc) {
+        refreshInlineWorkLogCollabUI();
+        return;
+      }
+
+      if (worklogIsComposing || (worklogSyncInFlight && !fromSelfMerge)) {
+        worklogDeferredRemotePatch = true;
+        refreshInlineWorkLogCollabUI();
+        return;
+      }
+
+      const remoteState = {
+        leaveMsg: String(targetDoc.leaveMsg || '').trim(),
+        attendMsg: String(targetDoc.attendMsg || '').trim(),
+        items: cloneWorkLogItems(getWorkLogItems(targetDoc))
+      };
+
+      const base = worklogEditingBase || { docId: '', exists: false, leaveMsg: '', attendMsg: '', items: [], updatedAtMs: 0 };
+      const remoteUpdatedAtMs = Number(targetDoc.updatedAtMs || 0);
+      const isEchoOfSelf = !fromSelfMerge
+        && worklogLastSelfSyncedAtMs > 0
+        && remoteUpdatedAtMs === worklogLastSelfSyncedAtMs
+        && !workLogContentDiffers(base, remoteState);
+
+      if (isEchoOfSelf) {
+        refreshInlineWorkLogCollabUI();
+        return;
+      }
+
+      const contentChanged = !base.exists || workLogContentDiffers(base, remoteState);
+      if (!contentChanged && !fromSelfMerge) {
+        if (remoteUpdatedAtMs > Number(base.updatedAtMs || 0)) {
+          worklogEditingBaseUpdatedAtMs = remoteUpdatedAtMs;
+          worklogEditingBase = { ...base, exists: true, docId: String(targetDoc._id || targetDoc.id || docId), updatedAtMs: remoteUpdatedAtMs };
+        }
+        refreshInlineWorkLogCollabUI();
+        return;
+      }
+
+      // 讀取本地目前編輯中狀態
+      const leaveEl = document.getElementById('wlInlineLeave');
+      const attendEl = document.getElementById('wlInlineAttend');
+      const editorEl = document.getElementById('wlInlineContentEditor');
+      const focusedEl = document.activeElement;
+
+      if (editorEl) {
+        normalizeInlineEditorRootNodes(editorEl);
+        ensureUniqueInlineLineIds(editorEl);
+      }
+
+      const localLeave = ((leaveEl && leaveEl.value) || '').trim();
+      const localAttend = ((attendEl && attendEl.value) || '').trim();
+      const localItems = extractInlineEditorItems(editorEl);
+      const localState = { leaveMsg: localLeave, attendMsg: localAttend, items: localItems };
+
+      const mergeRes = fromSelfMerge
+        ? { merged: remoteState, autoMerged: true, conflicts: [] }
+        : mergeWorkLog3Way(base, remoteState, localState);
+
+      // 1. 局部修補【差假訊息】（僅在未聚焦於該欄，或本地未修改該欄時即時覆寫）
+      if (leaveEl) {
+        const leaveChangedRemotely = remoteState.leaveMsg !== String(base.leaveMsg || '').trim();
+        const canPatchLeave = fromSelfMerge || focusedEl !== leaveEl || localLeave === String(base.leaveMsg || '').trim();
+        if (leaveChangedRemotely && canPatchLeave && leaveEl.value.trim() !== mergeRes.merged.leaveMsg) {
+          leaveEl.value = mergeRes.merged.leaveMsg;
+          triggerLiveFlash(leaveEl);
+        }
+      }
+
+      // 2. 局部修補【出勤訊息】
+      if (attendEl) {
+        const attendChangedRemotely = remoteState.attendMsg !== String(base.attendMsg || '').trim();
+        const canPatchAttend = fromSelfMerge || focusedEl !== attendEl || localAttend === String(base.attendMsg || '').trim();
+        if (attendChangedRemotely && canPatchAttend && attendEl.value.trim() !== mergeRes.merged.attendMsg) {
+          attendEl.value = mergeRes.merged.attendMsg;
+          triggerLiveFlash(attendEl);
+        }
+      }
+
+      // 3. 游標安全逐行修補 #wlInlineContentEditor（絕不移動或替換使用者游標所在之行）
+      if (editorEl) {
+        let activeLineEl = null;
+        let activeLid = '';
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && editorEl.contains(sel.anchorNode)) {
+          activeLineEl = getDirectLineElement(editorEl, sel.anchorNode);
+          activeLid = (activeLineEl && activeLineEl.dataset && activeLineEl.dataset.lid) ? activeLineEl.dataset.lid : '';
+        }
+
+        const baseTextByLid = new Map();
+        (base.items || []).forEach(it => { if (it.id) baseTextByLid.set(it.id, it.text); });
+        const activeLocalText = activeLineEl ? String(activeLineEl.textContent || '').replace(/\u00A0/g, ' ').trim() : '';
+        const activeBaseText = activeLid && baseTextByLid.has(activeLid) ? baseTextByLid.get(activeLid) : '';
+        const activeLineIsDirty = !!activeLineEl && (activeLocalText !== activeBaseText || activeLocalText === '');
+
+        const existingByLid = new Map();
+        Array.from(editorEl.children).forEach(ch => {
+          if (ch.nodeType === 1 && ch.dataset && ch.dataset.lid) {
+            existingByLid.set(ch.dataset.lid, ch);
+          }
+        });
+
+        const desiredItems = mergeRes.merged.items || [];
+        const desiredNodes = [];
+        const keepSet = new Set();
+
+        desiredItems.forEach(item => {
+          const safeColor = normalizeWorkLogColor(item.color);
+          const itemId = item.id || generateWorkLogLineId();
+          let node = existingByLid.get(itemId);
+          if (node) {
+            keepSet.add(node);
+            if (node === activeLineEl && activeLineIsDirty && !fromSelfMerge) {
+              // 保護正在輸入的當前行，不打斷游標與打字
+            } else {
+              const curText = String(node.textContent || '').replace(/\u00A0/g, ' ').trim();
+              const curColor = normalizeWorkLogColor(node.dataset.color || cssColorToHex(node.style.color));
+              if (curText !== item.text || curColor !== safeColor) {
+                node.dataset.color = safeColor;
+                node.style.color = safeColor;
+                node.innerHTML = highlightWorkLogFixedTitles(escapeHtml(item.text), false) || '<br>';
+                triggerLiveFlash(node);
+              }
+            }
+          } else {
+            node = document.createElement('div');
+            node.className = 'wl-ed-line wl-live-flash';
+            node.dataset.lid = itemId;
+            node.dataset.color = safeColor;
+            node.style.color = safeColor;
+            node.innerHTML = highlightWorkLogFixedTitles(escapeHtml(item.text), false) || '<br>';
+            keepSet.add(node);
+          }
+          desiredNodes.push(node);
+        });
+
+        // 若使用者剛按 Enter 停在空白新行上，務必保留該空白行避免游標跳掉
+        if (activeLineEl && !keepSet.has(activeLineEl)) {
+          keepSet.add(activeLineEl);
+          desiredNodes.push(activeLineEl);
+        }
+
+        // 移除已被遠端刪除且非當前游標所在之舊行
+        Array.from(editorEl.children).forEach(ch => {
+          if (!keepSet.has(ch) && ch !== activeLineEl) {
+            editorEl.removeChild(ch);
+          }
+        });
+
+        // 調整順序時以 activeLineEl 為不動錨點，確保瀏覽器完全保留游標位置
+        const activeTargetIdx = activeLineEl ? desiredNodes.indexOf(activeLineEl) : -1;
+        if (activeTargetIdx !== -1 && activeLineEl.parentNode === editorEl) {
+          for (let i = 0; i < activeTargetIdx; i++) {
+            const n = desiredNodes[i];
+            if (n !== activeLineEl) editorEl.insertBefore(n, activeLineEl);
+          }
+          let refAfter = activeLineEl.nextSibling;
+          for (let i = activeTargetIdx + 1; i < desiredNodes.length; i++) {
+            const n = desiredNodes[i];
+            if (n !== activeLineEl) {
+              if (n === refAfter) {
+                refAfter = refAfter.nextSibling;
+              } else {
+                editorEl.insertBefore(n, refAfter);
+              }
+            }
+          }
+        } else {
+          desiredNodes.forEach((n, idx) => {
+            const curAtIdx = editorEl.children[idx];
+            if (curAtIdx !== n) editorEl.insertBefore(n, curAtIdx || null);
+          });
+        }
+      }
+
+      // 更新本地基準版本至遠端最新狀態
+      const resolvedDocId = String(targetDoc._id || targetDoc.id || targetDoc.date || docId);
+      worklogEditingBaseUpdatedAtMs = remoteUpdatedAtMs;
+      worklogEditingBase = {
+        docId: resolvedDocId,
+        exists: true,
+        leaveMsg: remoteState.leaveMsg,
+        attendMsg: remoteState.attendMsg,
+        items: cloneWorkLogItems(remoteState.items),
+        updatedAtMs: remoteUpdatedAtMs
+      };
+
+      // 若原本在「新增日誌」狀態而其他同仁已建立同一天，無縫切換為該日即時協作
+      if (worklogEditingId === '__NEW__' && resolvedDocId) {
+        worklogEditingId = resolvedDocId;
+        worklogEditingPresetDate = parseFlexibleDate(targetDoc.date) || resolvedDocId;
+        startWorkLogPresence(resolvedDocId);
+      }
+
+      if (!fromSelfMerge && mergeRes.conflicts.length > 0) {
+        worklogPendingConflict = {
+          docId: resolvedDocId,
+          remoteDoc: targetDoc,
+          mergeRes
+        };
+        setWorkLogSyncStatusUI('conflict', '⚠️ 有同處編輯衝突待確認');
+      } else if (!fromSelfMerge) {
+        const who = targetDoc.updatedBy || '其他同仁';
+        const hm = new Date().toTimeString().slice(0, 8);
+        setWorkLogSyncStatusUI('synced', `🔄 已即時同步「${who}」的更新 (${hm})`);
+      }
+
+      refreshInlineWorkLogCollabUI();
+    }
+
+    function onInlineWorkLogCompositionStart() {
+      worklogIsComposing = true;
+    }
+
+    function onInlineWorkLogCompositionEnd() {
+      worklogIsComposing = false;
+      if (worklogDeferredRemotePatch) {
+        worklogDeferredRemotePatch = false;
+        patchInlineEditorLive();
+      }
+      onInlineWorkLogLocalEdit('items');
+    }
+
+    function onInlineWorkLogFieldFocus(field) {
+      worklogPresenceField = field || 'items';
+      if (field !== 'items') {
+        worklogPresenceLineId = '';
+      } else {
+        const editorEl = document.getElementById('wlInlineContentEditor');
+        const sel = window.getSelection();
+        if (editorEl && sel && sel.rangeCount > 0 && editorEl.contains(sel.anchorNode)) {
+          ensureUniqueInlineLineIds(editorEl);
+          const line = getDirectLineElement(editorEl, sel.anchorNode);
+          worklogPresenceLineId = (line && line.dataset && line.dataset.lid) ? line.dataset.lid : '';
+        }
+      }
+      if (worklogEditingId && worklogEditingId !== '__NEW__') {
+        touchWorkLogPresence(worklogEditingId, false);
+      }
+    }
+
+    function scheduleWorkLogAutoSync() {
+      if (!worklogEditingId || worklogPendingConflict) return;
+      worklogSyncDirty = true;
+      setWorkLogSyncStatusUI('typing', '✍️ 輸入中（自動同步中...）');
+
+      const now = Date.now();
+      if (!worklogAutoSyncThrottleStartMs) worklogAutoSyncThrottleStartMs = now;
+      const elapsed = now - worklogAutoSyncThrottleStartMs;
+
+      if (worklogAutoSyncTimer) clearTimeout(worklogAutoSyncTimer);
+      const delay = elapsed >= WORKLOG_AUTOSYNC_MAX_WAIT_MS ? 60 : WORKLOG_AUTOSYNC_DEBOUNCE_MS;
+      worklogAutoSyncTimer = setTimeout(() => {
+        worklogAutoSyncTimer = null;
+        worklogAutoSyncThrottleStartMs = 0;
+        flushWorkLogLiveSync(true, false);
+      }, delay);
+    }
+
+    function onInlineWorkLogLocalEdit(field = 'items') {
+      if (worklogIsComposing) return;
+      worklogPresenceField = field || 'items';
+      const editorEl = document.getElementById('wlInlineContentEditor');
+      if (field === 'items' && editorEl) {
+        normalizeInlineEditorRootNodes(editorEl);
+        ensureUniqueInlineLineIds(editorEl);
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && editorEl.contains(sel.anchorNode)) {
+          const line = getDirectLineElement(editorEl, sel.anchorNode);
+          if (line && line.dataset && line.dataset.lid) {
+            worklogPresenceLineId = line.dataset.lid;
+            worklogLastActiveLine = line;
+          }
+        }
+      } else if (field !== 'items') {
+        worklogPresenceLineId = '';
+      }
+      scheduleWorkLogAutoSync();
+    }
+
+    async function flushWorkLogLiveSync(isAuto = true, forceKeepBoth = false) {
+      if (!worklogEditingId || !document.getElementById('wlInlineEditorBox')) return { status: 'noop' };
+      if (isAuto && worklogIsComposing) {
+        worklogSyncDirty = true;
+        return { status: 'composing' };
+      }
+      if (worklogSyncInFlight) {
+        worklogSyncDirty = true;
+        return { status: 'queued' };
+      }
+      if (isAuto && worklogPendingConflict && !forceKeepBoth) {
+        return { status: 'conflict_paused' };
+      }
+
+      const isNew = worklogEditingId === '__NEW__';
+      const dateInp = document.getElementById('wlInlineDate');
+      const date = parseFlexibleDate(isNew ? (dateInp && dateInp.value) : (worklogEditingPresetDate || worklogEditingId));
+      if (!date) {
+        if (!isAuto) alert('請選擇有效的日誌日期！');
+        return { status: 'invalid' };
+      }
+
+      const leaveMsg = ((document.getElementById('wlInlineLeave') || {}).value || '').trim();
+      const attendMsg = ((document.getElementById('wlInlineAttend') || {}).value || '').trim();
+      const editorEl = document.getElementById('wlInlineContentEditor');
+      if (editorEl) {
+        normalizeInlineEditorRootNodes(editorEl);
+        ensureUniqueInlineLineIds(editorEl);
+      }
+      const items = extractInlineEditorItems(editorEl);
+
+      if (!leaveMsg && !attendMsg && items.length === 0) {
+        if (!isAuto) alert('請至少填寫差假、出勤或工作內容其中一項！');
+        return { status: 'empty' };
+      }
+
+      const docId = date;
+      const localState = { leaveMsg, attendMsg, items: cloneWorkLogItems(items, true) };
+      const base = (worklogEditingBase && (!worklogEditingBase.docId || worklogEditingBase.docId === docId))
+        ? worklogEditingBase
+        : { docId, exists: false, leaveMsg: '', attendMsg: '', items: [], updatedAtMs: 0 };
+
+      // 若內容與目前基準完全相同且無強制處理衝突，則無需重複寫入
+      if (!forceKeepBoth && base.exists && !workLogContentDiffers(base, localState)) {
+        worklogSyncDirty = false;
+        const hm = new Date().toTimeString().slice(0, 8);
+        setWorkLogSyncStatusUI('synced', `✅ 已即時同步至雲端 (${hm})`);
+        return { status: 'unchanged' };
+      }
+
+      worklogSyncInFlight = true;
+      worklogSyncDirty = false;
+      setWorkLogSyncStatusUI('syncing', '🔄 即時同步雲端中...');
+
+      try {
+        const ref = db.collection('work_logs').doc(docId);
+        const actorName = currentUserName || currentUserEmail || '';
+        const selfKey = getWorkLogPresenceKey();
+
+        const txResult = await db.runTransaction(async tx => {
+          const freshSnap = await tx.get(ref);
+          const remoteDoc = freshSnap.exists ? { ...freshSnap.data(), id: freshSnap.id, _id: freshSnap.id } : null;
+          const remoteState = remoteDoc
+            ? {
+                leaveMsg: String(remoteDoc.leaveMsg || '').trim(),
+                attendMsg: String(remoteDoc.attendMsg || '').trim(),
+                items: cloneWorkLogItems(getWorkLogItems(remoteDoc))
+              }
+            : null;
+
+          const remoteChanged = remoteDoc
+            ? (!base.exists
+               || Number(remoteDoc.updatedAtMs || 0) !== Number(base.updatedAtMs || 0)
+               || workLogContentDiffers(base, remoteState))
+            : false;
+
+          let finalState = localState;
+          let wasMerged = false;
+
+          if (remoteChanged && remoteState) {
+            const mergeRes = mergeWorkLog3Way(base, remoteState, localState);
+            if (mergeRes.conflicts.length > 0 && !forceKeepBoth) {
+              return { status: 'conflict', remoteDoc, mergeRes };
+            }
+            finalState = mergeRes.merged;
+            wasMerged = true;
+          }
+
+          const finalItems = toFirestoreWorkLogItems(finalState.items);
+          const nowMs = Math.max(Date.now(), Number((remoteDoc && remoteDoc.updatedAtMs) || 0) + 1);
+          const nowTs = formatFullTimestamp();
+          const prunedEditors = pruneWorkLogActiveEditors(remoteDoc && remoteDoc.activeEditors, false, nowMs);
+          if (selfKey && currentUserUid) {
+            prunedEditors[selfKey] = buildSelfPresenceEntry(nowMs);
+          }
+
+          const payload = {
+            id: docId,
+            date,
+            leaveMsg: String(finalState.leaveMsg || '').trim(),
+            attendMsg: String(finalState.attendMsg || '').trim(),
+            content: finalItems.map(it => it.text).join('\n'),
+            items: finalItems,
+            createdBy: (remoteDoc && remoteDoc.createdBy) || actorName,
+            updatedBy: actorName,
+            updatedAt: nowTs,
+            updatedAtMs: nowMs
+          };
+          if (Object.keys(prunedEditors).length > 0) {
+            payload.activeEditors = prunedEditors;
+          }
+
+          tx.set(ref, cleanForFirestore(payload));
+          return {
+            status: 'saved',
+            merged: wasMerged,
+            existed: !!remoteDoc,
+            remoteUpdatedBy: (remoteDoc && remoteDoc.updatedBy) || '其他同仁',
+            payload
+          };
+        });
+
+        if (txResult.status === 'conflict') {
+          worklogPendingConflict = {
+            docId,
+            remoteDoc: txResult.remoteDoc,
+            mergeRes: txResult.mergeRes
+          };
+          setWorkLogSyncStatusUI('conflict', '⚠️ 同處編輯衝突，請確認保留方式');
+          refreshInlineWorkLogCollabUI();
+          if (!isAuto) {
+            const bar = document.getElementById('wlInlineCollabBar');
+            if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            showToast('⚠️ 偵測到雙方同時改到同一行／同一欄位，請於上方選擇保留方式（未覆蓋任何內容）');
+          }
+          return txResult;
+        }
+
+        // 交易成功：更新本地基準、自我回聲時間戳記與狀態列
+        const savedPayload = txResult.payload;
+        worklogLastSelfSyncedAtMs = savedPayload.updatedAtMs;
+        worklogLastPresencePushMs = savedPayload.updatedAtMs;
+        worklogSessionHadChanges = true;
+        worklogPendingConflict = null;
+
+        worklogEditingBaseUpdatedAtMs = savedPayload.updatedAtMs;
+        worklogEditingBase = {
+          docId,
+          exists: true,
+          leaveMsg: savedPayload.leaveMsg,
+          attendMsg: savedPayload.attendMsg,
+          items: cloneWorkLogItems(savedPayload.items),
+          updatedAtMs: savedPayload.updatedAtMs
+        };
+
+        if (worklogEditingId === '__NEW__') {
+          worklogEditingId = docId;
+          worklogEditingPresetDate = date;
+          startWorkLogPresence(docId);
+          const dateInpEl = document.getElementById('wlInlineDate');
+          if (dateInpEl) dateInpEl.disabled = true;
+        }
+
+        // 若交易當下合併進對方剛打的新行，立即局部顯示在畫面（不中斷游標）
+        if (txResult.merged) {
+          patchInlineEditorLive({ ...savedPayload, _id: docId }, true);
+        }
+
+        const hm = new Date().toTimeString().slice(0, 8);
+        if (txResult.merged) {
+          setWorkLogSyncStatusUI('synced', `🤝 已即時合併「${txResult.remoteUpdatedBy}」並同步 (${hm})`);
+        } else {
+          setWorkLogSyncStatusUI('synced', `✅ 已即時同步至雲端 (${hm})`);
+        }
+        refreshInlineWorkLogCollabUI();
+        return txResult;
+      } catch (err) {
+        console.error(`即時同步 work_logs/${docId} 失敗:`, err);
+        setWorkLogSyncStatusUI('error', '⚠️ 同步暫時失敗，稍後重試');
+        if (!isAuto) {
+          alert('雲端同步失敗（work_logs）：' + (err && err.code ? `[${err.code}] ` : '') + (err && err.message ? err.message : err));
+        }
+        return { status: 'error', err };
+      } finally {
+        worklogSyncInFlight = false;
+        if (worklogDeferredRemotePatch && !worklogIsComposing) {
+          worklogDeferredRemotePatch = false;
+          patchInlineEditorLive();
+        }
+        if (worklogSyncDirty && !worklogPendingConflict && worklogEditingId && document.getElementById('wlInlineEditorBox')) {
+          setTimeout(() => {
+            if (worklogSyncDirty && !worklogSyncInFlight && !worklogIsComposing) {
+              flushWorkLogLiveSync(true, false);
+            }
+          }, 300);
+        }
+      }
     }
 
     function applyMergedStateToInlineEditor(mergedState, newBaseDoc) {
@@ -8183,50 +8897,28 @@
       }
       worklogPendingConflict = null;
       refreshInlineWorkLogCollabUI();
-    }
-
-    function pullRemoteWorkLogIntoEditor() {
-      const targetDocId = getCurrentEditingTargetDate();
-      if (!targetDocId) return;
-      const remoteDoc = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === targetDocId);
-      if (!remoteDoc) {
-        showToast('ℹ️ 雲端目前尚無更新紀錄');
-        return;
-      }
-      const localState = {
-        leaveMsg: ((document.getElementById('wlInlineLeave') || {}).value || '').trim(),
-        attendMsg: ((document.getElementById('wlInlineAttend') || {}).value || '').trim(),
-        items: extractInlineEditorItems(document.getElementById('wlInlineContentEditor'))
-      };
-      const remoteState = {
-        leaveMsg: String(remoteDoc.leaveMsg || '').trim(),
-        attendMsg: String(remoteDoc.attendMsg || '').trim(),
-        items: cloneWorkLogItems(getWorkLogItems(remoteDoc))
-      };
-      const mergeRes = mergeWorkLog3Way(worklogEditingBase, remoteState, localState);
-      applyMergedStateToInlineEditor(mergeRes.merged, remoteDoc);
-      const who = remoteDoc.updatedBy || '其他同仁';
-      if (mergeRes.conflicts.length > 0) {
-        showToast(`🤝 已將「${who}」的更新與您的內容同時合併至編輯框，請確認微調後儲存`);
-      } else {
-        showToast(`🔄 已即時合併「${who}」的最新內容（雙方紀錄皆完整保留）`);
-      }
+      scheduleWorkLogAutoSync();
     }
 
     function applyPendingWorkLogMergeToEditor() {
       if (!worklogPendingConflict || !worklogPendingConflict.mergeRes) return;
       const { remoteDoc, mergeRes } = worklogPendingConflict;
       applyMergedStateToInlineEditor(mergeRes.merged, remoteDoc);
-      showToast('🤝 已將雙方內容合併至編輯框，請檢視微調後點「💾 儲存變更」');
+      showToast('🤝 已將雙方內容合併至編輯框並啟動即時同步！');
     }
 
     function dismissPendingWorkLogConflict() {
       worklogPendingConflict = null;
+      setWorkLogSyncStatusUI('idle', '☁️ 即時同步已恢復');
       refreshInlineWorkLogCollabUI();
     }
 
     function confirmSaveWorkLogKeepingBoth() {
-      saveInlineWorkLog(true);
+      flushWorkLogLiveSync(false, true).then(res => {
+        if (res && res.status === 'saved') {
+          showToast('⚡ 已保留雙方全部內容並完成雲端即時同步！');
+        }
+      });
     }
 
     // --- 單筆快速追加（交易式安全附加，完全不影響正在全文編輯的其他同仁） ---
@@ -8297,7 +8989,7 @@
           if (added.length === 0) {
             return { status: 'duplicate', date: remoteDoc.date || cleanId };
           }
-          const finalItems = curItems.slice(0, 300);
+          const finalItems = toFirestoreWorkLogItems(curItems);
           const nowMs = Math.max(Date.now(), Number(remoteDoc.updatedAtMs || 0) + 1);
           const nowTs = formatFullTimestamp();
           const prunedEditors = pruneWorkLogActiveEditors(remoteDoc.activeEditors, false, nowMs);
@@ -8357,11 +9049,12 @@
     function buildInlineEditorLinesHtml(items) {
       const list = (Array.isArray(items) && items.length > 0)
         ? items
-        : [{ text: '【文書作業例行文書處理】', color: '#000000' }];
+        : [{ id: generateWorkLogLineId(), text: '【文書作業例行文書處理】', color: '#000000' }];
       return list.map(it => {
         const safeColor = normalizeWorkLogColor(it.color);
+        const lid = (it && it.id) ? String(it.id) : generateWorkLogLineId();
         const inner = highlightWorkLogFixedTitles(escapeHtml(it.text || ''), false) || '<br>';
-        return `<div class="wl-ed-line" data-color="${safeColor}" style="color:${safeColor};">${inner}</div>`;
+        return `<div class="wl-ed-line" data-lid="${escapeHtml(lid)}" data-color="${safeColor}" style="color:${safeColor};">${inner}</div>`;
       }).join('');
     }
 
@@ -8372,7 +9065,7 @@
       const leaveText = isNew ? '' : (wl.leaveMsg || '');
       const attendText = isNew ? '' : (wl.attendMsg || '');
       const items = isNew
-        ? [{ text: '【文書作業例行文書處理】', color: '#000000' }]
+        ? [{ id: generateWorkLogLineId(), text: '【文書作業例行文書處理】', color: '#000000' }]
         : getWorkLogItems(wl);
       const adminFlag = isAdminUser();
       const headerLine = formatWorkLogHeader(dateStr);
@@ -8384,17 +9077,19 @@
       }).join('');
 
       return `<article id="wlInlineEditorBox" class="my-2 p-4 sm:p-5 rounded-xl bg-sky-50/40 border-2 border-sky-400 shadow-sm space-y-3">
-        <!-- 標題列（原地編輯中） -->
+        <!-- 標題列（即時共同編輯中） -->
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-sky-200/80">
           ${isNew
             ? `<div class="flex flex-wrap items-center gap-2">
                 <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold">➕ 新增日誌</span>
                 <input type="date" id="wlInlineDate" value="${escapeHtml(dateStr)}" onchange="updateInlineNewDateHeader()" class="border border-sky-300 rounded-lg px-2.5 py-1 text-xs font-mono-num font-bold bg-white text-slate-900">
                 <span id="wlInlineNewHeaderPreview" class="font-bold text-slate-900 text-xs sm:text-[13px] break-all">${escapeHtml(headerLine)}</span>
+                <span id="wlInlineSyncStatus" class="px-2 py-0.5 rounded-full border text-[10px] font-bold bg-sky-100 text-sky-800 border-sky-300">${escapeHtml(worklogLastSyncStatusText)}</span>
               </div>`
             : `<div class="flex flex-wrap items-center gap-2">
                 <span class="font-bold text-slate-900 text-[13px] sm:text-[14px] break-all">${escapeHtml(headerLine)}</span>
-                <span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-bold">✏️ 原地協作編輯中</span>
+                <span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-bold">⚡ 即時共同編輯</span>
+                <span id="wlInlineSyncStatus" class="px-2 py-0.5 rounded-full border text-[10px] font-bold bg-sky-100 text-sky-800 border-sky-300">${escapeHtml(worklogLastSyncStatusText)}</span>
               </div>`}
           <div class="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
             <button type="button" onclick="insertInlineWorkLogStaffNames()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 font-bold">👥 帶入全課出勤名單</button>
@@ -8402,22 +9097,28 @@
           </div>
         </div>
 
-        <!-- 即時協作狀態列（獨立局部更新，不干擾游標與未儲存內容） -->
+        <!-- 即時協作狀態列（獨立局部更新，不干擾游標與打字） -->
         <div id="wlInlineCollabBar" class="space-y-2 ${collabBarHtml ? '' : 'hidden'}">${collabBarHtml}</div>
 
-        <!-- 【差假訊息】與【出勤訊息】就地輸入列（維持亮黃底藍字預覽） -->
+        <!-- 【差假訊息】與【出勤訊息】就地即時同步輸入列（維持亮黃底藍字預覽） -->
         <div class="space-y-2 text-[13px] sm:text-[14px]">
           <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
-            <span class="wl-hl-title shrink-0 self-start sm:self-center">【差假訊息】</span>
-            <input type="text" id="wlInlineLeave" value="${escapeHtml(leaveText)}" placeholder="如：曾嘉輝0800~1200補假，歐正崑0800~1630特休..." class="flex-1 border border-slate-300 focus:border-sky-500 rounded-lg px-2.5 py-1.5 bg-white text-black text-[13px] sm:text-[14px] focus:outline-none">
+            <div class="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+              <span class="wl-hl-title">【差假訊息】</span>
+              <span id="wlInlineLeavePresence" class="hidden"></span>
+            </div>
+            <input type="text" id="wlInlineLeave" value="${escapeHtml(leaveText)}" onfocus="onInlineWorkLogFieldFocus('leave')" oninput="onInlineWorkLogLocalEdit('leave')" placeholder="如：曾嘉輝0800~1200補假，歐正崑0800~1630特休..." class="flex-1 border border-slate-300 focus:border-sky-500 rounded-lg px-2.5 py-1.5 bg-white text-black text-[13px] sm:text-[14px] focus:outline-none">
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
-            <span class="wl-hl-title shrink-0 self-start sm:self-center">【出勤訊息】</span>
-            <input type="text" id="wlInlineAttend" value="${escapeHtml(attendText)}" placeholder="如：曾嘉輝、王奕豪、劉英能...1635~1805大修加班" class="flex-1 border border-slate-300 focus:border-sky-500 rounded-lg px-2.5 py-1.5 bg-white text-black text-[13px] sm:text-[14px] focus:outline-none">
+            <div class="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+              <span class="wl-hl-title">【出勤訊息】</span>
+              <span id="wlInlineAttendPresence" class="hidden"></span>
+            </div>
+            <input type="text" id="wlInlineAttend" value="${escapeHtml(attendText)}" onfocus="onInlineWorkLogFieldFocus('attend')" oninput="onInlineWorkLogLocalEdit('attend')" placeholder="如：曾嘉輝、王奕豪、劉英能...1635~1805大修加班" class="flex-1 border border-slate-300 focus:border-sky-500 rounded-lg px-2.5 py-1.5 bg-white text-black text-[13px] sm:text-[14px] focus:outline-none">
           </div>
         </div>
 
-        <!-- 套用分類色工具列（僅保留 5 大規範色 + 黑色與自動判色，不重複放常用符號） -->
+        <!-- 套用分類色工具列（僅保留 5 大規範色 + 黑色與自動判色） -->
         <div class="space-y-1.5">
           <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-white border border-slate-200">
             <span class="text-[11px] font-bold text-slate-500 mr-0.5">套用分類色：</span>
@@ -8425,23 +9126,30 @@
             <button type="button" onmousedown="event.preventDefault(); autoColorInlineWorkLogEditor()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-2xs ml-auto sm:ml-1" title="依頂部 5 大分類關鍵字規則自動判色全部工項">🎨 自動判色</button>
           </div>
 
-          <!-- 單一整合多行富文本編輯框（contenteditable） -->
+          <!-- 單一整合多行即時協作富文本編輯框（contenteditable，支援注音輸入法安全同步） -->
           <div id="wlInlineContentEditor"
                contenteditable="true"
                spellcheck="false"
-               data-placeholder="直接輸入當日工作內容，按 Enter 換行；將游標停在某行或反白多行後，點上方色票即時變色..."
+               data-placeholder="直接輸入當日工作內容，按 Enter 另起新行；邊打字會即時同步給所有在線同仁，也能即時看到對方打的字..."
+               onfocus="onInlineWorkLogFieldFocus('items')"
+               oninput="onInlineWorkLogLocalEdit('items')"
+               oncompositionstart="onInlineWorkLogCompositionStart()"
+               oncompositionend="onInlineWorkLogCompositionEnd()"
                onpaste="handleInlineWorkLogPaste(event)"
                onkeydown="handleInlineWorkLogKeydown(event)"
                onmouseup="trackInlineWorkLogSelection()"
                onkeyup="trackInlineWorkLogSelection()"
                class="wl-inline-editor w-full rounded-xl bg-white border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 px-3.5 py-2.5 text-[13px] sm:text-[14px] text-black">${buildInlineEditorLinesHtml(items)}</div>
-          <div class="text-[11px] text-slate-500">💡 多人可安心同時編輯同一天，儲存時將自動 3-Way 合併雙方新增與異動（不會覆蓋他人訊息）；支援 <kbd class="px-1 py-0.5 rounded bg-slate-200 font-mono-num text-[10px]">Ctrl+Enter</kbd> 快速儲存。</div>
+          <div class="text-[11px] text-slate-500">💡 像 Google 文件一樣：請按 <kbd class="px-1 py-0.5 rounded bg-slate-200 font-mono-num text-[10px]">Enter</kbd> 在獨立新行輸入您的工作項目，邊打字系統會每秒即時同步並標示誰在編輯哪一行（支援 <kbd class="px-1 py-0.5 rounded bg-slate-200 font-mono-num text-[10px]">Ctrl+Enter</kbd> 完成並關閉編輯）。</div>
         </div>
 
-        <!-- 底部儲存與取消按鈕 -->
-        <div class="flex flex-wrap justify-end items-center gap-2 pt-2 border-t border-sky-200/80">
-          <button type="button" onclick="cancelInlineWorkLog()" class="px-4 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold">取消</button>
-          <button type="button" id="btnSaveInlineWorkLog" onclick="saveInlineWorkLog()" class="px-5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">💾 儲存並智慧合併</button>
+        <!-- 底部即時狀態與完成按鈕 -->
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-sky-200/80">
+          <div id="wlInlineFooterStatus" class="text-[11px] font-bold text-slate-500">${escapeHtml(worklogLastSyncStatusText)}</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="flushWorkLogLiveSync(false, false)" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 text-xs font-bold">🔄 立即同步</button>
+            <button type="button" id="btnSaveInlineWorkLog" onclick="finishInlineWorkLog()" class="px-5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">✅ 完成並關閉編輯</button>
+          </div>
         </div>
       </article>`;
     }
@@ -8523,9 +9231,9 @@
           : `一鍵匯出【全部年份】完整工作日誌 Word 檔（共 ${allLogs.length} 天）`;
       }
 
-      // 保護正在原地編輯中的內容：背景快照抵達時不重繪編輯框，改為局部更新即時協作狀態列（誰在編輯／剛更新提示）
+      // 即時共同編輯模式：背景快照抵達時不整塊重繪編輯框，改為游標安全局部修補（即時顯示他人正在輸入的文字與位置）
       if (worklogEditingId && !forceRebuild && document.getElementById('wlInlineEditorBox')) {
-        refreshInlineWorkLogCollabUI();
+        patchInlineEditorLive();
         return;
       }
 
@@ -8695,6 +9403,17 @@
         updatedAtMs: 0
       };
       worklogPendingConflict = null;
+      worklogIsComposing = false;
+      worklogSyncInFlight = false;
+      worklogSyncDirty = false;
+      worklogDeferredRemotePatch = false;
+      worklogLastSelfSyncedAtMs = 0;
+      worklogSessionHadChanges = false;
+      worklogSessionInitialDoc = null;
+      worklogPresenceField = 'items';
+      worklogPresenceLineId = '';
+      worklogLastSyncStatusText = '☁️ 即時同步已開啟（輸入即自動同步）';
+      worklogLastSyncStatusKind = 'idle';
       worklogLastActiveLine = null;
       worklogActiveColor = '#000000';
       renderWorkLogs(true);
@@ -8724,6 +9443,17 @@
         updatedAtMs: Number(wl.updatedAtMs || 0)
       };
       worklogPendingConflict = null;
+      worklogIsComposing = false;
+      worklogSyncInFlight = false;
+      worklogSyncDirty = false;
+      worklogDeferredRemotePatch = false;
+      worklogLastSelfSyncedAtMs = 0;
+      worklogSessionHadChanges = false;
+      worklogSessionInitialDoc = cleanForFirestore(stripWorkLogPresenceField(wl));
+      worklogPresenceField = 'items';
+      worklogPresenceLineId = '';
+      worklogLastSyncStatusText = '☁️ 即時同步已開啟（邊打字邊同步）';
+      worklogLastSyncStatusKind = 'idle';
       worklogLastActiveLine = null;
       worklogActiveColor = '#000000';
       startWorkLogPresence(targetId);
@@ -8741,13 +9471,16 @@
         if (box) {
           box.scrollIntoView({ behavior: 'smooth', block: scrollTop ? 'start' : 'nearest' });
         }
+        refreshInlineWorkLogCollabUI();
         const ed = document.getElementById('wlInlineContentEditor');
         if (ed) {
           ed.focus();
+          ensureUniqueInlineLineIds(ed);
           const lines = ed.querySelectorAll('.wl-ed-line');
           if (lines.length > 0) {
             const last = lines[lines.length - 1];
             worklogLastActiveLine = last;
+            worklogPresenceLineId = (last.dataset && last.dataset.lid) ? last.dataset.lid : '';
             try {
               const range = document.createRange();
               range.selectNodeContents(last);
@@ -8763,14 +9496,7 @@
     }
 
     function cancelInlineWorkLog() {
-      stopWorkLogPresence();
-      worklogEditingId = null;
-      worklogEditingPresetDate = '';
-      worklogEditingBaseUpdatedAtMs = 0;
-      worklogEditingBase = null;
-      worklogPendingConflict = null;
-      worklogLastActiveLine = null;
-      renderWorkLogs(true);
+      finishInlineWorkLog();
     }
 
     function updateInlineNewDateHeader() {
@@ -8796,6 +9522,7 @@
       const cur = el.value.trim();
       el.value = cur ? `${cur}、${WORKLOG_STAFF_DEFAULT}` : WORKLOG_STAFF_DEFAULT;
       el.focus();
+      onInlineWorkLogLocalEdit('attend');
     }
 
     function updateInlineColorToolbarActiveUI(hex) {
@@ -8881,11 +9608,19 @@
       if (!sel || sel.rangeCount === 0) return;
       const anchor = sel.anchorNode;
       if (!editor.contains(anchor)) return;
+      ensureUniqueInlineLineIds(editor);
       const line = getDirectLineElement(editor, anchor);
       if (line) {
         worklogLastActiveLine = line;
         const c = line.dataset.color ? normalizeWorkLogColor(line.dataset.color) : cssColorToHex(line.style.color);
         updateInlineColorToolbarActiveUI(c);
+        const lid = (line.dataset && line.dataset.lid) ? line.dataset.lid : '';
+        const moved = (worklogPresenceField !== 'items' || worklogPresenceLineId !== lid);
+        worklogPresenceField = 'items';
+        worklogPresenceLineId = lid;
+        if (moved && worklogEditingId && worklogEditingId !== '__NEW__') {
+          touchWorkLogPresence(worklogEditingId, false);
+        }
       }
     }
 
@@ -8894,6 +9629,7 @@
       if (!editor) return;
       const safeHex = normalizeWorkLogColor(hex);
       normalizeInlineEditorRootNodes(editor);
+      ensureUniqueInlineLineIds(editor);
 
       const sel = window.getSelection();
       const targetLines = [];
@@ -8921,6 +9657,7 @@
         } else {
           const blank = document.createElement('div');
           blank.className = 'wl-ed-line';
+          blank.dataset.lid = generateWorkLogLineId();
           blank.innerHTML = '<br>';
           editor.appendChild(blank);
           targetLines.push(blank);
@@ -8931,12 +9668,14 @@
       worklogLastActiveLine = targetLines[targetLines.length - 1];
       updateInlineColorToolbarActiveUI(safeHex);
       editor.focus();
+      onInlineWorkLogLocalEdit('items');
     }
 
     function autoColorInlineWorkLogEditor() {
       const editor = document.getElementById('wlInlineContentEditor');
       if (!editor) return;
       normalizeInlineEditorRootNodes(editor);
+      ensureUniqueInlineLineIds(editor);
       let count = 0;
       Array.from(editor.children).forEach(lineEl => {
         const text = String(lineEl.textContent || '').replace(/\u00A0/g, ' ').trim();
@@ -8950,12 +9689,13 @@
       });
       showToast(`🎨 已依 5 大分類規範自動判色（共 ${count} 行）`);
       editor.focus();
+      onInlineWorkLogLocalEdit('items');
     }
 
     function handleInlineWorkLogKeydown(evt) {
       if ((evt.ctrlKey || evt.metaKey) && evt.key === 'Enter') {
         evt.preventDefault();
-        saveInlineWorkLog();
+        finishInlineWorkLog();
         return;
       }
       if (evt.key === 'Enter' && !evt.shiftKey) {
@@ -8978,6 +9718,7 @@
           const lineEl = getDirectLineElement(editor, range.startContainer);
           const nextLine = document.createElement('div');
           nextLine.className = 'wl-ed-line';
+          nextLine.dataset.lid = generateWorkLogLineId();
           nextLine.dataset.color = '#000000';
           nextLine.style.color = '#000000';
           nextLine.innerHTML = '<br>';
@@ -8989,6 +9730,7 @@
           sel.removeAllRanges();
           sel.addRange(nr);
           worklogLastActiveLine = nextLine;
+          worklogPresenceLineId = nextLine.dataset.lid;
           updateInlineColorToolbarActiveUI('#000000');
         }
       }
@@ -9005,10 +9747,12 @@
       const lines = raw.split('\n');
       if (lines.length === 1) {
         document.execCommand('insertText', false, lines[0]);
+        onInlineWorkLogLocalEdit('items');
         return;
       }
 
       normalizeInlineEditorRootNodes(editor);
+      ensureUniqueInlineLineIds(editor);
       const sel = window.getSelection();
       let anchorLine = null;
       if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
@@ -9025,6 +9769,7 @@
       cleanLines.forEach(text => {
         const div = document.createElement('div');
         div.className = 'wl-ed-line';
+        div.dataset.lid = generateWorkLogLineId();
         div.dataset.color = '#000000';
         div.style.color = '#000000';
         div.innerHTML = highlightWorkLogFixedTitles(escapeHtml(text), false);
@@ -9054,28 +9799,30 @@
         sel.addRange(nr);
         worklogLastActiveLine = lastInserted;
       }
-      showToast(`📋 已純文字貼上 ${cleanLines.length} 行工項（可點「🎨 自動判色」一鍵套色）`);
+      onInlineWorkLogLocalEdit('items');
+      showToast(`📋 已純文字貼上 ${cleanLines.length} 行工項並即時同步（可點「🎨 自動判色」一鍵套色）`);
     }
 
     function extractInlineEditorItems(editorEl) {
       if (!editorEl) return [];
       const results = [];
-      const pushLines = (rawText, colorHex) => {
+      const pushLines = (rawText, colorHex, lineId = '') => {
         const safeColor = normalizeWorkLogColor(colorHex);
-        String(rawText || '')
+        const parts = String(rawText || '')
           .replace(/\u00A0/g, ' ')
           .replace(/\r\n/g, '\n')
           .split('\n')
-          .forEach(ln => {
-            const t = ln.trim();
-            if (t) results.push({ text: t, color: safeColor });
-          });
+          .map(ln => ln.trim())
+          .filter(Boolean);
+        parts.forEach((t, idx) => {
+          results.push({ id: idx === 0 ? lineId : '', text: t, color: safeColor });
+        });
       };
 
       const walk = (container, inheritedColor = '#000000') => {
         Array.from(container.childNodes).forEach(node => {
           if (node.nodeType === 3) {
-            pushLines(node.nodeValue, inheritedColor);
+            pushLines(node.nodeValue, inheritedColor, '');
           } else if (node.nodeType === 1) {
             const tag = node.tagName.toUpperCase();
             if (tag === 'BR') return;
@@ -9084,6 +9831,7 @@
               : ((node.style && node.style.color && !(node.classList && node.classList.contains('wl-hl-title')))
                   ? cssColorToHex(node.style.color)
                   : inheritedColor);
+            const ownLid = (node.dataset && node.dataset.lid) ? String(node.dataset.lid).trim().slice(0, 48) : '';
             const hasNestedBlock = Array.from(node.children).some(ch => ['DIV', 'P', 'LI'].includes(ch.tagName.toUpperCase()));
             if (hasNestedBlock) {
               walk(node, ownColor);
@@ -9091,7 +9839,7 @@
               // 保留 <br> 換行並讀取純文字
               const cloned = node.cloneNode(true);
               cloned.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
-              pushLines(cloned.textContent || '', ownColor);
+              pushLines(cloned.textContent || '', ownColor, ownLid);
             }
           }
         });
@@ -9202,161 +9950,110 @@
       }
 
       normalizeInlineEditorRootNodes(editor);
+      ensureUniqueInlineLineIds(editor);
       added.forEach(item => {
         const div = document.createElement('div');
         div.className = 'wl-ed-line';
+        div.dataset.lid = generateWorkLogLineId();
         div.dataset.color = item.color;
         div.style.color = item.color;
         div.innerHTML = highlightWorkLogFixedTitles(escapeHtml(item.text), false);
         editor.appendChild(div);
       });
-      showToast(`⚡ 已匯入 ${added.length} 項工項並依 5 大顏色規範自動判色`);
+      onInlineWorkLogLocalEdit('items');
+      showToast(`⚡ 已匯入 ${added.length} 項工項並即時同步至雲端`);
       editor.focus();
     }
 
-    async function saveInlineWorkLog(forceKeepBoth = false) {
-      const isNew = worklogEditingId === '__NEW__';
-      const dateInp = document.getElementById('wlInlineDate');
-      const date = parseFlexibleDate(isNew ? (dateInp && dateInp.value) : (worklogEditingPresetDate || worklogEditingId));
-      if (!date) { alert('請選擇有效的日誌日期！'); return; }
-
-      const leaveMsg = ((document.getElementById('wlInlineLeave') || {}).value || '').trim();
-      const attendMsg = ((document.getElementById('wlInlineAttend') || {}).value || '').trim();
-      const editorEl = document.getElementById('wlInlineContentEditor');
-      const items = extractInlineEditorItems(editorEl);
-      const content = items.map(it => it.text).join('\n');
-
-      if (!leaveMsg && !attendMsg && items.length === 0) {
-        alert('請至少填寫差假、出勤或工作內容其中一項！');
-        return;
+    async function finishInlineWorkLog(forceKeepBoth = false) {
+      if (!worklogEditingId) return;
+      if (worklogAutoSyncTimer) {
+        clearTimeout(worklogAutoSyncTimer);
+        worklogAutoSyncTimer = null;
+        worklogAutoSyncThrottleStartMs = 0;
       }
-
-      const docId = date;
-      const localState = { leaveMsg, attendMsg, items: cloneWorkLogItems(items) };
-      const base = (worklogEditingBase && (!worklogEditingBase.docId || worklogEditingBase.docId === docId))
-        ? worklogEditingBase
-        : { docId, exists: false, leaveMsg: '', attendMsg: '', items: [], updatedAtMs: 0 };
 
       const saveBtn = document.getElementById('btnSaveInlineWorkLog');
       if (saveBtn) {
         saveBtn.disabled = true;
-        saveBtn.textContent = '⏳ 智慧合併儲存中...';
+        saveBtn.textContent = '⏳ 最後同步中...';
       }
 
-      try {
-        const ref = db.collection('work_logs').doc(docId);
-        const actorName = currentUserName || currentUserEmail || '';
-        const txResult = await db.runTransaction(async tx => {
-          const freshSnap = await tx.get(ref);
-          const remoteDoc = freshSnap.exists ? { ...freshSnap.data(), id: freshSnap.id, _id: freshSnap.id } : null;
-          const remoteState = remoteDoc
-            ? {
-                leaveMsg: String(remoteDoc.leaveMsg || '').trim(),
-                attendMsg: String(remoteDoc.attendMsg || '').trim(),
-                items: cloneWorkLogItems(getWorkLogItems(remoteDoc))
-              }
-            : null;
+      // 等待正在執行中的背景自動同步結束
+      let waitLoops = 0;
+      while (worklogSyncInFlight && waitLoops < 40) {
+        await new Promise(r => setTimeout(r, 100));
+        waitLoops++;
+      }
 
-          const remoteChanged = remoteDoc
-            ? (!base.exists
-               || Number(remoteDoc.updatedAtMs || 0) !== Number(base.updatedAtMs || 0)
-               || workLogContentDiffers(base, remoteState))
-            : false;
+      const isNew = worklogEditingId === '__NEW__';
+      const dateInp = document.getElementById('wlInlineDate');
+      const date = parseFlexibleDate(isNew ? (dateInp && dateInp.value) : (worklogEditingPresetDate || worklogEditingId));
+      const leaveMsg = ((document.getElementById('wlInlineLeave') || {}).value || '').trim();
+      const attendMsg = ((document.getElementById('wlInlineAttend') || {}).value || '').trim();
+      const editorEl = document.getElementById('wlInlineContentEditor');
+      const items = extractInlineEditorItems(editorEl);
+      const hasAnyInput = Boolean(leaveMsg || attendMsg || items.length > 0);
 
-          let finalState = localState;
-          let wasMerged = false;
-
-          if (remoteChanged && remoteState) {
-            const mergeRes = mergeWorkLog3Way(base, remoteState, localState);
-            if (mergeRes.conflicts.length > 0 && !forceKeepBoth) {
-              return { status: 'conflict', remoteDoc, mergeRes };
-            }
-            finalState = mergeRes.merged;
-            wasMerged = true;
-          }
-
-          const finalItems = cloneWorkLogItems(finalState.items).slice(0, 300);
-          const nowMs = Math.max(Date.now(), Number((remoteDoc && remoteDoc.updatedAtMs) || 0) + 1);
-          const nowTs = formatFullTimestamp();
-          const prunedEditors = pruneWorkLogActiveEditors(remoteDoc && remoteDoc.activeEditors, true, nowMs);
-
-          const payload = {
-            id: docId,
-            date,
-            leaveMsg: String(finalState.leaveMsg || '').trim(),
-            attendMsg: String(finalState.attendMsg || '').trim(),
-            content: finalItems.map(it => it.text).join('\n'),
-            items: finalItems,
-            createdBy: (remoteDoc && remoteDoc.createdBy) || actorName,
-            updatedBy: actorName,
-            updatedAt: nowTs,
-            updatedAtMs: nowMs
-          };
-          if (Object.keys(prunedEditors).length > 0) {
-            payload.activeEditors = prunedEditors;
-          }
-
-          tx.set(ref, cleanForFirestore(payload));
-          return {
-            status: 'saved',
-            merged: wasMerged,
-            existed: !!remoteDoc,
-            remoteUpdatedBy: (remoteDoc && remoteDoc.updatedBy) || '其他同仁',
-            beforeData: remoteDoc ? cleanForFirestore(stripWorkLogPresenceField(remoteDoc)) : null
-          };
-        });
-
-        if (txResult.status === 'conflict') {
-          worklogPendingConflict = {
-            docId,
-            remoteDoc: txResult.remoteDoc,
-            mergeRes: txResult.mergeRes
-          };
+      let lastResult = { status: 'unchanged' };
+      if (date && hasAnyInput) {
+        lastResult = await flushWorkLogLiveSync(false, forceKeepBoth);
+        if (lastResult && (lastResult.status === 'conflict' || lastResult.status === 'error')) {
           if (saveBtn) {
             saveBtn.disabled = false;
-            saveBtn.textContent = '💾 儲存並智慧合併';
+            saveBtn.textContent = '✅ 完成並關閉編輯';
           }
-          refreshInlineWorkLogCollabUI();
-          const bar = document.getElementById('wlInlineCollabBar');
-          if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          showToast('⚠️ 雙方同時修改到相同欄位／工項，請於上方合併區選擇保留方式（未覆蓋任何內容）');
           return;
         }
+      }
 
-        stopWorkLogPresence();
+      const finalDocId = (worklogEditingId && worklogEditingId !== '__NEW__') ? worklogEditingId : date;
+      const hadSessionChanges = worklogSessionHadChanges || (lastResult && lastResult.status === 'saved');
+      const hadInitialDoc = !!worklogSessionInitialDoc;
+      const initialSnapshot = worklogSessionInitialDoc;
+      const wasMerged = !!(lastResult && lastResult.merged);
+
+      stopWorkLogPresence();
+
+      if (hadSessionChanges && finalDocId) {
         await recordAuditLog({
           pageName: '電機課工作日誌',
           collectionName: 'work_logs',
-          docId,
-          action: txResult.existed ? 'update' : 'create',
-          summary: `${txResult.existed ? '編輯' : '新增'}工作日誌（${date}${txResult.merged ? '，協作自動合併' : ''}）`,
-          beforeData: txResult.beforeData
+          docId: finalDocId,
+          action: hadInitialDoc ? 'update' : 'create',
+          summary: `${hadInitialDoc ? '即時共同編輯' : '新增'}工作日誌（${date || finalDocId}${wasMerged ? '，協作合併' : ''}）`,
+          beforeData: initialSnapshot
         });
+      }
 
+      if (date) {
         const savedRocY = getWorkLogRocYear(date);
         if (savedRocY != null && worklogSelectedYear && Number(worklogSelectedYear) !== savedRocY) {
           worklogSelectedYear = String(savedRocY);
         }
-        worklogEditingId = null;
-        worklogEditingPresetDate = '';
-        worklogEditingBaseUpdatedAtMs = 0;
-        worklogEditingBase = null;
-        worklogPendingConflict = null;
-        worklogLastActiveLine = null;
-        if (txResult.merged) {
-          showToast(`🤝 已自動合併「${txResult.remoteUpdatedBy}」的更新並儲存 ${date} 工作日誌，雙方內容皆完整保留！`);
-        } else {
-          showToast(txResult.existed ? `✅ 已儲存 ${date} 工作日誌變更` : `✅ 已新增 ${date} 工作日誌`);
-        }
-        renderWorkLogs(true);
-      } catch (err) {
-        console.error(`寫入 work_logs/${docId} 失敗:`, err);
-        alert('雲端儲存失敗（work_logs）：' + (err && err.code ? `[${err.code}] ` : '') + (err && err.message ? err.message : err));
-        if (saveBtn) {
-          saveBtn.disabled = false;
-          saveBtn.textContent = '💾 儲存並智慧合併';
-        }
       }
+
+      worklogEditingId = null;
+      worklogEditingPresetDate = '';
+      worklogEditingBaseUpdatedAtMs = 0;
+      worklogEditingBase = null;
+      worklogPendingConflict = null;
+      worklogIsComposing = false;
+      worklogSyncInFlight = false;
+      worklogSyncDirty = false;
+      worklogDeferredRemotePatch = false;
+      worklogSessionHadChanges = false;
+      worklogSessionInitialDoc = null;
+      worklogLastActiveLine = null;
+
+      if (hadSessionChanges && date) {
+        showToast(`✅ 已完成 ${date} 工作日誌即時共同編輯（所有變更皆已同步雲端）`);
+      }
+      renderWorkLogs(true);
+    }
+
+    async function saveInlineWorkLog(forceKeepBoth = false) {
+      return finishInlineWorkLog(forceKeepBoth);
     }
 
     async function delWorkLog(docId) {
