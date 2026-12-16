@@ -123,7 +123,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.17</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.18</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -283,7 +283,8 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openTodayWorkLog()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">➕ 填寫／編輯今日日誌</button>
-            <button type="button" onclick="openNewWorkLogInline()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📅 補填其他日期</button>
+            <button type="button" onclick="openTomorrowWorkLog()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs" title="預先編寫或共同編輯明日工作日誌（若明日已有紀錄將直接開啟編輯）">📆 預編明日日誌</button>
+            <button type="button" onclick="openNewWorkLogInline()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs" title="可自由選擇明日、未來任意日期預先編寫，或補填過往日期日誌">📅 預編／補填指定日期</button>
             <button type="button" id="worklogBatchColorBtn" data-admin-only="true" onclick="batchAutoColorLegacyWorkLogs()" class="hidden px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-2xs" title="將所有尚未儲存色碼之舊純文字日誌依 5 大分類規則自動套色並永久寫入 Firestore">🎨 舊日誌批次寫入色碼</button>
             <button type="button" id="worklogExportDocBtn" onclick="exportWorkLogsDoc()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 text-xs font-bold shadow-2xs">📄 匯出目前篩選年份 Word 檔 (.doc)</button>
           </div>
@@ -1409,6 +1410,7 @@
     const worklogExportedYears = new Set();
     let worklogEditingId = null; // null | '__NEW__' | docId
     let worklogEditingPresetDate = '';
+    let worklogNewSessionOpenedAtMs = 0;
     let worklogEditingBaseUpdatedAtMs = 0;
     let worklogEditingBase = null; // { docId, exists, leaveMsg, attendMsg, items, updatedAtMs }
     let worklogPendingConflict = null; // { docId, remoteDoc, mergeRes }
@@ -7558,6 +7560,75 @@
       return new Date().getFullYear() - 1911;
     }
 
+    function getOffsetDateYmd(offsetDays = 0, baseDateStr = '') {
+      const cleanBase = parseFlexibleDate(baseDateStr);
+      const dt = cleanBase ? new Date(cleanBase + 'T12:00:00') : new Date();
+      if (!cleanBase) dt.setHours(12, 0, 0, 0);
+      if (isNaN(dt.getTime())) return '';
+      dt.setDate(dt.getDate() + Number(offsetDays || 0));
+      return formatDateYmd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+    }
+
+    function getDefaultNewWorkLogDate() {
+      const existingSet = new Set(
+        (state.workLogs || []).map(w => parseFlexibleDate(w.date || w._id || w.id) || String(w._id || w.id || ''))
+      );
+      const todayStr = getOffsetDateYmd(0);
+      // 若今日尚未建立日誌，仍可先從明日開始預編；避免預設撞上已存在的今日紀錄而被即時協作鎖死日期
+      for (let d = 1; d <= 30; d++) {
+        const candidate = getOffsetDateYmd(d);
+        if (candidate && !existingSet.has(candidate)) return candidate;
+      }
+      return getOffsetDateYmd(1) || todayStr;
+    }
+
+    function renderWorkLogDateRoleBadgeHtml(dateStr, includePast = false) {
+      const clean = parseFlexibleDate(dateStr);
+      if (!clean) return '';
+      const todayStr = getOffsetDateYmd(0);
+      const tomorrowStr = getOffsetDateYmd(1);
+      if (clean === todayStr) {
+        return '<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-bold align-middle">📌 今日</span>';
+      }
+      if (clean === tomorrowStr) {
+        return '<span class="inline-block px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300 text-[10px] font-bold align-middle">📆 預編明日</span>';
+      }
+      if (clean > tomorrowStr) {
+        return '<span class="inline-block px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 border border-violet-300 text-[10px] font-bold align-middle">🗓️ 預編未來</span>';
+      }
+      if (includePast) {
+        return '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold align-middle">⏪ 補填過往</span>';
+      }
+      return '';
+    }
+
+    function upsertLocalWorkLogCache(docObj) {
+      if (!docObj) return;
+      const docId = String(docObj._id || docObj.id || docObj.date || '');
+      if (!docId) return;
+      if (!Array.isArray(state.workLogs)) state.workLogs = [];
+      const normalized = { ...docObj, id: docId, _id: docId };
+      const idx = state.workLogs.findIndex(w => String(w._id || w.id || w.date) === docId);
+      if (idx >= 0) {
+        state.workLogs[idx] = normalized;
+      } else {
+        state.workLogs.push(normalized);
+      }
+      state.workLogs.sort((a, b) => String(b.date || b.id || '').localeCompare(String(a.date || a.id || '')));
+    }
+
+    function lockInlineNewDateControls() {
+      const dateInpEl = document.getElementById('wlInlineDate');
+      if (dateInpEl) {
+        dateInpEl.disabled = true;
+        dateInpEl.title = '此日期日誌已建立並同步雲端；若要切換編寫其他日期，請先點「完成並關閉編輯」後再選日期';
+      }
+      const quickBar = document.getElementById('wlInlineNewDateQuickBar');
+      if (quickBar) quickBar.classList.add('hidden');
+      const cancelBtn = document.getElementById('btnCancelNewWorkLog');
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+    }
+
     function getWorkLogRocYear(dateStr) {
       const clean = parseFlexibleDate(dateStr);
       if (!clean) return null;
@@ -7613,6 +7684,7 @@
       stopWorkLogPresence();
       worklogEditingId = null;
       worklogEditingPresetDate = '';
+      worklogNewSessionOpenedAtMs = 0;
       worklogEditingBaseUpdatedAtMs = 0;
       worklogEditingBase = null;
       worklogPendingConflict = null;
@@ -8453,6 +8525,15 @@
         return;
       }
 
+      // 若仍在「新增／預編日期」狀態，不可讓開啟表單前早已存在的舊日誌在背景快照抵達時偷偷劫持日期選擇器
+      if (worklogEditingId === '__NEW__' && !fromSelfMerge) {
+        const remoteMs = Number(targetDoc.updatedAtMs || 0);
+        if (!worklogSessionHadChanges && (!remoteMs || remoteMs < worklogNewSessionOpenedAtMs)) {
+          refreshInlineWorkLogCollabUI();
+          return;
+        }
+      }
+
       if (worklogIsComposing || (worklogSyncInFlight && !fromSelfMerge)) {
         worklogDeferredRemotePatch = true;
         refreshInlineWorkLogCollabUI();
@@ -8640,6 +8721,7 @@
         worklogEditingId = resolvedDocId;
         worklogEditingPresetDate = parseFlexibleDate(targetDoc.date) || resolvedDocId;
         startWorkLogPresence(resolvedDocId);
+        lockInlineNewDateControls();
       }
 
       if (!fromSelfMerge && mergeRes.conflicts.length > 0) {
@@ -8866,8 +8948,9 @@
           return txResult;
         }
 
-        // 交易成功：更新本地基準、自我回聲時間戳記與狀態列
+        // 交易成功：更新本地基準、本機快取、自我回聲時間戳記與狀態列
         const savedPayload = txResult.payload;
+        upsertLocalWorkLogCache({ ...savedPayload, id: docId, _id: docId });
         worklogLastSelfSyncedAtMs = savedPayload.updatedAtMs;
         worklogLastPresencePushMs = savedPayload.updatedAtMs;
         worklogSessionHadChanges = true;
@@ -8886,9 +8969,12 @@
         if (worklogEditingId === '__NEW__') {
           worklogEditingId = docId;
           worklogEditingPresetDate = date;
+          const savedRocY = getWorkLogRocYear(date);
+          if (savedRocY != null && worklogSelectedYear && Number(worklogSelectedYear) !== savedRocY) {
+            worklogSelectedYear = String(savedRocY);
+          }
           startWorkLogPresence(docId);
-          const dateInpEl = document.getElementById('wlInlineDate');
-          if (dateInpEl) dateInpEl.disabled = true;
+          lockInlineNewDateControls();
         }
 
         // 若交易當下合併進對方剛打的新行，立即局部顯示在畫面（不中斷游標）
@@ -8951,6 +9037,7 @@
           worklogEditingId = docId;
           worklogEditingPresetDate = parseFlexibleDate(newBaseDoc.date) || docId;
           startWorkLogPresence(docId);
+          lockInlineNewDateControls();
         }
       }
       worklogPendingConflict = null;
@@ -9117,8 +9204,7 @@
     }
 
     function renderWorkLogInlineEditorHtml(wl, isNew = false) {
-      const now = new Date();
-      const defaultDate = worklogEditingPresetDate || formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      const defaultDate = worklogEditingPresetDate || getDefaultNewWorkLogDate();
       const dateStr = isNew ? defaultDate : (parseFlexibleDate(wl.date) || wl.date || defaultDate);
       const leaveText = isNew ? '' : (wl.leaveMsg || '');
       const attendText = isNew ? '' : (wl.attendMsg || '');
@@ -9127,6 +9213,7 @@
         : getWorkLogItems(wl);
       const adminFlag = isAdminUser();
       const headerLine = formatWorkLogHeader(dateStr);
+      const dateRoleBadgeHtml = renderWorkLogDateRoleBadgeHtml(dateStr, isNew);
       const collabBarHtml = renderWorkLogCollabBarInnerHtml(dateStr);
 
       const paletteButtonsHtml = WORKLOG_INLINE_PALETTE.map(c => {
@@ -9139,13 +9226,21 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-sky-200/80">
           ${isNew
             ? `<div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold">➕ 新增日誌</span>
-                <input type="date" id="wlInlineDate" value="${escapeHtml(dateStr)}" onchange="updateInlineNewDateHeader()" class="border border-sky-300 rounded-lg px-2.5 py-1 text-xs font-mono-num font-bold bg-white text-slate-900">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold">➕ 新增／預編日誌</span>
+                <input type="date" id="wlInlineDate" value="${escapeHtml(dateStr)}" oninput="updateInlineNewDateHeader(true)" onchange="updateInlineNewDateHeader(false)" title="可自由挑選明日、未來任意日期預先編寫，或補填過往日期" class="border border-sky-300 rounded-lg px-2.5 py-1 text-xs font-mono-num font-bold bg-white text-slate-900">
+                <span id="wlInlineNewDateQuickBar" class="inline-flex flex-wrap items-center gap-1 text-[11px]">
+                  <button type="button" onclick="shiftInlineNewDate(-1)" class="px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold" title="往前一天">◀ 前一天</button>
+                  <button type="button" onclick="setInlineNewDate(getOffsetDateYmd(1))" class="px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 font-bold" title="快速設為明日">明日</button>
+                  <button type="button" onclick="setInlineNewDate(getOffsetDateYmd(2))" class="px-2 py-0.5 rounded-md bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-300 font-bold" title="快速設為後天">後天</button>
+                  <button type="button" onclick="shiftInlineNewDate(1)" class="px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold" title="往後一天">後一天 ▶</button>
+                </span>
                 <span id="wlInlineNewHeaderPreview" class="font-bold text-slate-900 text-xs sm:text-[13px] break-all">${escapeHtml(headerLine)}</span>
+                <span id="wlInlineNewDateBadge">${dateRoleBadgeHtml}</span>
                 <span id="wlInlineSyncStatus" class="px-2 py-0.5 rounded-full border text-[10px] font-bold bg-sky-100 text-sky-800 border-sky-300">${escapeHtml(worklogLastSyncStatusText)}</span>
               </div>`
             : `<div class="flex flex-wrap items-center gap-2">
                 <span class="font-bold text-slate-900 text-[13px] sm:text-[14px] break-all">${escapeHtml(headerLine)}</span>
+                ${dateRoleBadgeHtml}
                 <span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-bold">⚡ 即時共同編輯</span>
                 <span id="wlInlineSyncStatus" class="px-2 py-0.5 rounded-full border text-[10px] font-bold bg-sky-100 text-sky-800 border-sky-300">${escapeHtml(worklogLastSyncStatusText)}</span>
               </div>`}
@@ -9205,6 +9300,7 @@
         <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-sky-200/80">
           <div id="wlInlineFooterStatus" class="text-[11px] font-bold text-slate-500">${escapeHtml(worklogLastSyncStatusText)}</div>
           <div class="flex flex-wrap items-center gap-2">
+            ${isNew ? `<button type="button" id="btnCancelNewWorkLog" onclick="discardNewInlineWorkLog()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold">✖ 取消</button>` : ''}
             <button type="button" onclick="flushWorkLogLiveSync(false, false)" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 text-xs font-bold">🔄 立即同步</button>
             <button type="button" id="btnSaveInlineWorkLog" onclick="finishInlineWorkLog()" class="px-5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">✅ 完成並關閉編輯</button>
           </div>
@@ -9233,7 +9329,7 @@
         }
       }
 
-      // 動態產生純民國年份篩選選項，並預設選中最新年度（例如民國 115 年）
+      // 動態產生純民國年份篩選選項，並預設選中當下系統年度（若有跨年預編年度則標註「預編」供切換）
       const yearSel = document.getElementById('worklogYearFilter');
       const yearCountMap = new Map();
       allLogs.forEach(w => {
@@ -9241,10 +9337,11 @@
         if (ry != null) yearCountMap.set(ry, (yearCountMap.get(ry) || 0) + 1);
       });
       const rocYears = Array.from(yearCountMap.keys()).sort((a, b) => b - a);
+      const curRoc = getCurrentSystemRocYear();
 
       if (!sharedLoading.workLogs) {
         if (!worklogYearInitialized && rocYears.length > 0) {
-          worklogSelectedYear = String(rocYears[0]);
+          worklogSelectedYear = rocYears.includes(curRoc) ? String(curRoc) : String(rocYears[0]);
           worklogYearInitialized = true;
         } else if (worklogSelectedYear && !rocYears.includes(Number(worklogSelectedYear))) {
           worklogSelectedYear = rocYears.length > 0 ? String(rocYears[0]) : '';
@@ -9254,7 +9351,8 @@
       if (yearSel) {
         const opts = [`<option value="">全部年份 (${allLogs.length} 天)</option>`];
         rocYears.forEach(ry => {
-          opts.push(`<option value="${ry}">民國 ${ry} 年 (${yearCountMap.get(ry)} 天)</option>`);
+          const suffix = ry > curRoc ? '・預編' : '';
+          opts.push(`<option value="${ry}">民國 ${ry} 年 (${yearCountMap.get(ry)} 天${suffix})</option>`);
         });
         yearSel.innerHTML = opts.join('');
         yearSel.value = worklogSelectedYear;
@@ -9330,13 +9428,12 @@
         listEl.innerHTML = `<div class="py-12 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
           <div class="text-3xl">📓</div>
           <div class="text-sm font-bold text-slate-700">${allLogs.length === 0 ? '雲端尚無工作日誌紀錄' : '查無符合條件的工作日誌'}</div>
-          <div class="text-xs text-slate-400">${allLogs.length === 0 ? '請點選上方「➕ 填寫／編輯今日日誌」開始全課即時協作' : '請嘗試更換搜尋關鍵字或切換民國年份篩選'}</div>
+          <div class="text-xs text-slate-400">${allLogs.length === 0 ? '請點選上方「➕ 填寫／編輯今日日誌」或「📆 預編明日日誌」開始全課即時協作' : '請嘗試更換搜尋關鍵字或切換民國年份篩選'}</div>
         </div>`;
         return;
       }
 
-      const now = new Date();
-      const todayStr = formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      const todayStr = getOffsetDateYmd(0);
       const adminFlag = isAdminUser();
 
       const newInlineHtml = worklogEditingId === '__NEW__' ? renderWorkLogInlineEditorHtml(null, true) : '';
@@ -9349,6 +9446,11 @@
         const docId = escapeHtml(rawDocId);
         const cleanDate = parseFlexibleDate(wl.date) || wl.date || '';
         const isToday = cleanDate === todayStr;
+        const isFuture = Boolean(cleanDate && cleanDate > todayStr);
+        const roleBadgeHtml = renderWorkLogDateRoleBadgeHtml(cleanDate, false);
+        const cardHighlightCls = isToday
+          ? 'bg-sky-50/35 -mx-4 px-4 sm:-mx-6 sm:px-6 rounded-xl'
+          : (isFuture ? 'bg-indigo-50/30 -mx-4 px-4 sm:-mx-6 sm:px-6 rounded-xl' : '');
         const headerLine = formatWorkLogHeader(cleanDate);
         const items = getWorkLogItems(wl);
         const otherEditors = getWorkLogOtherActiveEditors(wl);
@@ -9378,11 +9480,11 @@
             </div>`
           : '';
 
-        return `<article data-wl-id="${docId}" class="py-4 first:pt-2 border-b border-dashed border-slate-200 last:border-b-0 ${isToday ? 'bg-sky-50/35 -mx-4 px-4 sm:-mx-6 sm:px-6 rounded-xl' : ''}">
+        return `<article data-wl-id="${docId}" class="py-4 first:pt-2 border-b border-dashed border-slate-200 last:border-b-0 ${cardHighlightCls}">
           <!-- 每日第一行：Word 經典標題線 + 精簡按鈕列 -->
           <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
             <div class="font-bold text-slate-900 text-[13px] sm:text-[14px] tracking-tight break-all select-all">
-              ${escapeHtml(headerLine)}${isToday ? ' <span class="inline-block ml-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-bold align-middle">📌 今日</span>' : ''}${presenceBadgeHtml}
+              ${escapeHtml(headerLine)}${roleBadgeHtml ? ' ' + roleBadgeHtml : ''}${presenceBadgeHtml}
             </div>
             <div class="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
               ${wl.updatedBy || wl.updatedAt ? `<span class="text-[10px] text-slate-400 font-mono-num mr-1 hidden sm:inline">更新：${escapeHtml(wl.updatedBy || '')}${wl.updatedAt ? ' ' + escapeHtml(wl.updatedAt) : ''}</span>` : ''}
@@ -9429,28 +9531,45 @@
     }
 
     // --- 原地直接編輯（Inline Edit + contenteditable 富文本選色）控制邏輯 ---
-    function openTodayWorkLog() {
-      const now = new Date();
-      const todayStr = formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
-      const existing = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === todayStr);
-      const todayRoc = getWorkLogRocYear(todayStr);
-      if (todayRoc != null && worklogSelectedYear && Number(worklogSelectedYear) !== todayRoc) {
-        worklogSelectedYear = String(todayRoc);
-      }
-      if (existing) {
-        startInlineWorkLogEdit(String(existing._id || existing.id || todayStr));
-      } else {
-        openNewWorkLogInline(todayStr);
+    async function flushDirtyWorkLogBeforeSwitch() {
+      if (worklogEditingId && worklogSyncDirty && document.getElementById('wlInlineEditorBox')) {
+        await flushWorkLogLiveSync(true, false);
       }
     }
 
-    function openNewWorkLogInline(presetDate = '') {
-      const now = new Date();
+    async function openWorkLogByDate(targetDateStr) {
+      const cleanDate = parseFlexibleDate(targetDateStr);
+      if (!cleanDate) return;
+      await flushDirtyWorkLogBeforeSwitch();
+      const existing = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === cleanDate);
+      const targetRoc = getWorkLogRocYear(cleanDate);
+      if (targetRoc != null && worklogSelectedYear && Number(worklogSelectedYear) !== targetRoc) {
+        worklogSelectedYear = String(targetRoc);
+      }
+      if (existing) {
+        startInlineWorkLogEdit(String(existing._id || existing.id || cleanDate));
+      } else {
+        openNewWorkLogInline(cleanDate);
+      }
+    }
+
+    function openTodayWorkLog() {
+      return openWorkLogByDate(getOffsetDateYmd(0));
+    }
+
+    function openTomorrowWorkLog() {
+      return openWorkLogByDate(getOffsetDateYmd(1));
+    }
+
+    async function openNewWorkLogInline(presetDate = '') {
+      await flushDirtyWorkLogBeforeSwitch();
+      const explicitDate = parseFlexibleDate(presetDate);
       stopWorkLogPresence();
       worklogQuickAppendId = null;
       worklogQuickAppendDraft = '';
       worklogEditingId = '__NEW__';
-      worklogEditingPresetDate = parseFlexibleDate(presetDate) || formatDateYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      worklogEditingPresetDate = explicitDate || getDefaultNewWorkLogDate();
+      worklogNewSessionOpenedAtMs = Date.now();
       worklogEditingBaseUpdatedAtMs = 0;
       worklogEditingBase = {
         docId: '',
@@ -9470,12 +9589,12 @@
       worklogSessionInitialDoc = null;
       worklogPresenceField = 'items';
       worklogPresenceLineId = '';
-      worklogLastSyncStatusText = '☁️ 即時同步已開啟（輸入即自動同步）';
+      worklogLastSyncStatusText = '☁️ 即時同步已開啟（確認日期後輸入即自動同步）';
       worklogLastSyncStatusKind = 'idle';
       worklogLastActiveLine = null;
       worklogActiveColor = '#000000';
       renderWorkLogs(true);
-      focusInlineWorkLogEditor(true);
+      focusInlineWorkLogEditor(true, !explicitDate);
     }
 
     function startInlineWorkLogEdit(docId) {
@@ -9491,6 +9610,7 @@
       // 若該日不在目前顯示前 60 筆內，展開以確保可就地展開編輯
       worklogEditingId = targetId;
       worklogEditingPresetDate = parseFlexibleDate(wl.date) || '';
+      worklogNewSessionOpenedAtMs = 0;
       worklogEditingBaseUpdatedAtMs = Number(wl.updatedAtMs || 0);
       worklogEditingBase = {
         docId: targetId,
@@ -9520,16 +9640,23 @@
         worklogShowAll = true;
         renderWorkLogs(true);
       }
-      focusInlineWorkLogEditor(false);
+      focusInlineWorkLogEditor(false, false);
     }
 
-    function focusInlineWorkLogEditor(scrollTop = false) {
+    function focusInlineWorkLogEditor(scrollTop = false, focusDateInput = false) {
       setTimeout(() => {
         const box = document.getElementById('wlInlineEditorBox');
         if (box) {
           box.scrollIntoView({ behavior: 'smooth', block: scrollTop ? 'start' : 'nearest' });
         }
         refreshInlineWorkLogCollabUI();
+        if (focusDateInput) {
+          const dateInp = document.getElementById('wlInlineDate');
+          if (dateInp && !dateInp.disabled) {
+            dateInp.focus();
+            return;
+          }
+        }
         const ed = document.getElementById('wlInlineContentEditor');
         if (ed) {
           ed.focus();
@@ -9553,18 +9680,68 @@
       }, 30);
     }
 
+    function discardNewInlineWorkLog() {
+      if (worklogEditingId !== '__NEW__' || worklogSessionHadChanges) {
+        finishInlineWorkLog();
+        return;
+      }
+      stopWorkLogPresence();
+      worklogEditingId = null;
+      worklogEditingPresetDate = '';
+      worklogNewSessionOpenedAtMs = 0;
+      worklogEditingBaseUpdatedAtMs = 0;
+      worklogEditingBase = null;
+      worklogPendingConflict = null;
+      worklogIsComposing = false;
+      worklogSyncInFlight = false;
+      worklogSyncDirty = false;
+      worklogDeferredRemotePatch = false;
+      worklogSessionHadChanges = false;
+      worklogSessionInitialDoc = null;
+      worklogLastActiveLine = null;
+      renderWorkLogs(true);
+    }
+
     function cancelInlineWorkLog() {
       finishInlineWorkLog();
     }
 
-    function updateInlineNewDateHeader() {
+    function setInlineNewDate(targetDateStr) {
+      if (worklogEditingId !== '__NEW__') return;
+      const dateInp = document.getElementById('wlInlineDate');
+      const clean = parseFlexibleDate(targetDateStr);
+      if (!dateInp || dateInp.disabled || !clean) return;
+      dateInp.value = clean;
+      updateInlineNewDateHeader(false);
+    }
+
+    function shiftInlineNewDate(deltaDays) {
+      if (worklogEditingId !== '__NEW__') return;
+      const dateInp = document.getElementById('wlInlineDate');
+      if (!dateInp || dateInp.disabled) return;
+      const base = parseFlexibleDate(dateInp.value) || worklogEditingPresetDate || getOffsetDateYmd(0);
+      const next = getOffsetDateYmd(deltaDays, base);
+      if (!next) return;
+      dateInp.value = next;
+      updateInlineNewDateHeader(false);
+    }
+
+    function updateInlineNewDateHeader(silent = false) {
       const dateInp = document.getElementById('wlInlineDate');
       const prevEl = document.getElementById('wlInlineNewHeaderPreview');
+      const badgeEl = document.getElementById('wlInlineNewDateBadge');
       if (!dateInp || !prevEl) return;
       const clean = parseFlexibleDate(dateInp.value);
       prevEl.textContent = clean ? formatWorkLogHeader(clean) : '';
+      if (badgeEl) {
+        badgeEl.innerHTML = clean ? renderWorkLogDateRoleBadgeHtml(clean, true) : '';
+      }
+      if (clean && worklogEditingId === '__NEW__') {
+        worklogEditingPresetDate = clean;
+        worklogNewSessionOpenedAtMs = Date.now();
+      }
       // 若選到的日期已有日誌紀錄，提示是否改為原地編輯該日
-      if (clean) {
+      if (!silent && clean) {
         const existing = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === clean);
         if (existing && confirm(`日期「${clean}」已存在工作日誌紀錄，要直接載入並原地編輯該日內容嗎？`)) {
           startInlineWorkLogEdit(String(existing._id || existing.id || clean));
@@ -10093,6 +10270,7 @@
 
       worklogEditingId = null;
       worklogEditingPresetDate = '';
+      worklogNewSessionOpenedAtMs = 0;
       worklogEditingBaseUpdatedAtMs = 0;
       worklogEditingBase = null;
       worklogPendingConflict = null;
