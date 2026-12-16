@@ -123,7 +123,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.19</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.20</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -283,8 +283,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openTodayWorkLog()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">➕ 填寫／編輯今日日誌</button>
-            <button type="button" onclick="openTomorrowWorkLog()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs" title="預先編寫或共同編輯明日工作日誌（若明日已有紀錄將直接開啟編輯）">📆 預編明日日誌</button>
-            <button type="button" onclick="openNewWorkLogInline()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs" title="可自由選擇明日、未來任意日期預先編寫，或補填過往日期日誌">📅 預編／補填指定日期</button>
+            <button type="button" onclick="openNewWorkLogInline()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs" title="預設帶入明日（或下一個未建立的未來日期），可自由預編明日／未來任意日期或補填過往日期">📅 預編／補填指定日期</button>
             <button type="button" id="worklogBatchColorBtn" data-admin-only="true" onclick="batchAutoColorLegacyWorkLogs()" class="hidden px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-2xs" title="將所有尚未儲存色碼之舊純文字日誌依 5 大分類規則自動套色並永久寫入 Firestore">🎨 舊日誌批次寫入色碼</button>
             <button type="button" id="worklogExportDocBtn" onclick="exportWorkLogsDoc()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 text-xs font-bold shadow-2xs">📄 匯出目前篩選年份 Word 檔 (.doc)</button>
           </div>
@@ -9481,7 +9480,7 @@
         listEl.innerHTML = `<div class="py-12 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
           <div class="text-3xl">📓</div>
           <div class="text-sm font-bold text-slate-700">${allLogs.length === 0 ? '雲端尚無工作日誌紀錄' : '查無符合條件的工作日誌'}</div>
-          <div class="text-xs text-slate-400">${allLogs.length === 0 ? '請點選上方「➕ 填寫／編輯今日日誌」或「📆 預編明日日誌」開始全課即時協作' : '請嘗試更換搜尋關鍵字或切換民國年份篩選'}</div>
+          <div class="text-xs text-slate-400">${allLogs.length === 0 ? '請點選上方「➕ 填寫／編輯今日日誌」或「📅 預編／補填指定日期」開始全課即時協作' : '請嘗試更換搜尋關鍵字或切換民國年份篩選'}</div>
         </div>`;
         return;
       }
@@ -9608,10 +9607,6 @@
 
     function openTodayWorkLog() {
       return openWorkLogByDate(getOffsetDateYmd(0));
-    }
-
-    function openTomorrowWorkLog() {
-      return openWorkLogByDate(getOffsetDateYmd(1));
     }
 
     async function openNewWorkLogInline(presetDate = '') {
