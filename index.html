@@ -123,7 +123,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.18</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.19</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -7640,9 +7640,32 @@
     function formatWorkLogWeekday(dateStr) {
       const clean = parseFlexibleDate(dateStr);
       if (!clean) return '';
-      const dt = new Date(clean + 'T00:00:00');
+      const dt = new Date(clean + 'T12:00:00');
       if (isNaN(dt.getTime())) return '';
       return WORKLOG_WEEKDAYS[dt.getDay()] || '';
+    }
+
+    function formatWorkLogShortDate(dateStr) {
+      const clean = parseFlexibleDate(dateStr);
+      if (!clean) return '';
+      const [, mStr, dStr] = clean.split('-');
+      const wk = formatWorkLogWeekday(clean);
+      return `${mStr}/${dStr}(${wk})`;
+    }
+
+    function renderInlineNewDateWarnHtml(dateStr) {
+      const clean = parseFlexibleDate(dateStr);
+      if (!clean) return '';
+      const existing = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === clean);
+      if (!existing) return '';
+      const safeDate = escapeHtml(clean);
+      return `<div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs">
+        <span>⚠️ 日期 <b class="font-mono-num">${safeDate}</b> 已有工作日誌紀錄，新增模式禁止覆蓋既有日誌；請改選明日或未來尚未建立的日期。</span>
+        <span class="inline-flex flex-wrap items-center gap-1.5 shrink-0">
+          <button type="button" onclick="setInlineNewDate(getDefaultNewWorkLogDate())" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">📆 改選未建立未來日</button>
+          <button type="button" onclick="switchNewDraftToExistingEdit('${safeDate}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-bold">✏️ 改開該日編輯</button>
+        </span>
+      </div>`;
     }
 
     function formatWorkLogHeader(dateStr) {
@@ -8520,18 +8543,16 @@
       const otherEditors = targetDoc ? getWorkLogOtherActiveEditors(targetDoc) : [];
       applyRemotePresenceBadges(otherEditors);
 
-      if (!targetDoc) {
+      // 在「新增／預編新日期」草稿期間，背景快照絕不可自動切換或覆寫編輯框，僅即時更新重複日期警示列
+      if (worklogEditingId === '__NEW__' && !fromSelfMerge) {
+        refreshInlineNewDateWarnUI();
         refreshInlineWorkLogCollabUI();
         return;
       }
 
-      // 若仍在「新增／預編日期」狀態，不可讓開啟表單前早已存在的舊日誌在背景快照抵達時偷偷劫持日期選擇器
-      if (worklogEditingId === '__NEW__' && !fromSelfMerge) {
-        const remoteMs = Number(targetDoc.updatedAtMs || 0);
-        if (!worklogSessionHadChanges && (!remoteMs || remoteMs < worklogNewSessionOpenedAtMs)) {
-          refreshInlineWorkLogCollabUI();
-          return;
-        }
+      if (!targetDoc) {
+        refreshInlineWorkLogCollabUI();
+        return;
       }
 
       if (worklogIsComposing || (worklogSyncInFlight && !fromSelfMerge)) {
@@ -8774,6 +8795,13 @@
     function scheduleWorkLogAutoSync() {
       if (!worklogEditingId || worklogPendingConflict) return;
       worklogSyncDirty = true;
+      // 「新增／預編新日期」模式在點擊「建立並儲存」前不自動寫入雲端，確保日期可自由調整至明日或未來任意日期且絕不誤寫既有日期
+      if (worklogEditingId === '__NEW__') {
+        const target = getCurrentEditingTargetDate();
+        const shortLabel = target ? formatWorkLogShortDate(target) : '選定日期';
+        setWorkLogSyncStatusUI('typing', `📝 新日期草稿（將建立 ${shortLabel}，按下方按鈕寫入雲端）`);
+        return;
+      }
       setWorkLogSyncStatusUI('typing', '✍️ 輸入中（自動同步中...）');
 
       const now = Date.now();
@@ -8812,6 +8840,10 @@
 
     async function flushWorkLogLiveSync(isAuto = true, forceKeepBoth = false) {
       if (!worklogEditingId || !document.getElementById('wlInlineEditorBox')) return { status: 'noop' };
+      const isNew = worklogEditingId === '__NEW__';
+      if (isAuto && isNew) {
+        return { status: 'draft_new' };
+      }
       if (isAuto && worklogIsComposing) {
         worklogSyncDirty = true;
         return { status: 'composing' };
@@ -8824,7 +8856,6 @@
         return { status: 'conflict_paused' };
       }
 
-      const isNew = worklogEditingId === '__NEW__';
       const dateInp = document.getElementById('wlInlineDate');
       const date = parseFlexibleDate(isNew ? (dateInp && dateInp.value) : (worklogEditingPresetDate || worklogEditingId));
       if (!date) {
@@ -8862,7 +8893,7 @@
 
       worklogSyncInFlight = true;
       worklogSyncDirty = false;
-      setWorkLogSyncStatusUI('syncing', '🔄 即時同步雲端中...');
+      setWorkLogSyncStatusUI('syncing', isNew ? `🔄 正在建立 ${formatWorkLogShortDate(date)} 日誌...` : '🔄 即時同步雲端中...');
 
       try {
         const ref = db.collection('work_logs').doc(docId);
@@ -8872,6 +8903,12 @@
         const txResult = await db.runTransaction(async tx => {
           const freshSnap = await tx.get(ref);
           const remoteDoc = freshSnap.exists ? { ...freshSnap.data(), id: freshSnap.id, _id: freshSnap.id } : null;
+
+          // 鐵律防護：「新增／預編新日期」模式絕不覆蓋或偷併已存在的日期紀錄
+          if (isNew && remoteDoc) {
+            return { status: 'date_exists', remoteDoc };
+          }
+
           const remoteState = remoteDoc
             ? {
                 leaveMsg: String(remoteDoc.leaveMsg || '').trim(),
@@ -8931,6 +8968,16 @@
             payload
           };
         });
+
+        if (txResult.status === 'date_exists') {
+          if (txResult.remoteDoc) upsertLocalWorkLogCache(txResult.remoteDoc);
+          setWorkLogSyncStatusUI('conflict', `⚠️ ${date} 已有日誌，已阻擋寫入`);
+          refreshInlineNewDateWarnUI();
+          if (!isAuto) {
+            alert(`⚠️ 日期「${date}」已存在工作日誌紀錄！\n系統已阻擋寫入，絕不覆蓋原本內容。\n\n請於上方日期欄改選其他未建立的日期（例如明日或未來日期），即可安全存檔（您剛輸入的文字都完整保留）。`);
+          }
+          return txResult;
+        }
 
         if (txResult.status === 'conflict') {
           worklogPendingConflict = {
@@ -9213,7 +9260,9 @@
         : getWorkLogItems(wl);
       const adminFlag = isAdminUser();
       const headerLine = formatWorkLogHeader(dateStr);
+      const shortDateLabel = formatWorkLogShortDate(dateStr);
       const dateRoleBadgeHtml = renderWorkLogDateRoleBadgeHtml(dateStr, isNew);
+      const newDateWarnHtml = isNew ? renderInlineNewDateWarnHtml(dateStr) : '';
       const collabBarHtml = renderWorkLogCollabBarInnerHtml(dateStr);
 
       const paletteButtonsHtml = WORKLOG_INLINE_PALETTE.map(c => {
@@ -9227,7 +9276,7 @@
           ${isNew
             ? `<div class="flex flex-wrap items-center gap-2">
                 <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold">➕ 新增／預編日誌</span>
-                <input type="date" id="wlInlineDate" value="${escapeHtml(dateStr)}" oninput="updateInlineNewDateHeader(true)" onchange="updateInlineNewDateHeader(false)" title="可自由挑選明日、未來任意日期預先編寫，或補填過往日期" class="border border-sky-300 rounded-lg px-2.5 py-1 text-xs font-mono-num font-bold bg-white text-slate-900">
+                <input type="date" id="wlInlineDate" value="${escapeHtml(dateStr)}" oninput="updateInlineNewDateHeader(true)" onchange="updateInlineNewDateHeader(false)" title="可自由挑選明日、未來任意日期預先編寫，或補填過往日期（建立前不會鎖定日期）" class="border border-sky-300 rounded-lg px-2.5 py-1 text-xs font-mono-num font-bold bg-white text-slate-900">
                 <span id="wlInlineNewDateQuickBar" class="inline-flex flex-wrap items-center gap-1 text-[11px]">
                   <button type="button" onclick="shiftInlineNewDate(-1)" class="px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold" title="往前一天">◀ 前一天</button>
                   <button type="button" onclick="setInlineNewDate(getOffsetDateYmd(1))" class="px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 font-bold" title="快速設為明日">明日</button>
@@ -9249,6 +9298,8 @@
             ${adminFlag ? `<button type="button" onclick="importDispatchToInlineWorkLog()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-2xs" title="自動帶入當日派工／大修排程／PM定檢工項並自動判色">⚡ 匯入派工</button>` : ''}
           </div>
         </div>
+
+        ${isNew ? `<div id="wlInlineNewDateWarn" class="${newDateWarnHtml ? '' : 'hidden'}">${newDateWarnHtml}</div>` : ''}
 
         <!-- 即時協作狀態列（獨立局部更新，不干擾游標與打字） -->
         <div id="wlInlineCollabBar" class="space-y-2 ${collabBarHtml ? '' : 'hidden'}">${collabBarHtml}</div>
@@ -9293,7 +9344,9 @@
                onmouseup="trackInlineWorkLogSelection()"
                onkeyup="trackInlineWorkLogSelection()"
                class="wl-inline-editor w-full rounded-xl bg-white border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 px-3.5 py-2.5 text-[13px] sm:text-[14px] text-black">${buildInlineEditorLinesHtml(items)}</div>
-          <div class="text-[11px] text-slate-500">💡 像 Google 文件一樣：請按 <kbd class="px-1 py-0.5 rounded bg-slate-200 font-mono-num text-[10px]">Enter</kbd> 在獨立新行輸入您的工作項目，邊打字系統會每秒即時同步並標示誰在編輯哪一行（支援 <kbd class="px-1 py-0.5 rounded bg-slate-200 font-mono-num text-[10px]">Ctrl+Enter</kbd> 完成並關閉編輯）。</div>
+          <div class="text-[11px] text-slate-500">${isNew
+            ? '💡 新增／預編模式：可先自由選擇明日或未來任意日期並編寫內容，系統不會提前寫入或覆蓋既有日期；確認無誤後按右下角「建立並儲存」即正式存檔（建立後即支援多人即時共同編輯）。'
+            : '💡 像 Google 文件一樣：請按 <kbd class="px-1 py-0.5 rounded bg-slate-200 font-mono-num text-[10px]">Enter</kbd> 在獨立新行輸入您的工作項目，邊打字系統會每秒即時同步並標示誰在編輯哪一行（支援 <kbd class="px-1 py-0.5 rounded bg-slate-200 font-mono-num text-[10px]">Ctrl+Enter</kbd> 完成並關閉編輯）。'}</div>
         </div>
 
         <!-- 底部即時狀態與完成按鈕 -->
@@ -9301,8 +9354,8 @@
           <div id="wlInlineFooterStatus" class="text-[11px] font-bold text-slate-500">${escapeHtml(worklogLastSyncStatusText)}</div>
           <div class="flex flex-wrap items-center gap-2">
             ${isNew ? `<button type="button" id="btnCancelNewWorkLog" onclick="discardNewInlineWorkLog()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold">✖ 取消</button>` : ''}
-            <button type="button" onclick="flushWorkLogLiveSync(false, false)" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 text-xs font-bold">🔄 立即同步</button>
-            <button type="button" id="btnSaveInlineWorkLog" onclick="finishInlineWorkLog()" class="px-5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">✅ 完成並關閉編輯</button>
+            ${isNew ? '' : `<button type="button" onclick="flushWorkLogLiveSync(false, false)" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 text-xs font-bold">🔄 立即同步</button>`}
+            <button type="button" id="btnSaveInlineWorkLog" onclick="finishInlineWorkLog()" class="px-5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">${isNew ? `✅ 建立並儲存 ${escapeHtml(shortDateLabel || dateStr)} 日誌` : '✅ 完成並關閉編輯'}</button>
           </div>
         </div>
       </article>`;
@@ -9589,7 +9642,7 @@
       worklogSessionInitialDoc = null;
       worklogPresenceField = 'items';
       worklogPresenceLineId = '';
-      worklogLastSyncStatusText = '☁️ 即時同步已開啟（確認日期後輸入即自動同步）';
+      worklogLastSyncStatusText = '📝 新日期草稿（日期可自由調整至未來，按下方按鈕正式建立）';
       worklogLastSyncStatusKind = 'idle';
       worklogLastActiveLine = null;
       worklogActiveColor = '#000000';
@@ -9726,6 +9779,34 @@
       updateInlineNewDateHeader(false);
     }
 
+    function refreshInlineNewDateWarnUI() {
+      if (worklogEditingId !== '__NEW__') return;
+      const dateInp = document.getElementById('wlInlineDate');
+      const warnEl = document.getElementById('wlInlineNewDateWarn');
+      const saveBtn = document.getElementById('btnSaveInlineWorkLog');
+      const clean = parseFlexibleDate((dateInp && dateInp.value) || worklogEditingPresetDate || '');
+      const warnHtml = clean ? renderInlineNewDateWarnHtml(clean) : '';
+      if (warnEl) {
+        warnEl.innerHTML = warnHtml;
+        warnEl.classList.toggle('hidden', !warnHtml);
+      }
+      if (saveBtn) {
+        const shortLabel = clean ? formatWorkLogShortDate(clean) : '';
+        saveBtn.textContent = shortLabel ? `✅ 建立並儲存 ${shortLabel} 日誌` : '✅ 建立並儲存日誌';
+      }
+    }
+
+    function switchNewDraftToExistingEdit(targetDateStr) {
+      const clean = parseFlexibleDate(targetDateStr);
+      if (!clean) return;
+      const existing = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === clean);
+      if (!existing) return;
+      if (worklogSyncDirty && !confirm(`切換為編輯既有「${clean}」日誌將會放棄目前尚未儲存的新草稿內容，確定要切換嗎？`)) {
+        return;
+      }
+      startInlineWorkLogEdit(String(existing._id || existing.id || clean));
+    }
+
     function updateInlineNewDateHeader(silent = false) {
       const dateInp = document.getElementById('wlInlineDate');
       const prevEl = document.getElementById('wlInlineNewHeaderPreview');
@@ -9739,15 +9820,12 @@
       if (clean && worklogEditingId === '__NEW__') {
         worklogEditingPresetDate = clean;
         worklogNewSessionOpenedAtMs = Date.now();
-      }
-      // 若選到的日期已有日誌紀錄，提示是否改為原地編輯該日
-      if (!silent && clean) {
-        const existing = (state.workLogs || []).find(w => String(w._id || w.id || w.date) === clean);
-        if (existing && confirm(`日期「${clean}」已存在工作日誌紀錄，要直接載入並原地編輯該日內容嗎？`)) {
-          startInlineWorkLogEdit(String(existing._id || existing.id || clean));
-          return;
+        const shortLabel = formatWorkLogShortDate(clean);
+        if (worklogSyncDirty) {
+          setWorkLogSyncStatusUI('typing', `📝 新日期草稿（將建立 ${shortLabel}，按下方按鈕寫入雲端）`);
         }
       }
+      refreshInlineNewDateWarnUI();
       refreshInlineWorkLogCollabUI();
     }
 
@@ -10230,14 +10308,29 @@
       const items = extractInlineEditorItems(editorEl);
       const hasAnyInput = Boolean(leaveMsg || attendMsg || items.length > 0);
 
+      const restoreSaveBtn = () => {
+        if (!saveBtn) return;
+        saveBtn.disabled = false;
+        if (worklogEditingId === '__NEW__') {
+          const curDate = parseFlexibleDate((dateInp && dateInp.value) || worklogEditingPresetDate || '');
+          const shortLabel = curDate ? formatWorkLogShortDate(curDate) : '';
+          saveBtn.textContent = shortLabel ? `✅ 建立並儲存 ${shortLabel} 日誌` : '✅ 建立並儲存日誌';
+        } else {
+          saveBtn.textContent = '✅ 完成並關閉編輯';
+        }
+      };
+
+      if (isNew && !date) {
+        alert('請先選擇有效的日誌日期！');
+        restoreSaveBtn();
+        return;
+      }
+
       let lastResult = { status: 'unchanged' };
       if (date && hasAnyInput) {
         lastResult = await flushWorkLogLiveSync(false, forceKeepBoth);
-        if (lastResult && (lastResult.status === 'conflict' || lastResult.status === 'error')) {
-          if (saveBtn) {
-            saveBtn.disabled = false;
-            saveBtn.textContent = '✅ 完成並關閉編輯';
-          }
+        if (lastResult && ['conflict', 'error', 'date_exists', 'invalid', 'empty'].includes(lastResult.status)) {
+          restoreSaveBtn();
           return;
         }
       }
