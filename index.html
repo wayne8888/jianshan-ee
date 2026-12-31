@@ -152,7 +152,7 @@
           <img src="favicon.svg" alt="尖山電機課圖示" class="w-9 h-9 rounded-xl shadow shrink-0" />
           <div class="sb-hide min-w-0">
             <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-            <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.27</span></div>
+            <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.28</span></div>
           </div>
         </div>
         <button type="button" id="sidebarToggleBtn" onclick="toggleDesktopSidebar()" class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 text-xs font-bold shrink-0 transition-colors" title="收合側邊欄（釋放更多寬度）">«</button>
@@ -1062,7 +1062,7 @@
               <option value="even">雙數年（如 116、118、120）</option>
               <option value="parity">單雙年輪替（單年變壓器／雙年發電機）</option>
               <option value="mod">多年週期（依基準年＋間隔年數）</option>
-              <option value="cgis6">6年外檢 / 12年內檢（依基準年）</option>
+              <option value="cgis6">6年外檢 / 12年內外檢（遇同時內外皆做）</option>
               <option value="relay_plan">依年度計畫</option>
               <option value="sf6_rule">SF6 年度規則</option>
               <option value="harmonic_stop">停辦 / 備查</option>
@@ -1071,9 +1071,21 @@
         </div>
         <div><label class="block font-bold mb-1 text-sky-800">定檢項目名稱 *</label><input type="text" id="nPmName" placeholder="請輸入定檢項目內容" class="w-full border border-sky-300 rounded-lg px-3 py-2 font-bold"></div>
         <div class="grid grid-cols-3 gap-2.5">
-          <div><label class="block font-bold mb-1">週期說明文字</label><input type="text" id="nPmCycle" placeholder="如：每年、單數年" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
-          <div><label class="block font-bold mb-1">基準民國年</label><input type="number" id="nPmBase" value="116" min="100" max="250" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
-          <div><label class="block font-bold mb-1">間隔年數</label><input type="number" id="nPmPeriod" value="1" min="1" max="20" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
+          <div><label class="block font-bold mb-1">週期說明文字</label><input type="text" id="nPmCycle" placeholder="如：每年、3年週期" class="w-full border border-slate-300 rounded-lg px-3 py-2"></div>
+          <div><label class="block font-bold mb-1 text-indigo-800" title="可填實際上次完成定檢的民國年，或排定首次施作的民國年">起始／基準民國年</label><input type="number" id="nPmBase" value="116" min="90" max="250" oninput="renderPmRulePreview()" onchange="renderPmRulePreview()" class="w-full border border-indigo-200 rounded-lg px-3 py-2 font-mono-num font-bold"></div>
+          <div><label class="block font-bold mb-1">間隔年數</label><input type="number" id="nPmPeriod" value="1" min="1" max="20" oninput="renderPmRulePreview()" onchange="renderPmRulePreview()" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-num"></div>
+        </div>
+        <div id="nPmCgisBaseTypeWrap" class="hidden p-2.5 rounded-xl bg-purple-50/70 border border-purple-200 space-y-1.5">
+          <label class="block font-bold text-purple-900">⚡ 基準年當次檢修類型（6年外檢／12年內外檢，遇同時則內外皆做）</label>
+          <select id="nPmCgisBaseType" onchange="renderPmRulePreview()" class="w-full border border-purple-300 rounded-lg px-3 py-1.5 bg-white font-bold text-purple-950">
+            <option value="outer">基準年為「6年外檢」（+6年為 12年內外檢，+12年為 6年外檢）</option>
+            <option value="both">基準年為「12年內外檢」（+6年為 6年外檢，+12年為 12年內外檢）</option>
+          </select>
+        </div>
+        <div id="pmRulePreviewBox" class="p-2.5 rounded-xl bg-sky-50/80 border border-sky-200 text-[11px] text-sky-900 leading-relaxed"></div>
+        <div>
+          <label class="block font-bold mb-1 text-amber-800">📌 起算依據／上次檢修紀錄（選填，多年期定檢佐證用）</label>
+          <input type="text" id="nPmBaseEvidence" placeholder="如：113/04 綜研所完成試驗（工單/報告號），每3年故116年應檢" class="w-full border border-amber-200 bg-amber-50/30 rounded-lg px-3 py-2">
         </div>
         <div>
           <label class="block font-bold mb-1.5 text-slate-700">預設應檢月份（勾選欲排定月份）</label>
@@ -1624,8 +1636,161 @@
       if (it.rule === 'odd') return yr % 2 === 1;
       if (it.rule === 'even') return yr % 2 === 0;
       if (it.rule === 'parity' || it.rule === 'sf6_rule' || it.rule === 'relay_plan') return true;
-      if (it.rule === 'mod' || it.rule === 'cgis6') return yr >= Number(it.base || 116) && ((yr - Number(it.base || 116)) % Math.max(1, Number(it.period || 1)) === 0);
+      if (it.rule === 'mod' || it.rule === 'cgis6') {
+        const base = Number(it.base || 116);
+        const period = Math.max(1, Number(it.period || (it.rule === 'cgis6' ? 6 : 1)));
+        return yr >= base && ((yr - base) % period === 0);
+      }
       return true;
+    }
+    function getCgisStageForYear(it, yr) {
+      if (!it || it.rule !== 'cgis6' || !isPmIncluded(it, yr)) return '';
+      const base = Number(it.base || 116);
+      const period = Math.max(1, Number(it.period || 6));
+      const step = Math.round((yr - base) / period);
+      const baseIsBoth = (it.cgisBaseType === 'both' || it.cgisBaseType === 'inner');
+      const isBoth = baseIsBoth ? (step % 2 === 0) : (step % 2 === 1);
+      return isBoth ? '12年內外檢' : '6年外檢';
+    }
+    function getPmCycleMeta(it, yr) {
+      const rule = (it && it.rule) || 'fixed';
+      const base = Number((it && it.base) || 116);
+      const period = Math.max(1, Number((it && it.period) || (rule === 'cgis6' ? 6 : 1)));
+      const evidence = String((it && it.baseEvidence) || '').trim();
+      const inc = isPmIncluded(it || {}, yr);
+
+      if (rule === 'mod') {
+        const firstShow = yr > base ? Math.max(base, base + Math.floor((yr - base) / period) * period - period) : base;
+        const seqYears = Array.from({ length: 5 }, (_, k) => firstShow + k * period);
+        let subLine = '';
+        if (inc) {
+          subLine = `起 ${base}年·每${period}年｜下 ${yr + period}`;
+        } else if (yr < base) {
+          subLine = `起 ${base}年·每${period}年｜首 ${base}`;
+        } else {
+          const nextYr = base + Math.ceil((yr - base) / period) * period;
+          const prevYr = nextYr - period;
+          subLine = `起 ${base}年·每${period}年｜上 ${prevYr}·下 ${nextYr}`;
+        }
+        const tipParts = [
+          `起算基準：民國 ${base} 年（每 ${period} 年一次）`,
+          `推算施作年：民國 ${seqYears.join('、')} 年`,
+          evidence ? `起算依據：${evidence}` : ''
+        ].filter(Boolean);
+        return {
+          hasMeta: true,
+          subLine,
+          excelLine: `起${base}年·每${period}年`,
+          tooltip: tipParts.join('｜'),
+          previewText: `推算施作年次：民國 ${seqYears.join('、')} 年`,
+          evidence
+        };
+      }
+
+      if (rule === 'cgis6') {
+        const baseIsBoth = (it.cgisBaseType === 'both' || it.cgisBaseType === 'inner');
+        const baseTag = baseIsBoth ? '內外' : '外';
+        const shortTag = (y) => (getCgisStageForYear(it, y) === '12年內外檢' ? '內外' : '外');
+        const fullTag = (y) => getCgisStageForYear(it, y) || '6年外檢';
+        const firstShow = yr > base ? Math.max(base, base + Math.floor((yr - base) / period) * period - period) : base;
+        const seqYears = Array.from({ length: 5 }, (_, k) => firstShow + k * period);
+        const seqDesc = seqYears.map(y => `${y}(${fullTag(y)})`).join(' → ');
+        let subLine = '';
+        if (inc) {
+          const nextYr = yr + period;
+          subLine = `起 ${base}${baseTag}｜下 ${nextYr}${shortTag(nextYr)}`;
+        } else if (yr < base) {
+          subLine = `起 ${base}${baseTag}｜首 ${base}${baseTag}`;
+        } else {
+          const nextYr = base + Math.ceil((yr - base) / period) * period;
+          const prevYr = nextYr - period;
+          subLine = `起 ${base}${baseTag}｜上 ${prevYr}${shortTag(prevYr)}·下 ${nextYr}${shortTag(nextYr)}`;
+        }
+        const tipParts = [
+          `起算基準：民國 ${base} 年（${baseIsBoth ? '12年內外檢' : '6年外檢'}；遇同時內外皆做）`,
+          `推算年次：${seqDesc}`,
+          evidence ? `起算依據：${evidence}` : ''
+        ].filter(Boolean);
+        return {
+          hasMeta: true,
+          subLine,
+          excelLine: `起${base}${baseTag}·6外/12內外`,
+          tooltip: tipParts.join('｜'),
+          previewText: `推算施作年次：${seqDesc}`,
+          evidence
+        };
+      }
+
+      if (rule === 'odd') {
+        const y0 = yr % 2 === 1 ? yr : yr + 1;
+        return {
+          hasMeta: true,
+          subLine: `單數年（${y0 - 2}、${y0}、${y0 + 2}…）`,
+          excelLine: '單數年施作',
+          tooltip: `單數年週期（如 ${y0 - 2}、${y0}、${y0 + 2} 年）${evidence ? '｜依據：' + evidence : ''}`,
+          previewText: `推算施作年次：民國 ${y0 - 2}、${y0}、${y0 + 2}、${y0 + 4} 年（單數年）`,
+          evidence
+        };
+      }
+      if (rule === 'even') {
+        const y0 = yr % 2 === 0 ? yr : yr + 1;
+        return {
+          hasMeta: true,
+          subLine: `雙數年（${y0 - 2}、${y0}、${y0 + 2}…）`,
+          excelLine: '雙數年施作',
+          tooltip: `雙數年週期（如 ${y0 - 2}、${y0}、${y0 + 2} 年）${evidence ? '｜依據：' + evidence : ''}`,
+          previewText: `推算施作年次：民國 ${y0 - 2}、${y0}、${y0 + 2}、${y0 + 4} 年（雙數年）`,
+          evidence
+        };
+      }
+      if (rule === 'parity') {
+        return {
+          hasMeta: true,
+          subLine: '單年變壓器5月／雙年發電機6月',
+          excelLine: '單年變壓器／雙年發電機',
+          tooltip: `單數年 5 月做主配變壓器絕緣試驗；雙數年 6 月做發電機絕緣試驗${evidence ? '｜依據：' + evidence : ''}`,
+          previewText: '單數年（5月）主配變壓器絕緣試驗 ／ 雙數年（6月）發電機絕緣試驗',
+          evidence
+        };
+      }
+      if (rule === 'sf6_rule') {
+        return {
+          hasMeta: true,
+          subLine: '115年3月／116年起8月',
+          excelLine: '115年3月／116+年8月',
+          tooltip: `SF6 規則：民國 115 年為 3 月，民國 116 年起每年 8 月${evidence ? '｜依據：' + evidence : ''}`,
+          previewText: '民國 115 年排定 3 月；民國 116 年起固定排定 8 月',
+          evidence
+        };
+      }
+      if (rule === 'relay_plan') {
+        return {
+          hasMeta: true,
+          subLine: '115年10月／116年起4月',
+          excelLine: '115年10月／116+年4月',
+          tooltip: `依年度計畫：民國 115 年為 10 月，民國 116 年起每年 4 月${evidence ? '｜依據：' + evidence : ''}`,
+          previewText: '民國 115 年排定 10 月；民國 116 年起固定排定 4 月',
+          evidence
+        };
+      }
+      if (rule === 'harmonic_stop') {
+        return {
+          hasMeta: true,
+          subLine: '115年止，116年起停辦',
+          excelLine: '116年起停辦',
+          tooltip: `綜研所自民國 116 年起不再施作（僅 115 年以前納入）${evidence ? '｜依據：' + evidence : ''}`,
+          previewText: '僅民國 115 年以前納入，116 年起停辦備查',
+          evidence
+        };
+      }
+      return {
+        hasMeta: false,
+        subLine: '',
+        excelLine: '',
+        tooltip: evidence ? `起算依據：${evidence}` : '',
+        previewText: '每年固定依勾選月份施作',
+        evidence
+      };
     }
     function getPmMonths(it, yr) {
       if (!isPmIncluded(it, yr)) return [];
@@ -1638,7 +1803,13 @@
       if (it.rule === 'parity') { return (yr % 2 === 1) ? '主配變壓器絕緣試驗 <span class="text-[10px] text-amber-700 font-bold">(單數年)</span>' : '發電機絕緣試驗 <span class="text-[10px] text-sky-700 font-bold">(雙數年)</span>'; }
       if (it.rule === 'odd') { return `${it.name} <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">單數年</span>`; }
       if (it.rule === 'even') { return `${it.name} <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">雙數年</span>`; }
-      if (it.rule === 'cgis6' && isPmIncluded(it, yr)) { const isInner = ((yr - Number(it.base || 116)) % 12 === 0) && (yr > Number(it.base || 116)); return `${it.name} <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">${isInner ? '12年內檢' : '6年外檢'}</span>`; }
+      if (it.rule === 'cgis6' && isPmIncluded(it, yr)) {
+        const stage = getCgisStageForYear(it, yr);
+        const cls = stage === '12年內外檢'
+          ? 'bg-purple-100 text-purple-800 border border-purple-200'
+          : 'bg-indigo-100 text-indigo-800';
+        return `${it.name} <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${cls}">${stage}</span>`;
+      }
       if (it.rule === 'harmonic_stop' && yr > 115) { return `${it.name} <span class="text-[10px] text-slate-400">(綜研所不再施作)</span>`; }
       return it.name;
     }
@@ -3129,6 +3300,33 @@
 
     // （PM定檢萬年曆已全面改由 Firestore 維護，不再與 Google 試算表雙向同步；試算表同步僅保留給設備圖面與庫位）
 
+    function renderPmRulePreview() {
+      const ruleEl = document.getElementById('nPmRule');
+      const baseEl = document.getElementById('nPmBase');
+      const periodEl = document.getElementById('nPmPeriod');
+      const cgisWrap = document.getElementById('nPmCgisBaseTypeWrap');
+      const cgisSel = document.getElementById('nPmCgisBaseType');
+      const box = document.getElementById('pmRulePreviewBox');
+      if (!ruleEl || !box) return;
+      const rule = ruleEl.value || 'fixed';
+      if (cgisWrap) cgisWrap.classList.toggle('hidden', rule !== 'cgis6');
+      const base = Number((baseEl && baseEl.value) || state.targetYear || 116);
+      const period = Math.max(1, Number((periodEl && periodEl.value) || (rule === 'cgis6' ? 6 : 1)));
+      const cgisBaseType = (cgisSel && cgisSel.value) || 'outer';
+      const draft = { rule, base, period, cgisBaseType, baseEvidence: '' };
+      const curYr = Number(state.targetYear) || (new Date().getFullYear() - 1911);
+      const meta = getPmCycleMeta(draft, curYr);
+      const inc = isPmIncluded(draft, curYr);
+      const stage = rule === 'cgis6' && inc ? ` · ${getCgisStageForYear(draft, curYr)}` : '';
+      const statusPill = inc
+        ? `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold">✅ 民國 ${curYr} 年納入 (Y${stage})</span>`
+        : `<span class="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-300 font-bold">⚪ 民國 ${curYr} 年非本週期 (N)</span>`;
+      const hintLine = (rule === 'mod' || rule === 'cgis6')
+        ? `<div class="text-[10px] text-slate-500 mt-1">💡 基準年可填「實際上次施作民國年」（如上次 113 年做、間隔 3 年 → 自動推算 113、116、119…）或「首次排定年」。</div>`
+        : '';
+      box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-1.5"><span class="font-bold text-sky-950">📅 ${escapeHtml(meta.previewText)}</span>${statusPill}</div>${hintLine}`;
+    }
+
     function onPmRuleChange() {
       const rule = document.getElementById('nPmRule').value;
       const cycleEl = document.getElementById('nPmCycle');
@@ -3139,7 +3337,7 @@
         even: { cycle: '雙數年', period: 2 },
         parity: { cycle: '單雙年輪替', period: 1 },
         mod: { cycle: '3年週期', period: 3 },
-        cgis6: { cycle: '6年外/12年內', period: 6 },
+        cgis6: { cycle: '6年外/12年內外', period: 6 },
         relay_plan: { cycle: '依年度計畫', period: 1 },
         sf6_rule: { cycle: '每年(SF6規則)', period: 1 },
         harmonic_stop: { cycle: '停辦/備查', period: 1 }
@@ -3148,6 +3346,7 @@
         cycleEl.value = map[rule].cycle;
         periodEl.value = map[rule].period;
       }
+      renderPmRulePreview();
     }
 
     function closePmModal() {
@@ -3173,13 +3372,17 @@
       document.getElementById('editPmIdx').value = idx;
       const it = isEdit
         ? state.pmItems[idx]
-        : { code: '', name: '', rule: 'fixed', cycle: '每年', base: state.targetYear, period: 1, months: [1], scheduledDate: '', owner: '', note: '' };
+        : { code: '', name: '', rule: 'fixed', cycle: '每年', base: state.targetYear, period: 1, cgisBaseType: 'outer', baseEvidence: '', months: [1], scheduledDate: '', owner: '', note: '' };
       document.getElementById('nPmCode').value = it.code || '';
       document.getElementById('nPmName').value = it.name || '';
       document.getElementById('nPmRule').value = it.rule || 'fixed';
       document.getElementById('nPmCycle').value = it.cycle || '每年';
       document.getElementById('nPmBase').value = it.base || state.targetYear;
-      document.getElementById('nPmPeriod').value = it.period || 1;
+      document.getElementById('nPmPeriod').value = it.period || (it.rule === 'cgis6' ? 6 : 1);
+      const cgisSel = document.getElementById('nPmCgisBaseType');
+      if (cgisSel) cgisSel.value = (it.cgisBaseType === 'both' || it.cgisBaseType === 'inner') ? 'both' : 'outer';
+      const evEl = document.getElementById('nPmBaseEvidence');
+      if (evEl) evEl.value = it.baseEvidence || '';
       const selMonths = new Set((it.months || []).map(Number));
       document.querySelectorAll('.pm-month-cb').forEach(cb => { cb.checked = selMonths.has(Number(cb.value)); });
       const schDateEl = document.getElementById('nPmScheduledDate');
@@ -3188,6 +3391,7 @@
       if (schDateEl) schDateEl.value = parseFlexibleDate(it.scheduledDate || '');
       if (ownerEl) ownerEl.value = it.owner || '';
       if (noteEl) noteEl.value = it.note || '';
+      renderPmRulePreview();
       const modal = document.getElementById('pmModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -3201,7 +3405,11 @@
       const rule = document.getElementById('nPmRule').value;
       const cycle = document.getElementById('nPmCycle').value.trim() || '每年';
       const base = Number(document.getElementById('nPmBase').value) || state.targetYear;
-      const period = Math.max(1, Number(document.getElementById('nPmPeriod').value) || 1);
+      const period = Math.max(1, Number(document.getElementById('nPmPeriod').value) || (rule === 'cgis6' ? 6 : 1));
+      const cgisBaseType = rule === 'cgis6'
+        ? (((document.getElementById('nPmCgisBaseType') || {}).value === 'both') ? 'both' : 'outer')
+        : '';
+      const baseEvidence = ((document.getElementById('nPmBaseEvidence') || {}).value || '').trim();
       const months = Array.from(document.querySelectorAll('.pm-month-cb')).filter(cb => cb.checked).map(cb => Number(cb.value));
       const scheduledDate = parseFlexibleDate((document.getElementById('nPmScheduledDate') || {}).value || '');
       const owner = ((document.getElementById('nPmOwner') || {}).value || '').trim();
@@ -3216,7 +3424,7 @@
       const scheduledDatesByYear = prev && prev.scheduledDatesByYear ? JSON.parse(JSON.stringify(prev.scheduledDatesByYear)) : {};
       const prevYearSch = schedulesByYear[yKey] || {};
       const nextYearSch = {};
-      const draft = { code, name, rule, cycle, base, period, months };
+      const draft = { code, name, rule, cycle, base, period, cgisBaseType, months };
       getPmMonths(draft, yr).forEach(m => {
         const mKey = String(m);
         nextYearSch[mKey] = prevYearSch[mKey] === 'O' ? 'O' : 'V';
@@ -3246,6 +3454,8 @@
         rule,
         base,
         period,
+        cgisBaseType,
+        baseEvidence,
         months,
         scheduledDate,
         owner,
@@ -3893,11 +4103,20 @@
         } else if (inc) {
           statusLabel = '— 依規未排';
         }
+        const cycleMeta = getPmCycleMeta(it, yr);
+        const cycleText = cycleMeta.excelLine && !String(it.cycle || '').includes(cycleMeta.excelLine)
+          ? `${it.cycle || ''}\n${cycleMeta.excelLine}`.trim()
+          : String(it.cycle || '');
+        if (cycleText.includes('\n')) hasMultiLine = true;
+        const combinedNote = [
+          cycleMeta.evidence ? `【起算依據】${cycleMeta.evidence}` : '',
+          String(it.note || '').trim()
+        ].filter(Boolean).join('；');
         return {
           seq: idx + 1,
           code: String(it.code || ''),
           plainName,
-          cycle: String(it.cycle || ''),
+          cycle: cycleText,
           inc,
           hasSch,
           monthCells,
@@ -3906,7 +4125,7 @@
           statusLabel,
           statusKind,
           owner: String(it.owner || ''),
-          note: String(it.note || ''),
+          note: combinedNote,
           hasMultiLine
         };
       });
@@ -4060,7 +4279,7 @@
         s1LastRow = rPend;
       }
 
-      const s1ColWidths = [6, 15, 36, 15, 8, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 7.5, 7.5, 11, 13, 28];
+      const s1ColWidths = [6, 15, 36, 18, 8, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 7.5, 7.5, 11, 13, 30];
       const s1ColsXml = s1ColWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
       const s1Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
@@ -4269,11 +4488,12 @@
       const yr = Number(state.targetYear) || (new Date().getFullYear() - 1911);
       const yKey = String(yr);
       const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const headers = ['項次', 'PM編號', '檢修項目', '週期規則', '納入?', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月', '應檢次數', '已完工', '年度狀態', '負責人', '備註'];
+      const headers = ['項次', 'PM編號', '檢修項目', '週期規則', '起算說明', '起算依據', '納入?', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月', '應檢次數', '已完工', '年度狀態', '負責人', '備註'];
       const rows = (state.pmItems || []).map((p, idx) => {
         const inc = isPmIncluded(p, yr);
         const sch = (p.schedulesByYear && p.schedulesByYear[yKey]) || {};
         const comp = (p.completedAtByYear && p.completedAtByYear[yKey]) || {};
+        const cycleMeta = getPmCycleMeta(p, yr);
         let rowTot = 0; let rowDone = 0;
         const mCells = Array.from({ length: 12 }, (_, i) => {
           const m = i + 1;
@@ -4287,7 +4507,7 @@
           return '';
         });
         const stLabel = rowTot === 0 ? (inc ? '依規未排' : '非本年') : (rowDone >= rowTot ? '完工' : '待辦');
-        return [idx + 1, csvEsc(p.code || ''), csvEsc(getPmPlainDisplayName(p, yr)), csvEsc(p.cycle || ''), inc ? 'Y' : 'N', ...mCells, rowTot, rowDone, csvEsc(stLabel), csvEsc(p.owner || ''), csvEsc(p.note || '')].join(',');
+        return [idx + 1, csvEsc(p.code || ''), csvEsc(getPmPlainDisplayName(p, yr)), csvEsc(p.cycle || ''), csvEsc(cycleMeta.excelLine || ''), csvEsc(cycleMeta.evidence || ''), inc ? 'Y' : 'N', ...mCells, rowTot, rowDone, csvEsc(stLabel), csvEsc(p.owner || ''), csvEsc(p.note || '')].join(',');
       });
       const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_民國${yr}年_PM定檢萬年曆.csv`; a.click();
@@ -7830,12 +8050,17 @@
           const mv = sch[String(pmMonthFilter)] || sch[Number(pmMonthFilter)] || '';
           if (mv !== 'V' && mv !== 'O') return;
         }
-        if (kw && !String(it.code || '').toLowerCase().includes(kw) && !String(it.name || '').toLowerCase().includes(kw)) return;
+        const cycleMeta = getPmCycleMeta(it, yr);
+        if (kw && !String(it.code || '').toLowerCase().includes(kw) && !String(it.name || '').toLowerCase().includes(kw) && !String(it.cycle || '').toLowerCase().includes(kw) && !String(it.baseEvidence || '').toLowerCase().includes(kw)) return;
         const titleHtml = getPmDisplayName(it, yr);
         const metaChips = [];
         if (it.scheduledDate) metaChips.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-mono-num text-[10px]">📅 ${escapeHtml(it.scheduledDate)}</span>`);
         if (it.owner) metaChips.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px]">👤 ${escapeHtml(it.owner)}</span>`);
+        if (cycleMeta.evidence) metaChips.push(`<button type="button" onclick="openPmModal(${i})" class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10px] truncate max-w-[230px] cursor-pointer" title="起算依據：${escapeHtml(cycleMeta.evidence)}（點擊編輯）">📌 ${escapeHtml(cycleMeta.evidence)}</button>`);
         if (it.note) metaChips.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] truncate max-w-[200px]" title="${escapeHtml(it.note)}">📝 ${escapeHtml(it.note)}</span>`);
+        const cycleCellHtml = cycleMeta.hasMeta
+          ? `<button type="button" onclick="openPmModal(${i})" title="${escapeHtml(cycleMeta.tooltip)}（點擊檢視或修改起始年與依據）" class="text-left group cursor-pointer"><div class="text-slate-600 font-medium group-hover:text-sky-700">${escapeHtml(it.cycle || '')}</div><div class="text-[10px] font-mono-num text-indigo-700 bg-indigo-50/80 border border-indigo-200/80 rounded px-1 py-0.25 mt-0.5 inline-block leading-tight">${escapeHtml(cycleMeta.subLine)}</div></button>`
+          : `<span class="text-slate-500">${escapeHtml(it.cycle || '')}</span>`;
         const mC = Array.from({ length: 12 }, (_, mI) => {
           const m = mI + 1;
           const mKey = String(m);
@@ -7861,7 +8086,7 @@
           return `<td class="py-1 px-1 text-center align-top${curMonthTdCls}"><div class="inline-flex flex-col items-center"><button type="button" onclick="togglePm(${i},${m},event)" title="${escapeHtml(tip)}" class="w-7 h-6 rounded border text-[11px] transition-colors ${css}">${v || '-'}</button>${subTagHtml}</div></td>`;
         }).join('');
         const st = !hasSch ? (inc ? '⚪ 依規未排' : '⚪ 非本年') : (Object.values(sch).includes('V') ? '🔵 待辦' : '🟢 完工');
-        rows.push(`<tr class="${hasSch || inc ? '' : 'opacity-45'}"><td class="py-2.5 px-3 sticky-col-1 w-[86px] min-w-[86px] font-mono-num text-sky-700 font-bold whitespace-nowrap">${it.code}</td><td class="py-2.5 px-3 sticky-col-2 min-w-[210px] font-bold text-slate-800"><button type="button" onclick="openPmScheduleModal(${i})" title="點擊指定排程日期、切換 V/O、修正完工時間、填寫負責人與備註" class="text-left hover:text-sky-700 transition-colors cursor-pointer">${titleHtml}</button>${metaChips.length ? `<div class="flex flex-wrap gap-1 mt-1">${metaChips.join('')}</div>` : ''}</td><td class="py-2.5 px-2 text-slate-500 whitespace-nowrap">${it.cycle || ''}</td><td class="py-2.5 px-2 font-bold ${inc ? 'text-emerald-600' : 'text-slate-400'} text-center">${inc ? 'Y' : 'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600 whitespace-nowrap">${st}</td><td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2"><button type="button" onclick="openPmScheduleModal(${i})" class="text-indigo-600 font-bold hover:underline">排程</button><button type="button" onclick="openPmModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delPmItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`);
+        rows.push(`<tr class="${hasSch || inc ? '' : 'opacity-45'}"><td class="py-2.5 px-3 sticky-col-1 w-[86px] min-w-[86px] font-mono-num text-sky-700 font-bold whitespace-nowrap">${it.code}</td><td class="py-2.5 px-3 sticky-col-2 min-w-[210px] font-bold text-slate-800"><button type="button" onclick="openPmScheduleModal(${i})" title="點擊指定排程日期、切換 V/O、修正完工時間、填寫負責人與備註" class="text-left hover:text-sky-700 transition-colors cursor-pointer">${titleHtml}</button>${metaChips.length ? `<div class="flex flex-wrap gap-1 mt-1">${metaChips.join('')}</div>` : ''}</td><td class="py-2.5 px-2 whitespace-nowrap">${cycleCellHtml}</td><td class="py-2.5 px-2 font-bold ${inc ? 'text-emerald-600' : 'text-slate-400'} text-center">${inc ? 'Y' : 'N'}</td>${mC}<td class="py-2.5 px-3 text-center text-[11px] font-bold text-slate-600 whitespace-nowrap">${st}</td><td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2"><button type="button" onclick="openPmScheduleModal(${i})" class="text-indigo-600 font-bold hover:underline">排程</button><button type="button" onclick="openPmModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delPmItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`);
       });
       document.getElementById('pmBody').innerHTML = rows.length > 0
         ? rows.join('')
