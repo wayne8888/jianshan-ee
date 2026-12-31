@@ -448,20 +448,142 @@ function renameSheetHeaderToPmCalendar() {
 
 /**
  * 遞迴索引指定 Google Drive 資料夾（含子資料夾）內所有檔案，回傳 { 小寫檔名: fileId }
+ * 同時為「<SAP編號>_<設備名稱>(_<序號>).ext」格式自動建立「<SAP編號>(_<序號>).ext」相容別名，
+ * 讓試算表內只填 SAP 編號檔名時依然可精準比對。
  */
-function indexDriveImagesRecursive_(folder, fileMap) {
+function indexDriveImagesRecursive_(folder, fileMap, fileList) {
   const files = folder.getFiles();
   while (files.hasNext()) {
     const file = files.next();
     const name = String(file.getName() || '').trim();
     if (name) {
-      fileMap[name.toLowerCase()] = file.getId();
+      const id = file.getId();
+      const lower = name.toLowerCase();
+      fileMap[lower] = id;
+      if (Array.isArray(fileList)) fileList.push(file);
+
+      const extMatch = name.match(/(\.[^.]+)$/);
+      const ext = extMatch ? extMatch[1].toLowerCase() : '';
+      const stem = ext ? name.slice(0, name.length - ext.length) : name;
+      // 若檔名已含設備名稱（如 CP675001045_保險絲 電力熔絲_2.jpg），額外建立 CP675001045_2.jpg 別名
+      const prefMatch = stem.match(/^([A-Za-z0-9-]+)_(.+?)(?:_(\d+))?$/);
+      if (prefMatch && !/^\d+$/.test(prefMatch[2])) {
+        const sapAlias = (prefMatch[1] + (prefMatch[3] ? '_' + prefMatch[3] : '') + ext).toLowerCase();
+        if (!fileMap[sapAlias]) fileMap[sapAlias] = id;
+      }
     }
   }
   const subFolders = folder.getFolders();
   while (subFolders.hasNext()) {
-    indexDriveImagesRecursive_(subFolders.next(), fileMap);
+    indexDriveImagesRecursive_(subFolders.next(), fileMap, fileList);
   }
+}
+
+/**
+ * 從 SAP「品名與規格」精簡出乾淨可讀、適合 Google Drive 與 Windows 檔名的短設備名稱
+ */
+function cleanEquipShortNameForDrive_(rawName) {
+  let s = String(rawName || '').trim();
+  if (!s) return '';
+  if (/[\u4e00-\u9fff]/.test(s)) {
+    const enDupRe = /\s+(?:BREAKER|BUSHING|TRANSFORMER|GAUGE|RELAY|SWITCH|FUSE|MOTOR|PUMP|VALVE|SENSOR|COIL|FILTER|CONTACTOR|THERMOSTAT|THERMOMETER|TRANSISTOR|THYRISTOR|HEATER|BEARING|SEAL|GASKET|CABLE|LAMP|INDICATOR|METER|AMMETER|VOLTMETER|TIMER|CAPACITOR|RESISTOR|DIODE|RECTIFIER|INVERTER|REGULATOR|GOVERNOR|ACTUATOR|SOLENOID|TRANSDUCER|TRANSMITTER|MODULE|BOARD|CARD|CONTROLLER|CONTROL|SUPPRESSION|CONNECTOR|TERMINAL|PLUG|SOCKET|FAN|BLOWER|COOLER|ELEMENT|CARTRIDGE|KIT|ASSY|ASSEMBLY|POTENTIAL|CURRENT|GENERATOR|STARTER|EXCITATION|INSULATOR|ARRESTER|LIMIT|PUSH|BUTTON|SELECTOR|LIGHT|BATTERY|CHARGER|POWER|SUPPLY|DETECTOR|PROBE|TUBE|HOSE|BELT|COUPLING|GEAR|SHAFT|SPRING|BRUSH|HOLDER|PACKING|RING|BOLT|NUT|WASHER|PIPE|FITTING|FLANGE|PLATE|COVER|BOX|PANEL|CABINET|RACK|UNIT|DEVICE|PARTS?|SPARE|TOOL|OIL|GREASE|CLEANER|TAPE|WIRE)\b/i;
+    const m = s.match(enDupRe);
+    if (m && m.index >= 4 && /[\u4e00-\u9fff]/.test(s.slice(0, m.index))) {
+      s = s.slice(0, m.index).trim();
+    }
+  }
+  s = s.replace(/[\/\\:*?"<>|]+/g, ' ')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s_\-\.]+|[\s_\-\.]+$/g, '');
+  const words = s.split(' ');
+  if (words.length >= 2 && words.length % 2 === 0) {
+    const half = words.length / 2;
+    if (words.slice(0, half).join(' ').toUpperCase() === words.slice(half).join(' ').toUpperCase()) {
+      s = words.slice(0, half).join(' ');
+    }
+  }
+  s = s.replace(/\b(.{4,}?)\s+\1$/i, '$1').trim();
+  if (s.length > 38) s = s.slice(0, 38).replace(/[\s_\-\.]+$/g, '');
+  return s;
+}
+
+/**
+ * 批次幫「尖山電機課備品圖庫」中僅有 SAP 物料編號的圖片檔補上設備名稱：
+ *   例：CP675001045.jpg -> CP675001045_保險絲 電力熔絲.jpg
+ *       CR259000871_2.jpg -> CR259000871_變壓器 二期海水電動閥 PV220V SV0-10-25V_2.jpg
+ * （重新命名不影響 Google Drive 檔案 ID，既有縮圖與連結維持有效）
+ */
+function renameDriveImagesWithEquipName() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(EQ_SHEET_NAME);
+  if (!sheet) throw new Error('找不到工作表：' + EQ_SHEET_NAME);
+
+  const folders = DriveApp.getFoldersByName(DRIVE_IMAGE_FOLDER_NAME);
+  if (!folders.hasNext()) throw new Error('在 Google Drive 找不到資料夾：' + DRIVE_IMAGE_FOLDER_NAME);
+  const targetFolder = folders.next();
+
+  const lastRow = sheet.getLastRow();
+  const bySap = {};
+  const byFileId = {};
+  if (lastRow >= 2) {
+    const values = sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues();
+    for (let i = 0; i < values.length; i++) {
+      const sap = String(values[i][1] || '').trim();
+      const name = String(values[i][2] || '').trim();
+      const link = String(values[i][6] || '').trim();
+      const rec = { sap: sap, name: name };
+      if (sap) bySap[sap.toUpperCase()] = rec;
+      const idMatches = link.match(/[?&]id=([A-Za-z0-9_-]+)/g) || [];
+      for (let j = 0; j < idMatches.length; j++) {
+        const id = idMatches[j].replace(/^[?&]id=/, '');
+        byFileId[id] = rec;
+      }
+    }
+  }
+
+  const fileList = [];
+  indexDriveImagesRecursive_(targetFolder, {}, fileList);
+  let renamed = 0;
+  let skipped = 0;
+  for (let i = 0; i < fileList.length; i++) {
+    const file = fileList[i];
+    const oldName = String(file.getName() || '').trim();
+    const extMatch = oldName.match(/(\.[^.]+)$/);
+    const ext = extMatch ? extMatch[1] : '.jpg';
+    const stem = extMatch ? oldName.slice(0, oldName.length - ext.length) : oldName;
+    const pureSapMatch = stem.match(/^([A-Za-z0-9-]+?)(?:_(\d+))?$/);
+    if (!pureSapMatch) {
+      skipped++;
+      continue;
+    }
+    const sapGuess = pureSapMatch[1];
+    const idxSuffix = pureSapMatch[2] ? '_' + pureSapMatch[2] : '';
+    const rec = byFileId[file.getId()] || bySap[sapGuess.toUpperCase()];
+    if (!rec || !rec.name) {
+      skipped++;
+      continue;
+    }
+    const shortName = cleanEquipShortNameForDrive_(rec.name);
+    if (!shortName) {
+      skipped++;
+      continue;
+    }
+    const newName = (rec.sap || sapGuess) + '_' + shortName + idxSuffix + ext;
+    if (newName !== oldName) {
+      file.setName(newName);
+      renamed++;
+    } else {
+      skipped++;
+    }
+  }
+
+  const summary = '完成！已為 ' + renamed + ' 個備品圖庫檔案補上設備名稱（略過 ' + skipped + ' 個已有名稱或無對應資料之檔案）。';
+  Logger.log(summary);
+  try {
+    SpreadsheetApp.getUi().alert('備品圖庫檔名補齊完成', summary, SpreadsheetApp.getUi().ButtonSet.OK);
+  } catch (e) {}
+  return { ok: true, renamed: renamed, skipped: skipped };
 }
 
 /**
@@ -1625,6 +1747,7 @@ function onOpen() {
     SpreadsheetApp.getUi()
       .createMenu('⚡ 電機課工具')
       .addItem('🔗 自動轉換備品圖片網址 (linkDriveImages)', 'linkDriveImages')
+      .addItem('🏷️ 備品圖庫檔名補上設備名稱 (renameDriveImagesWithEquipName)', 'renameDriveImagesWithEquipName')
       .addItem('📅 更新定檢表頭為 PM定檢萬年曆', 'renameSheetHeaderToPmCalendar')
       .addItem('📆 建立／查看電機課共用 Google 日曆', 'setupSharedGoogleCalendar')
       .addToUi();

@@ -203,15 +203,17 @@ if (hasRoleIsolation && hasMemberSharedTabs) {
   fail('RULE', 'RULE_05_ROLE_ISOLATION', `角色權限隔離或共用分頁設定不符（roleIsolation=${hasRoleIsolation}, memberShared=${hasMemberSharedTabs}）`);
 }
 
-const hasPmSheetAdminButtons = /id="btnPmSyncSheet"[^>]*data-admin-only="true"/.test(indexHtml)
-  && /id="btnPmApiConfig"[^>]*data-admin-only="true"/.test(indexHtml);
-const hasPmSheetAdminGuards = /function configureAppsScriptUrl\(\)\s*\{\s*if\s*\(!isAdminUser\(\)\)\s*return;/.test(indexHtml)
-  && /async function syncPmFromSheet\([^)]*\)\s*\{\s*if\s*\(!isAdminUser\(\)\)\s*return;/.test(indexHtml)
-  && /async function syncPmToSheet\([^)]*\)\s*\{\s*if\s*\(!isAdminUser\(\)\)\s*return;/.test(indexHtml);
-if (hasPmSheetAdminButtons && hasPmSheetAdminGuards) {
-  pass('RULE', 'RULE_05_PM_SHEET_ADMIN_ONLY', 'PM定檢萬年曆之「同步試算表」與「試算表API」已嚴格限制僅管理員可見及執行');
+const hasPmDecoupledFromSheet = !/id="btnPmSyncSheet"/.test(indexHtml)
+  && !/id="btnPmApiConfig"/.test(indexHtml)
+  && !/syncPmFromSheet\s*\(/.test(indexHtml)
+  && !/syncPmToSheet\s*\(/.test(indexHtml);
+const hasEqSheetAdminOnly = /id="btnEqSyncSheet"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /id="btnEqApiConfig"[^>]*data-admin-only="true"/.test(indexHtml)
+  && /function configureAppsScriptUrl\(\)\s*\{\s*if\s*\(!isAdminUser\(\)\)\s*return;/.test(indexHtml);
+if (hasPmDecoupledFromSheet && hasEqSheetAdminOnly) {
+  pass('RULE', 'RULE_05_PM_SHEET_ADMIN_ONLY', 'PM定檢萬年曆已完全改由 Firestore 維護（切斷舊試算表同步），試算表同步與 API 設定僅限管理員於設備圖面與庫位使用');
 } else {
-  fail('RULE', 'RULE_05_PM_SHEET_ADMIN_ONLY', `PM試算表同步與API權限限制不完整（buttons=${hasPmSheetAdminButtons}, guards=${hasPmSheetAdminGuards}）`);
+  fail('RULE', 'RULE_05_PM_SHEET_ADMIN_ONLY', `試算表同步解耦或管理員權限檢核未通過（pmDecoupled=${hasPmDecoupledFromSheet}, eqAdminOnly=${hasEqSheetAdminOnly}）`);
 }
 
 if (!/SAP 預防保養定檢萬年曆/.test(indexHtml) && !/PM定檢萬年曆與雜事/.test(indexHtml) && /PM定檢萬年曆/.test(indexHtml)) {
