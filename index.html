@@ -152,7 +152,7 @@
           <img src="favicon.svg" alt="尖山電機課圖示" class="w-9 h-9 rounded-xl shadow shrink-0" />
           <div class="sb-hide min-w-0">
             <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-            <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.25</span></div>
+            <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.26</span></div>
           </div>
         </div>
         <button type="button" id="sidebarToggleBtn" onclick="toggleDesktopSidebar()" class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 text-xs font-bold shrink-0 transition-colors" title="收合側邊欄（釋放更多寬度）">«</button>
@@ -239,6 +239,7 @@
           <div class="flex flex-wrap items-center gap-2 min-w-0">
             <h2 class="text-sm sm:text-[15px] font-bold text-sky-950 whitespace-nowrap" title="自動匯聚當月 PM定檢（支援指定日期）、行政例行作業、機組大修排程、採購交貨／開標日；點擊任一標籤或日期即可編輯或新增提醒">📅 每月維運與待辦提醒月曆</h2>
             <span id="calMonthTitle" class="px-2 py-0.5 rounded-lg bg-white border border-sky-200 text-sky-800 font-mono-num font-bold text-xs shadow-2xs whitespace-nowrap">民國 115 年 12 月</span>
+            <span id="calYearDiffBadge" class="hidden"></span>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <div class="inline-flex items-center bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs">
@@ -264,6 +265,9 @@
           </div>
           <span id="calMonthStats" class="font-mono-num text-[11px] text-slate-500"></span>
         </div>
+
+        <!-- 跨月／跨年無手動提醒時之雲端歷史提醒快速跳轉提示（有資料時自動隱藏） -->
+        <div id="calOtherMonthsHint" class="hidden px-4 py-1.5 bg-sky-50/70 border-b border-sky-200/80 text-xs"></div>
 
         <!-- 本月 PM定檢精簡摘要列（預設收合，點「展開清單」可快速瀏覽與編輯全部項目） -->
         <div id="calMonthPmStrip" class="px-4 py-1.5 bg-amber-50/40 border-b border-slate-200"></div>
@@ -445,7 +449,7 @@
         </div>
         <div id="rtPanelBody" class="hidden border-t border-amber-200/80 table-container max-h-[320px] overflow-y-auto"><table class="w-full text-left min-w-[840px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2 px-3 w-12">項次</th><th class="py-2 px-3 w-28">期限</th><th class="py-2 px-3">作業名稱</th><th class="py-2 px-3 text-center w-24">狀態</th><th class="py-2 px-3">備註與路徑</th><th class="py-2 px-3 text-right w-24">管理</th></tr></thead><tbody id="rtBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div>
       </div>
-      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-4 py-2.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-0.5">純雲端即時同步；點擊月份切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O</span>（自動記錄 MM/DD HH:mm），若非當日補按完成可<b>點擊「O」下方時間</b>修正實際完工日期</p></div><div class="flex flex-wrap items-center gap-1.5"><button type="button" onclick="openPmModal()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" id="btnPmResetYear" data-admin-only="true" onclick="resetCurrentYearPm()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container table-sticky"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3 sticky-col-1 w-[86px] min-w-[86px]">編號</th><th class="py-2.5 px-3 sticky-col-2 min-w-[210px]">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th id="pmMonthTh-1" class="py-2.5 px-1 text-center w-14">1</th><th id="pmMonthTh-2" class="py-2.5 px-1 text-center w-14">2</th><th id="pmMonthTh-3" class="py-2.5 px-1 text-center w-14">3</th><th id="pmMonthTh-4" class="py-2.5 px-1 text-center w-14">4</th><th id="pmMonthTh-5" class="py-2.5 px-1 text-center w-14">5</th><th id="pmMonthTh-6" class="py-2.5 px-1 text-center w-14">6</th><th id="pmMonthTh-7" class="py-2.5 px-1 text-center w-14">7</th><th id="pmMonthTh-8" class="py-2.5 px-1 text-center w-14">8</th><th id="pmMonthTh-9" class="py-2.5 px-1 text-center w-14">9</th><th id="pmMonthTh-10" class="py-2.5 px-1 text-center w-14">10</th><th id="pmMonthTh-11" class="py-2.5 px-1 text-center w-14">11</th><th id="pmMonthTh-12" class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
+      <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"><div class="px-4 py-2.5 bg-sky-50 border-b border-sky-200 flex flex-wrap justify-between items-center gap-2"><div><h2 class="text-sm font-bold text-sky-950">🔧 PM定檢萬年曆 <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded font-bold shadow-sm">(目前顯示：民國 <span id="pmYearDisplay">116</span> 年｜<span id="pmParityDisplay">雙數年</span>)</span></h2><p class="text-[11px] text-sky-700 mt-0.5">純雲端即時同步；點擊月份切換 <span class="font-bold bg-amber-100 px-1 rounded text-amber-900 border border-amber-400">V</span> ➔ <span class="font-bold bg-emerald-100 px-1 rounded text-emerald-800 border border-emerald-400">O</span>（自動記錄 MM/DD HH:mm），若非當日補按完成可<b>點擊「O」下方時間</b>修正實際完工日期</p></div><div class="flex flex-wrap items-center gap-1.5"><button type="button" onclick="openPmModal()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs">+ 新增定檢項目</button><button type="button" onclick="exportPmExcel()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs" title="匯出含標題列、達成率統計、V/O 色彩標示、完工時間、負責人／備註與行政例行工作表之正式 Excel (.xlsx)">📊 匯出 Excel</button><button type="button" id="btnPmResetYear" data-admin-only="true" onclick="resetCurrentYearPm()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-bold shadow-xs">🔄 重置本年排程</button></div></div><div class="table-container table-sticky"><table class="w-full text-left min-w-[1340px]"><thead><tr class="text-xs text-slate-600 bg-slate-50 border-b border-slate-200"><th class="py-2.5 px-3 sticky-col-1 w-[86px] min-w-[86px]">編號</th><th class="py-2.5 px-3 sticky-col-2 min-w-[210px]">項目名稱</th><th class="py-2.5 px-2">週期規則</th><th class="py-2.5 px-2 text-center text-rose-800 font-bold">納入?</th><th id="pmMonthTh-1" class="py-2.5 px-1 text-center w-14">1</th><th id="pmMonthTh-2" class="py-2.5 px-1 text-center w-14">2</th><th id="pmMonthTh-3" class="py-2.5 px-1 text-center w-14">3</th><th id="pmMonthTh-4" class="py-2.5 px-1 text-center w-14">4</th><th id="pmMonthTh-5" class="py-2.5 px-1 text-center w-14">5</th><th id="pmMonthTh-6" class="py-2.5 px-1 text-center w-14">6</th><th id="pmMonthTh-7" class="py-2.5 px-1 text-center w-14">7</th><th id="pmMonthTh-8" class="py-2.5 px-1 text-center w-14">8</th><th id="pmMonthTh-9" class="py-2.5 px-1 text-center w-14">9</th><th id="pmMonthTh-10" class="py-2.5 px-1 text-center w-14">10</th><th id="pmMonthTh-11" class="py-2.5 px-1 text-center w-14">11</th><th id="pmMonthTh-12" class="py-2.5 px-1 text-center w-14">12</th><th class="py-2.5 px-3 text-center">本年狀態</th><th class="py-2.5 px-3 text-right">管理</th></tr></thead><tbody id="pmBody" class="divide-y divide-slate-100 text-xs"></tbody></table></div></div>
     </section>
 
     <!-- TAB 3: 機組大修 -->
@@ -744,10 +748,14 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
           <div class="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center text-2xl">📊</div>
-          <h2 class="text-base font-bold text-slate-900">匯出為 Excel (CSV) 報表</h2>
-          <div class="flex flex-col gap-2 w-full max-w-[200px] pt-2">
-            <button type="button" onclick="exportPmCsv()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md w-full">📄 下載本年定檢表 (CSV)</button>
-            <button type="button" onclick="exportProcCsv()" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-md w-full">📄 下載採購清冊 (CSV)</button>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">匯出正式 Excel 與 CSV 報表</h2>
+            <p class="text-[11px] text-slate-500 mt-1">PM定檢報表支援原生 .xlsx（含色彩、完工時間、統計公式、A4 橫印與行政例行工作表）</p>
+          </div>
+          <div class="flex flex-col gap-2 w-full max-w-[240px] pt-1">
+            <button type="button" onclick="exportPmExcel()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md w-full">📊 下載本年定檢報表 (.xlsx)</button>
+            <button type="button" onclick="exportPmCsv()" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs w-full">📄 下載純文字定檢表 (.csv)</button>
+            <button type="button" onclick="exportProcCsv()" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-md w-full">📄 下載採購清冊 (.csv)</button>
           </div>
         </div>
         <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
@@ -1523,7 +1531,8 @@
     let wlExportIncludeTracking = (() => { try { return localStorage.getItem('ee_wl_export_tracking') !== '0'; } catch (e) { return true; } })();
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth() + 1;
-    let calInitFromTargetYear = false;
+    let pmMetaLoaded = false;
+    let currentPmSchYear = null;
     let currentUserRole = null;
     let currentUserEmail = '';
     let currentUserUid = '';
@@ -2223,15 +2232,12 @@
         renderAll();
       }));
 
-      // 7. PM定檢萬年曆年度設定
+      // 7. PM定檢萬年曆年度設定（首頁月曆預設維持真實當前年月，避免跨年時把舊目標年與新月份混成去年1月）
       sharedUnsubs.push(db.collection('pm_meta').doc('config').onSnapshot(doc => {
         clearCloudSyncError('pm_meta');
+        pmMetaLoaded = true;
         if (doc.exists && doc.data() && doc.data().targetYear) {
-          state.targetYear = Number(doc.data().targetYear) || 116;
-          if (!calInitFromTargetYear) {
-            calYear = state.targetYear + 1911;
-            calInitFromTargetYear = true;
-          }
+          state.targetYear = Number(doc.data().targetYear) || (new Date().getFullYear() - 1911);
           if (state.pmItems.length > 0) ensureYearSchedules(state.targetYear);
           renderAll();
         }
@@ -2309,10 +2315,9 @@
             state.dispatch = d.dispatch || { date: '2026-12-04', items: [], staff: [] };
             state.equipments = mergeDefaultEquipments(d.equipments);
             state.eqPendingDeletes = Array.isArray(d.eqPendingDeletes) ? d.eqPendingDeletes : [];
-            if (!calInitFromTargetYear && d.targetYear) {
-              state.targetYear = Number(d.targetYear) || 116;
-              calYear = state.targetYear + 1911;
-              calInitFromTargetYear = true;
+            if (!pmMetaLoaded && d.targetYear) {
+              state.targetYear = Number(d.targetYear) || (new Date().getFullYear() - 1911);
+              if (state.pmItems.length > 0) ensureYearSchedules(state.targetYear);
             }
             if (!sharedMigrationDone) {
               migrateMainStateToSharedCollections(d);
@@ -2888,8 +2893,27 @@
       if (v >= 100 && v <= 250) {
         const prevYr = state.targetYear;
         state.targetYear = v;
-        calYear = v + 1911;
-        calInitFromTargetYear = true;
+        const now = new Date();
+        const nowRocYr = now.getFullYear() - 1911;
+        const targetAdYr = v + 1911;
+        calYear = targetAdYr;
+        if (v === nowRocYr) {
+          calMonth = now.getMonth() + 1;
+        } else {
+          // 切換至非當年度時，優先跳至該年度有手動提醒的最新月份（如跨年後切回去年 115 年會直接看到 12 月），避免誤停在空白 1 月
+          const monthsInTargetYear = new Set();
+          (state.calendarEvents || []).forEach(ev => {
+            const s = parseFlexibleDate(ev.date);
+            if (s && Number(s.slice(0, 4)) === targetAdYr) monthsInTargetYear.add(Number(s.slice(5, 7)));
+            const e = parseFlexibleDate(ev.endDate);
+            if (e && Number(e.slice(0, 4)) === targetAdYr) monthsInTargetYear.add(Number(e.slice(5, 7)));
+          });
+          if (monthsInTargetYear.size > 0 && !monthsInTargetYear.has(calMonth)) {
+            calMonth = Math.max(...monthsInTargetYear);
+          } else if (v < nowRocYr && calMonth === 1 && monthsInTargetYear.size === 0) {
+            calMonth = 12;
+          }
+        }
         ensureYearSchedules(v);
         renderAll();
         await saveSharedDoc('pm_meta', 'config', { targetYear: v }, {
@@ -2902,6 +2926,13 @@
           pushState();
         }
       }
+    }
+    function syncTargetYearToCal() {
+      const rocYr = calYear - 1911;
+      if (rocYr < 100 || rocYr > 250) return;
+      const yrInput = document.getElementById('targetYearInput');
+      if (yrInput) yrInput.value = rocYr;
+      saveTargetYear();
     }
     async function resetCurrentYearPm() {
       if (!isAdminUser()) return;
@@ -3241,10 +3272,11 @@
       if (modal) modal.classList.add('hidden');
     }
 
-    function openPmScheduleModal(idx, monthOpt) {
+    function openPmScheduleModal(idx, monthOpt, rocYearOpt) {
       const it = (state.pmItems || [])[idx];
       if (!it) return;
-      const yr = state.targetYear;
+      const yr = (rocYearOpt && Number(rocYearOpt) >= 100 && Number(rocYearOpt) <= 250) ? Number(rocYearOpt) : state.targetYear;
+      currentPmSchYear = yr;
       const yKey = String(yr);
       const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
       let targetMonth = Number(monthOpt);
@@ -3363,11 +3395,17 @@
       const idx = Number(document.getElementById('editPmSchIdx').value);
       const it = (state.pmItems || [])[idx];
       if (!it) return;
-      const yr = state.targetYear;
+      const yr = currentPmSchYear || state.targetYear;
       const yKey = String(yr);
       const m = Number(document.getElementById('pmSchMonth').value) || 1;
       const mKey = String(m);
-      const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
+      const hasStoredYearSch = Boolean(it.schedulesByYear && it.schedulesByYear[yKey]);
+      let sch = hasStoredYearSch ? it.schedulesByYear[yKey] : {};
+      if (!hasStoredYearSch && yr >= 100 && yr <= 250) {
+        const gen = {};
+        getPmMonths(it, yr).forEach(mo => { gen[String(mo)] = 'V'; });
+        sch = gen;
+      }
       const comp = (it.completedAtByYear && it.completedAtByYear[yKey]) || {};
       const st = sch[mKey] || sch[m] || '';
       document.getElementById('pmSchStatus').value = (st === 'O' || st === 'V') ? st : 'V';
@@ -3395,7 +3433,8 @@
       const owner = document.getElementById('pmSchOwner').value.trim();
       const note = document.getElementById('pmSchNote').value.trim();
 
-      let yr = state.targetYear;
+      const baseYr = currentPmSchYear || state.targetYear;
+      let yr = baseYr;
       let targetMonth = selMonth;
       if (pickedDate) {
         const [dY, dM] = pickedDate.split('-').map(Number);
@@ -3404,7 +3443,7 @@
         if (dM >= 1 && dM <= 12) targetMonth = dM;
       }
 
-      const origYKey = String(state.targetYear);
+      const origYKey = String(baseYr);
       const origMKey = String(selMonth);
       const yKey = String(yr);
       const mKey = String(targetMonth);
@@ -3412,7 +3451,11 @@
       if (!it.schedulesByYear) it.schedulesByYear = {};
       if (!it.completedAtByYear) it.completedAtByYear = {};
       if (!it.scheduledDatesByYear) it.scheduledDatesByYear = {};
-      if (!it.schedulesByYear[yKey]) it.schedulesByYear[yKey] = {};
+      if (!it.schedulesByYear[yKey]) {
+        const gen = {};
+        getPmMonths(it, yr).forEach(mo => { gen[String(mo)] = 'V'; });
+        it.schedulesByYear[yKey] = gen;
+      }
       if (!it.completedAtByYear[yKey]) it.completedAtByYear[yKey] = {};
       if (!it.scheduledDatesByYear[yKey]) it.scheduledDatesByYear[yKey] = {};
 
@@ -3584,22 +3627,592 @@
     function saveOhMeta() { if (!isAdminUser()) return; state.overhaul.unit = document.getElementById('ohUnit').value; state.overhaul.days = document.getElementById('ohDays').value; state.overhaul.startDate = document.getElementById('ohStartDate').value; state.overhaul.endDate = document.getElementById('ohEndDate').value; pushState('大修參數已更新'); }
     function updateOh(idx, val) { if (!isAdminUser()) return; state.overhaul.tasks[idx].progress = Number(val); pushState('大修進度已更新'); }
 
+    // --- 零相依原生 Excel (.xlsx) 產生器（OOXML + STORE ZIP，無 Excel 格式警告、支援多工作表/色彩/框線/凍結/公式/A4橫印） ---
+    function xlsxXmlEsc(v) {
+      return String(v == null ? '' : v)
+        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+    function xlsxColName(n) {
+      let s = '';
+      let num = Number(n);
+      while (num > 0) {
+        const rem = (num - 1) % 26;
+        s = String.fromCharCode(65 + rem) + s;
+        num = Math.floor((num - 1) / 26);
+      }
+      return s;
+    }
+    function xlsxStrCell(colIdx, rowIdx, val, styleId) {
+      const ref = `${xlsxColName(colIdx)}${rowIdx}`;
+      const txt = String(val == null ? '' : val);
+      if (!txt) return `<c r="${ref}" s="${styleId}"/>`;
+      const esc = xlsxXmlEsc(txt).replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n/g, '&#10;');
+      return `<c r="${ref}" s="${styleId}" t="inlineStr"><is><t xml:space="preserve">${esc}</t></is></c>`;
+    }
+    function xlsxNumCell(colIdx, rowIdx, num, styleId) {
+      const ref = `${xlsxColName(colIdx)}${rowIdx}`;
+      return `<c r="${ref}" s="${styleId}"><v>${Number(num) || 0}</v></c>`;
+    }
+    function xlsxFormulaCell(colIdx, rowIdx, formula, cachedNum, styleId) {
+      const ref = `${xlsxColName(colIdx)}${rowIdx}`;
+      const fEsc = String(formula || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return `<c r="${ref}" s="${styleId}"><f>${fEsc}</f><v>${Number.isFinite(cachedNum) ? cachedNum : 0}</v></c>`;
+    }
+    function buildStoreZipBytes(entries) {
+      const encoder = new TextEncoder();
+      const crcTable = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        crcTable[i] = c >>> 0;
+      }
+      const crc32 = (bytes) => {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      };
+      const now = new Date();
+      const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+      const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+      const locals = [];
+      const centrals = [];
+      let offset = 0;
+      entries.forEach(ent => {
+        const nameBytes = encoder.encode(ent.name);
+        const dataBytes = (ent.content instanceof Uint8Array) ? ent.content : encoder.encode(String(ent.content || ''));
+        const crc = crc32(dataBytes);
+        const local = new Uint8Array(30 + nameBytes.length + dataBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, dataBytes.length, true);
+        lv.setUint32(22, dataBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+        local.set(dataBytes, 30 + nameBytes.length);
+        locals.push(local);
+
+        const central = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(central.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, dataBytes.length, true);
+        cv.setUint32(24, dataBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        central.set(nameBytes, 46);
+        centrals.push(central);
+        offset += local.length;
+      });
+
+      const cdSize = centrals.reduce((a, b) => a + b.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      const out = new Uint8Array(offset + cdSize + eocd.length);
+      let pos = 0;
+      locals.forEach(b => { out.set(b, pos); pos += b.length; });
+      centrals.forEach(b => { out.set(b, pos); pos += b.length; });
+      out.set(eocd, pos);
+      return out;
+    }
+
+    function getPmPlainDisplayName(it, yr) {
+      return String(getPmDisplayName(it, yr) || it.name || '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function buildPmXlsxBytes(yrNum) {
+      const yr = Number(yrNum) || Number(state.targetYear) || (new Date().getFullYear() - 1911);
+      const yKey = String(yr);
+      const adYr = yr + 1911;
+      const parityTxt = (yr % 2 === 1) ? '單數年' : '雙數年';
+      const items = Array.isArray(state.pmItems) ? state.pmItems : [];
+      const routines = Array.isArray(state.routines) ? state.routines : [];
+      const now = new Date();
+      const exportDateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      // 統計全年度 KPI 與每月分月數量
+      let includedItemCnt = 0;
+      let totalChecks = 0;
+      let doneChecks = 0;
+      const monthTotals = Array(12).fill(0);
+      const monthDones = Array(12).fill(0);
+      const monthPendings = Array(12).fill(0);
+
+      const parsedRows = items.map((it, idx) => {
+        const inc = isPmIncluded(it, yr);
+        const hasStored = Boolean(it.schedulesByYear && it.schedulesByYear[yKey]);
+        let sch = hasStored ? it.schedulesByYear[yKey] : {};
+        if (!hasStored && yr >= 100 && yr <= 250) {
+          const gen = {};
+          getPmMonths(it, yr).forEach(mo => { gen[String(mo)] = 'V'; });
+          sch = gen;
+        }
+        const comp = (it.completedAtByYear && it.completedAtByYear[yKey]) || {};
+        let rowTot = 0;
+        let rowDone = 0;
+        let hasMultiLine = false;
+        const monthCells = Array.from({ length: 12 }, (_, mIdx) => {
+          const m = mIdx + 1;
+          const mKey = String(m);
+          const v = sch[mKey] || sch[m] || '';
+          const ts = comp[mKey] || comp[m] || '';
+          const schedDate = getPmScheduledDateForMonth(it, yr, m);
+          const schedShort = schedDate ? schedDate.slice(5).replace('-', '/') : '';
+          if (v === 'O') {
+            rowTot++; rowDone++;
+            monthTotals[mIdx]++; monthDones[mIdx]++;
+            if (ts) hasMultiLine = true;
+            return { status: 'O', text: ts ? `O\n${ts}` : 'O' };
+          }
+          if (v === 'V') {
+            rowTot++;
+            monthTotals[mIdx]++; monthPendings[mIdx]++;
+            if (schedShort) hasMultiLine = true;
+            return { status: 'V', text: schedShort ? `V\n${schedShort}` : 'V' };
+          }
+          return { status: '', text: '' };
+        });
+        const hasSch = rowTot > 0;
+        if (inc || hasSch) includedItemCnt++;
+        totalChecks += rowTot;
+        doneChecks += rowDone;
+        const plainName = getPmPlainDisplayName(it, yr);
+        let statusLabel = '— 非本年';
+        let statusKind = 'muted';
+        if (hasSch) {
+          if (rowDone >= rowTot) { statusLabel = '✓ 完工'; statusKind = 'done'; }
+          else { statusLabel = '⏳ 待辦'; statusKind = 'pending'; }
+        } else if (inc) {
+          statusLabel = '— 依規未排';
+        }
+        return {
+          seq: idx + 1,
+          code: String(it.code || ''),
+          plainName,
+          cycle: String(it.cycle || ''),
+          inc,
+          hasSch,
+          monthCells,
+          rowTot,
+          rowDone,
+          statusLabel,
+          statusKind,
+          owner: String(it.owner || ''),
+          note: String(it.note || ''),
+          hasMultiLine
+        };
+      });
+
+      const pendingChecks = totalChecks - doneChecks;
+      const rateNum = totalChecks > 0 ? (doneChecks / totalChecks) : 0;
+      const rateStr = (rateNum * 100).toFixed(1);
+
+      const sheet1Name = `民國${yr}年PM定檢萬年曆`;
+      const sheet2Name = '每月固定行政例行作業';
+
+      // --- 組裝 Sheet 1（22 欄：A..V） ---
+      const s1Rows = [];
+      const s1Merges = [];
+      const pushMergedRow = (rowsArr, mergesArr, rIdx, height, segments) => {
+        const cells = [];
+        segments.forEach(seg => {
+          cells.push(xlsxStrCell(seg.c1, rIdx, seg.text, seg.style));
+          for (let c = seg.c1 + 1; c <= seg.c2; c++) {
+            cells.push(xlsxStrCell(c, rIdx, '', seg.style));
+          }
+          if (seg.c2 > seg.c1) {
+            mergesArr.push(`${xlsxColName(seg.c1)}${rIdx}:${xlsxColName(seg.c2)}${rIdx}`);
+          }
+        });
+        rowsArr.push(`<row r="${rIdx}" ht="${height}" customHeight="1">${cells.join('')}</row>`);
+      };
+
+      // Row 1: 主標題橫幅
+      pushMergedRow(s1Rows, s1Merges, 1, 32, [
+        { c1: 1, c2: 22, text: `台灣電力公司 尖山發電廠電機課 — 民國 ${yr} 年（${adYr}）PM定檢萬年曆（${parityTxt}）`, style: 1 }
+      ]);
+      // Row 2: KPI 總覽列
+      pushMergedRow(s1Rows, s1Merges, 2, 24, [
+        { c1: 1, c2: 4, text: `本年應檢工單：${includedItemCnt} / ${items.length} 項`, style: 2 },
+        { c1: 5, c2: 8, text: `年度應檢總次：${totalChecks} 次`, style: 2 },
+        { c1: 9, c2: 12, text: `已完成 (O)：${doneChecks} 次`, style: 2 },
+        { c1: 13, c2: 16, text: `待執行 (V)：${pendingChecks} 次`, style: 2 },
+        { c1: 17, c2: 19, text: `年度達成率：${rateStr}%`, style: 2 },
+        { c1: 20, c2: 22, text: `匯出時間：${exportDateStr}`, style: 2 }
+      ]);
+      // Row 3: 圖例說明列
+      pushMergedRow(s1Rows, s1Merges, 3, 21, [
+        { c1: 1, c2: 5, text: '圖例說明：', style: 3 },
+        { c1: 6, c2: 9, text: 'O = 已完工（附完工 MM/DD HH:mm）', style: 4 },
+        { c1: 10, c2: 13, text: 'V = 待執行（附排程 MM/DD）', style: 5 },
+        { c1: 14, c2: 17, text: '灰字列 = 非本年週期項目 (N)', style: 6 },
+        { c1: 18, c2: 22, text: '※ 另附「每月固定行政例行作業」工作表', style: 7 }
+      ]);
+      // Row 4: 表頭
+      const s1Headers = ['項次', 'PM編號', '檢修項目', '週期規則', '納入?', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月', '應檢', '完工', '年度狀態', '負責人', '備註'];
+      s1Rows.push(`<row r="4" ht="26" customHeight="1">${s1Headers.map((h, i) => xlsxStrCell(i + 1, 4, h, 8)).join('')}</row>`);
+
+      // Rows 5..N: 各項 PM 定檢明細
+      const firstDataRow = 5;
+      parsedRows.forEach((row, idx) => {
+        const rIdx = firstDataRow + idx;
+        const isMuted = !row.inc && !row.hasSch;
+        const isZebra = idx % 2 === 1;
+        const cCenter = isMuted ? 19 : (isZebra ? 10 : 9);
+        const cLeft = isMuted ? 20 : (isZebra ? 12 : 11);
+        const cCode = isMuted ? 19 : (isZebra ? 14 : 13);
+        const cInc = row.inc ? (isZebra ? 18 : 17) : 19;
+        const cStatus = row.statusKind === 'done' ? 15 : (row.statusKind === 'pending' ? 16 : 19);
+        const ht = (row.hasMultiLine || row.plainName.length > 22 || row.note.length > 16) ? 31 : 22;
+
+        const cells = [
+          xlsxNumCell(1, rIdx, row.seq, cCenter),
+          xlsxStrCell(2, rIdx, row.code, cCode),
+          xlsxStrCell(3, rIdx, row.plainName, cLeft),
+          xlsxStrCell(4, rIdx, row.cycle, cCenter),
+          xlsxStrCell(5, rIdx, row.inc ? 'Y' : 'N', cInc),
+          ...row.monthCells.map((mc, mIdx) => {
+            const st = mc.status === 'O' ? 15 : (mc.status === 'V' ? 16 : cCenter);
+            return xlsxStrCell(6 + mIdx, rIdx, mc.text, st);
+          }),
+          xlsxNumCell(18, rIdx, row.rowTot, cCenter),
+          xlsxNumCell(19, rIdx, row.rowDone, cCenter),
+          xlsxStrCell(20, rIdx, row.statusLabel, cStatus),
+          xlsxStrCell(21, rIdx, row.owner, cCenter),
+          xlsxStrCell(22, rIdx, row.note, cLeft)
+        ];
+        s1Rows.push(`<row r="${rIdx}" ht="${ht}" customHeight="1">${cells.join('')}</row>`);
+      });
+
+      const lastDataRow = Math.max(firstDataRow, firstDataRow + parsedRows.length - 1);
+      let s1LastRow = lastDataRow;
+      if (parsedRows.length > 0) {
+        // 彙總列 1：每月應檢總次 (V+O) + 年度達成率公式
+        const rTot = lastDataRow + 1;
+        const totCells = [
+          xlsxStrCell(1, rTot, '每月應檢總次 (V+O)', 21),
+          xlsxStrCell(2, rTot, '', 21),
+          xlsxStrCell(3, rTot, '', 21),
+          xlsxStrCell(4, rTot, '', 21),
+          xlsxStrCell(5, rTot, '', 21),
+          ...Array.from({ length: 12 }, (_, mIdx) => {
+            const col = xlsxColName(6 + mIdx);
+            return xlsxFormulaCell(6 + mIdx, rTot, `COUNTIF(${col}${firstDataRow}:${col}${lastDataRow},"O*")+COUNTIF(${col}${firstDataRow}:${col}${lastDataRow},"V*")`, monthTotals[mIdx], 21);
+          }),
+          xlsxFormulaCell(18, rTot, `SUM(R${firstDataRow}:R${lastDataRow})`, totalChecks, 21),
+          xlsxFormulaCell(19, rTot, `SUM(S${firstDataRow}:S${lastDataRow})`, doneChecks, 21),
+          xlsxFormulaCell(20, rTot, `IF(R${rTot}>0,S${rTot}/R${rTot},0)`, rateNum, 22),
+          xlsxStrCell(21, rTot, '年度達成率', 21),
+          xlsxStrCell(22, rTot, `已完成 ${doneChecks} / 應檢 ${totalChecks} 次`, 21)
+        ];
+        s1Merges.push(`A${rTot}:E${rTot}`);
+        s1Rows.push(`<row r="${rTot}" ht="24" customHeight="1">${totCells.join('')}</row>`);
+
+        // 彙總列 2：每月已完工 (O)
+        const rDone = lastDataRow + 2;
+        const doneCells = [
+          xlsxStrCell(1, rDone, '每月已完工次數 (O)', 23),
+          xlsxStrCell(2, rDone, '', 23),
+          xlsxStrCell(3, rDone, '', 23),
+          xlsxStrCell(4, rDone, '', 23),
+          xlsxStrCell(5, rDone, '', 23),
+          ...Array.from({ length: 12 }, (_, mIdx) => {
+            const col = xlsxColName(6 + mIdx);
+            return xlsxFormulaCell(6 + mIdx, rDone, `COUNTIF(${col}${firstDataRow}:${col}${lastDataRow},"O*")`, monthDones[mIdx], 23);
+          }),
+          xlsxStrCell(18, rDone, '', 23),
+          xlsxFormulaCell(19, rDone, `SUM(F${rDone}:Q${rDone})`, doneChecks, 23),
+          xlsxStrCell(20, rDone, '✓ 完工累計', 23),
+          xlsxStrCell(21, rDone, '', 23),
+          xlsxStrCell(22, rDone, '', 23)
+        ];
+        s1Merges.push(`A${rDone}:E${rDone}`);
+        s1Rows.push(`<row r="${rDone}" ht="22" customHeight="1">${doneCells.join('')}</row>`);
+
+        // 彙總列 3：每月待執行 (V)
+        const rPend = lastDataRow + 3;
+        const pendCells = [
+          xlsxStrCell(1, rPend, '每月待辦次數 (V)', 24),
+          xlsxStrCell(2, rPend, '', 24),
+          xlsxStrCell(3, rPend, '', 24),
+          xlsxStrCell(4, rPend, '', 24),
+          xlsxStrCell(5, rPend, '', 24),
+          ...Array.from({ length: 12 }, (_, mIdx) => {
+            const col = xlsxColName(6 + mIdx);
+            return xlsxFormulaCell(6 + mIdx, rPend, `COUNTIF(${col}${firstDataRow}:${col}${lastDataRow},"V*")`, monthPendings[mIdx], 24);
+          }),
+          xlsxFormulaCell(18, rPend, `SUM(F${rPend}:Q${rPend})`, pendingChecks, 24),
+          xlsxStrCell(19, rPend, '', 24),
+          xlsxStrCell(20, rPend, '⏳ 待辦累計', 24),
+          xlsxStrCell(21, rPend, '', 24),
+          xlsxStrCell(22, rPend, '', 24)
+        ];
+        s1Merges.push(`A${rPend}:E${rPend}`);
+        s1Rows.push(`<row r="${rPend}" ht="22" customHeight="1">${pendCells.join('')}</row>`);
+        s1LastRow = rPend;
+      }
+
+      const s1ColWidths = [6, 15, 36, 15, 8, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 11.5, 7.5, 7.5, 11, 13, 28];
+      const s1ColsXml = s1ColWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+      const s1Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<dimension ref="A1:V${s1LastRow}"/>
+<sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane xSplit="3" ySplit="4" topLeftCell="D5" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="D5" sqref="D5"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="22"/>
+<cols>${s1ColsXml}</cols>
+<sheetData>${s1Rows.join('')}</sheetData>
+<autoFilter ref="A4:V${lastDataRow}"/>
+<mergeCells count="${s1Merges.length}">${s1Merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>
+<pageMargins left="0.3" right="0.3" top="0.45" bottom="0.45" header="0.2" footer="0.2"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+<headerFooter><oddFooter>&amp;L台灣電力公司 尖山發電廠電機課 — 民國 ${yr} 年 PM定檢萬年曆&amp;R第 &amp;P 頁 / 共 &amp;N 頁</oddFooter></headerFooter>
+</worksheet>`;
+
+      // --- 組裝 Sheet 2：每月固定行政例行作業（6 欄：A..F） ---
+      const s2Rows = [];
+      const s2Merges = [];
+      const rtDoneCnt = routines.filter(r => r.status === '完成').length;
+      const rtPendingCnt = routines.length - rtDoneCnt;
+      pushMergedRow(s2Rows, s2Merges, 1, 30, [
+        { c1: 1, c2: 6, text: `台灣電力公司 尖山發電廠電機課 — 每月固定行政例行作業清冊（共 ${routines.length} 項）`, style: 1 }
+      ]);
+      pushMergedRow(s2Rows, s2Merges, 2, 22, [
+        { c1: 1, c2: 4, text: `本月進度：已完成 ${rtDoneCnt} 項｜待辦 ${rtPendingCnt} 項`, style: 2 },
+        { c1: 5, c2: 6, text: `匯出時間：${exportDateStr}`, style: 2 }
+      ]);
+      const s2Headers = ['項次', '期限說明', '月曆執行日', '作業名稱', '目前狀態', '備註與路徑'];
+      s2Rows.push(`<row r="3" ht="25" customHeight="1">${s2Headers.map((h, i) => xlsxStrCell(i + 1, 3, h, 8)).join('')}</row>`);
+      routines.forEach((r, idx) => {
+        const rIdx = 4 + idx;
+        const isZebra = idx % 2 === 1;
+        const cCenter = isZebra ? 10 : 9;
+        const cLeft = isZebra ? 12 : 11;
+        const execDay = Math.min(31, Math.max(1, Number(r.execDay) || 1));
+        const isDone = r.status === '完成';
+        const cells = [
+          xlsxStrCell(1, rIdx, String(r.seq != null ? r.seq : (idx + 1)), cCenter),
+          xlsxStrCell(2, rIdx, String(r.dueDay || ''), cCenter),
+          xlsxStrCell(3, rIdx, `每月 ${execDay} 號`, 25),
+          xlsxStrCell(4, rIdx, String(r.name || ''), cLeft),
+          xlsxStrCell(5, rIdx, isDone ? '✓ 完成' : '⏳ 待辦', isDone ? 15 : 16),
+          xlsxStrCell(6, rIdx, String(r.path || ''), cLeft)
+        ];
+        s2Rows.push(`<row r="${rIdx}" ht="26" customHeight="1">${cells.join('')}</row>`);
+      });
+      const s2LastRow = Math.max(3, 3 + routines.length);
+      const s2ColWidths = [8, 18, 14, 38, 13, 50];
+      const s2ColsXml = s2ColWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+      const s2Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<dimension ref="A1:F${s2LastRow}"/>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A4" sqref="A4"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="24"/>
+<cols>${s2ColsXml}</cols>
+<sheetData>${s2Rows.join('')}</sheetData>
+<autoFilter ref="A3:F${s2LastRow}"/>
+<mergeCells count="${s2Merges.length}">${s2Merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.25" footer="0.25"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+<headerFooter><oddFooter>&amp;L台灣電力公司 尖山發電廠電機課 — 每月固定行政例行作業&amp;R第 &amp;P 頁 / 共 &amp;N 頁</oddFooter></headerFooter>
+</worksheet>`;
+
+      // --- 樣式表 xl/styles.xml ---
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts>
+<fonts count="11">
+<font><sz val="10"/><color rgb="FF0F172A"/><name val="Microsoft JhengHei"/></font>
+<font><b/><sz val="15"/><color rgb="FFFFFFFF"/><name val="Microsoft JhengHei"/></font>
+<font><b/><sz val="10"/><color rgb="FF0C4A6E"/><name val="Microsoft JhengHei"/></font>
+<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Microsoft JhengHei"/></font>
+<font><b/><sz val="10"/><color rgb="FF0369A1"/><name val="Microsoft JhengHei"/></font>
+<font><b/><sz val="9.5"/><color rgb="FF065F46"/><name val="Microsoft JhengHei"/></font>
+<font><b/><sz val="9.5"/><color rgb="FF92400E"/><name val="Microsoft JhengHei"/></font>
+<font><sz val="9.5"/><color rgb="FF94A3B8"/><name val="Microsoft JhengHei"/></font>
+<font><b/><sz val="10"/><color rgb="FF0F172A"/><name val="Microsoft JhengHei"/></font>
+<font><sz val="9"/><color rgb="FF475569"/><name val="Microsoft JhengHei"/></font>
+<font><b/><sz val="10"/><color rgb="FF0F766E"/><name val="Microsoft JhengHei"/></font>
+</fonts>
+<fills count="10">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF0C4A6E"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFE0F2FE"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF1E293B"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFD1FAE5"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/><bgColor indexed="64"/></patternFill></fill>
+</fills>
+<borders count="4">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>
+<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="medium"><color rgb="FF0C4A6E"/></top><bottom style="medium"><color rgb="FF0C4A6E"/></bottom><diagonal/></border>
+<border><left style="thin"><color rgb="FF93C5FD"/></left><right style="thin"><color rgb="FF93C5FD"/></right><top style="thin"><color rgb="FF93C5FD"/></top><bottom style="thin"><color rgb="FF93C5FD"/></bottom><diagonal/></border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="26">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>
+<xf numFmtId="0" fontId="2" fillId="3" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="8" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="5" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="6" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="7" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="9" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="5" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="6" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="7" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="7" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="8" fillId="9" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="164" fontId="2" fillId="3" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="5" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="6" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="10" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+      const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets>
+<sheet name="${xlsxXmlEsc(sheet1Name)}" sheetId="1" r:id="rId1"/>
+<sheet name="${xlsxXmlEsc(sheet2Name)}" sheetId="2" r:id="rId2"/>
+</sheets>
+<definedNames>
+<definedName name="_xlnm.Print_Titles" localSheetId="0">'${xlsxXmlEsc(sheet1Name)}'!$1:$4</definedName>
+<definedName name="_xlnm.Print_Titles" localSheetId="1">'${xlsxXmlEsc(sheet2Name)}'!$1:$3</definedName>
+</definedNames>
+<calcPr calcId="191029" fullCalcOnLoad="1"/>
+</workbook>`;
+
+      const wbRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+      const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+      return buildStoreZipBytes([
+        { name: '[Content_Types].xml', content: contentTypesXml },
+        { name: '_rels/.rels', content: rootRelsXml },
+        { name: 'xl/workbook.xml', content: workbookXml },
+        { name: 'xl/_rels/workbook.xml.rels', content: wbRelsXml },
+        { name: 'xl/styles.xml', content: stylesXml },
+        { name: 'xl/worksheets/sheet1.xml', content: s1Xml },
+        { name: 'xl/worksheets/sheet2.xml', content: s2Xml }
+      ]);
+    }
+
+    function exportPmExcel() {
+      const items = state.pmItems || [];
+      if (items.length === 0) {
+        alert('目前尚無 PM定檢項目資料可匯出，請稍候雲端資料載入完成！');
+        return;
+      }
+      const yr = Number(state.targetYear) || (new Date().getFullYear() - 1911);
+      const bytes = buildPmXlsxBytes(yr);
+      const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `尖山電機課_民國${yr}年_PM定檢萬年曆.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      showToast(`📊 已匯出民國 ${yr} 年正式 Excel 定檢報表 (.xlsx)`);
+    }
+
     function exportPmCsv() {
       if (!isAdminUser()) return;
-      const yr = String(state.targetYear);
-      const headers = ['PM編號', '檢修項目', '週期規則', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
-      const rows = (state.pmItems || []).map(p => {
-        const sch = (p.schedulesByYear && p.schedulesByYear[yr]) || {};
-        const comp = (p.completedAtByYear && p.completedAtByYear[yr]) || {};
-        return [p.code, `"${p.name}"`, `"${p.cycle}"`, ...Array.from({ length: 12 }, (_, i) => {
-          const m = String(i + 1);
-          const v = sch[m] || '';
-          const ts = comp[m] || '';
-          return v === 'O' && ts ? `"O (${ts})"` : v;
-        })].join(',');
+      const yr = Number(state.targetYear) || (new Date().getFullYear() - 1911);
+      const yKey = String(yr);
+      const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['項次', 'PM編號', '檢修項目', '週期規則', '納入?', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月', '應檢次數', '已完工', '年度狀態', '負責人', '備註'];
+      const rows = (state.pmItems || []).map((p, idx) => {
+        const inc = isPmIncluded(p, yr);
+        const sch = (p.schedulesByYear && p.schedulesByYear[yKey]) || {};
+        const comp = (p.completedAtByYear && p.completedAtByYear[yKey]) || {};
+        let rowTot = 0; let rowDone = 0;
+        const mCells = Array.from({ length: 12 }, (_, i) => {
+          const m = i + 1;
+          const mKey = String(m);
+          const v = sch[mKey] || sch[m] || '';
+          const ts = comp[mKey] || comp[m] || '';
+          const schedDate = getPmScheduledDateForMonth(p, yr, m);
+          const schedShort = schedDate ? schedDate.slice(5).replace('-', '/') : '';
+          if (v === 'O') { rowTot++; rowDone++; return csvEsc(ts ? `O (${ts})` : 'O'); }
+          if (v === 'V') { rowTot++; return csvEsc(schedShort ? `V (${schedShort})` : 'V'); }
+          return '';
+        });
+        const stLabel = rowTot === 0 ? (inc ? '依規未排' : '非本年') : (rowDone >= rowTot ? '完工' : '待辦');
+        return [idx + 1, csvEsc(p.code || ''), csvEsc(getPmPlainDisplayName(p, yr)), csvEsc(p.cycle || ''), inc ? 'Y' : 'N', ...mCells, rowTot, rowDone, csvEsc(stLabel), csvEsc(p.owner || ''), csvEsc(p.note || '')].join(',');
       });
       const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_${yr}年PM定檢萬年曆.csv`; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_民國${yr}年_PM定檢萬年曆.csv`; a.click();
     }
     function exportProcCsv() { if (!isAdminUser()) return; const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`; const headers = ['類別', '預算類別', 'WBS編號', '採購性質', '階段', '採購案名', '負責人', '廠商', '預估金額', '決標金額', 'PR單號', 'ERP單號', 'SAP單號', '驗收單號', '交貨日', '狀態', '核定層級', '備註']; const rows = (state.procurements || []).map(p => { const bt = detectProcBudgetType(p); return [p.type, bt === '未分類' ? '' : bt, csvEsc(p.wbs || ''), detectProcCategory(p), p.stage || '', csvEsc(p.title || ''), p.owner || '', csvEsc(p.vendor || ''), p.amount || 0, p.awardAmt || 0, p.reqNo || '', p.erp || '', p.sap || '', p.val || '', p.dueDate || '', p.status, p.level || '', csvEsc(p.note || '')].join(','); }); const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `尖山電機課_採購清冊_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); }
     function restoreJson(evt) {
@@ -5571,28 +6184,23 @@
       while (m > 12) { m -= 12; y += 1; }
       calYear = y;
       calMonth = m;
-      const rocYr = y - 1911;
-      if (rocYr >= 100 && rocYr <= 250 && rocYr !== state.targetYear) {
-        state.targetYear = rocYr;
-        ensureYearSchedules(rocYr);
-        const yrInput = document.getElementById('targetYearInput');
-        if (yrInput) yrInput.value = rocYr;
-      }
-      renderDashboard();
+      renderDashboardCalendar();
     }
 
     function goCalToday() {
       const now = new Date();
       calYear = now.getFullYear();
       calMonth = now.getMonth() + 1;
-      const rocYr = calYear - 1911;
-      if (rocYr >= 100 && rocYr <= 250 && rocYr !== state.targetYear) {
-        state.targetYear = rocYr;
-        ensureYearSchedules(rocYr);
-        const yrInput = document.getElementById('targetYearInput');
-        if (yrInput) yrInput.value = rocYr;
-      }
-      renderDashboard();
+      renderDashboardCalendar();
+    }
+
+    function jumpCalToYm(yearAd, month) {
+      const y = Number(yearAd);
+      const m = Number(month);
+      if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return;
+      calYear = y;
+      calMonth = m;
+      renderDashboardCalendar();
     }
 
     function collectMonthCalendarData(yearAd, month) {
@@ -5611,7 +6219,13 @@
       // 1. 本月 PM定檢項目（優先顯示於指定 scheduledDate，未指定則預設當月 1 號；支援點擊編輯日期/狀態/負責人/備註）
       const monthPmItems = [];
       (state.pmItems || []).forEach((it, idx) => {
-        const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
+        const hasStoredYearSch = Boolean(it.schedulesByYear && it.schedulesByYear[yKey]);
+        let sch = hasStoredYearSch ? it.schedulesByYear[yKey] : {};
+        if (!hasStoredYearSch && rocYear >= 100 && rocYear <= 250) {
+          const gen = {};
+          getPmMonths(it, rocYear).forEach(mo => { gen[String(mo)] = 'V'; });
+          sch = gen;
+        }
         const comp = (it.completedAtByYear && it.completedAtByYear[yKey]) || {};
         const v = sch[mKey] || sch[month] || '';
         const schedDate = getPmScheduledDateForMonth(it, rocYear, month);
@@ -5835,6 +6449,17 @@
       const titleEl = document.getElementById('calMonthTitle');
       if (titleEl) titleEl.textContent = `民國 ${rocYear} 年 ${calMonth} 月（${calYear}/${String(calMonth).padStart(2, '0')}）`;
 
+      const yearDiffEl = document.getElementById('calYearDiffBadge');
+      if (yearDiffEl) {
+        if (rocYear >= 100 && rocYear <= 250 && rocYear !== state.targetYear) {
+          yearDiffEl.innerHTML = `<button type="button" onclick="syncTargetYearToCal()" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold whitespace-nowrap transition-colors" title="左側目標民國年目前為民國 ${state.targetYear} 年（PM定檢與 KPI 顯示 ${state.targetYear} 年）；點擊可將全站 PM 年度同步切換為民國 ${rocYear} 年">PM 目前為 ${state.targetYear} 年 · 切至 ${rocYear} 年</button>`;
+          yearDiffEl.classList.remove('hidden');
+        } else {
+          yearDiffEl.classList.add('hidden');
+          yearDiffEl.innerHTML = '';
+        }
+      }
+
       const pmDoneCnt = monthPmItems.filter(x => x.status === 'O').length;
       const pmPendingCnt = monthPmItems.filter(x => x.status === 'V').length;
       const rtCnt = (state.routines || []).length;
@@ -5844,6 +6469,52 @@
       const procCnt = Object.values(byDate).reduce((a, arr) => a + arr.filter(x => x.kind === 'proc' || x.kind === 'proc_bid').length, 0);
       const statsEl = document.getElementById('calMonthStats');
       if (statsEl) statsEl.textContent = `本月彙整：PM ${monthPmItems.length} 項｜行政例行 ${rtCnt} 項｜採購 ${procCnt} 筆｜手動提醒 ${manualCnt} 則`;
+
+      // 若當月無手動提醒，但雲端其他月份已有提醒（如剛跨月／跨年），顯示精簡快速跳轉提示避免誤以為資料消失
+      const otherHintEl = document.getElementById('calOtherMonthsHint');
+      if (otherHintEl) {
+        const allManual = Array.isArray(state.calendarEvents) ? state.calendarEvents : [];
+        if (manualCnt === 0 && allManual.length > 0) {
+          const curYmKey = `${calYear}-${String(calMonth).padStart(2, '0')}`;
+          const monthCounts = {};
+          allManual.forEach(ev => {
+            const s = parseFlexibleDate(ev.date);
+            if (!s) return;
+            const rawE = parseFlexibleDate(ev.endDate);
+            const e = (rawE && rawE >= s) ? rawE : s;
+            let [sy, sm] = s.split('-').map(Number);
+            const [ey, em] = e.split('-').map(Number);
+            let guard = 0;
+            while ((sy < ey || (sy === ey && sm <= em)) && guard < 36) {
+              const key = `${sy}-${String(sm).padStart(2, '0')}`;
+              if (key !== curYmKey) {
+                if (!monthCounts[key]) monthCounts[key] = { y: sy, m: sm, cnt: 0 };
+                monthCounts[key].cnt += 1;
+              }
+              sm += 1;
+              if (sm > 12) { sm = 1; sy += 1; }
+              guard += 1;
+            }
+          });
+          const recentMonths = Object.values(monthCounts)
+            .sort((a, b) => (b.y - a.y) || (b.m - a.m))
+            .slice(0, 4);
+          if (recentMonths.length > 0) {
+            const btnsHtml = recentMonths.map(item => {
+              const rYr = item.y - 1911;
+              return `<button type="button" onclick="jumpCalToYm(${item.y}, ${item.m})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white hover:bg-sky-100 border border-sky-300 text-sky-800 text-[11px] font-bold transition-colors whitespace-nowrap">📅 民國 ${rYr} 年 ${item.m} 月 <span class="font-mono-num text-sky-600">(${item.cnt} 則)</span></button>`;
+            }).join('');
+            otherHintEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5 text-sky-900"><span class="font-bold text-[11px]">💡 本月尚無手動提醒（雲端共 ${allManual.length} 則紀錄，最近月份）：</span>${btnsHtml}</div>`;
+            otherHintEl.classList.remove('hidden');
+          } else {
+            otherHintEl.classList.add('hidden');
+            otherHintEl.innerHTML = '';
+          }
+        } else {
+          otherHintEl.classList.add('hidden');
+          otherHintEl.innerHTML = '';
+        }
+      }
 
       // 本月 PM定檢總覽帶（預設收合為單行摘要列，展開後可點擊直接編輯）
       const pmStrip = document.getElementById('calMonthPmStrip');
@@ -5856,7 +6527,7 @@
               ${monthPmItems.map(pm => {
                 const isO = pm.status === 'O';
                 const dayBadge = pm.scheduledDate ? pm.scheduledDate.slice(5).replace('-', '/') : '';
-                return `<button type="button" onclick="openPmScheduleModal(${pm.idx}, ${calMonth})" title="${escapeHtml(pm.code)} ${escapeHtml(pm.name)}${pm.scheduledDate ? '｜排程 ' + escapeHtml(pm.scheduledDate) : '｜未指定日期（預設1號）'}${pm.owner ? '｜負責人 ' + escapeHtml(pm.owner) : ''}${pm.note ? '｜備註 ' + escapeHtml(pm.note) : ''}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-colors ${isO ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'}">
+                return `<button type="button" onclick="openPmScheduleModal(${pm.idx}, ${calMonth}, ${rocYear})" title="${escapeHtml(pm.code)} ${escapeHtml(pm.name)}${pm.scheduledDate ? '｜排程 ' + escapeHtml(pm.scheduledDate) : '｜未指定日期（預設1號）'}${pm.owner ? '｜負責人 ' + escapeHtml(pm.owner) : ''}${pm.note ? '｜備註 ' + escapeHtml(pm.note) : ''}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-colors ${isO ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'}">
                   <span class="font-mono-num px-1 rounded ${isO ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'} text-[10px]">${pm.status}</span>
                   ${dayBadge ? `<span class="font-mono-num text-[10px] text-sky-700 bg-sky-50 px-1 rounded">${escapeHtml(dayBadge)}</span>` : ''}
                   <span class="truncate max-w-[190px]">${escapeHtml(pm.name)}</span>
@@ -5911,7 +6582,7 @@
             <div class="space-y-1 flex-1">
               ${visibleEvts.map(ev => {
                 if (ev.kind === 'pm') {
-                  return `<div onclick="event.stopPropagation(); openPmScheduleModal(${ev.pmIdx}, ${ev.pmMonth})" title="點擊編輯排程日期與狀態｜${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate hover:brightness-95 ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`;
+                  return `<div onclick="event.stopPropagation(); openPmScheduleModal(${ev.pmIdx}, ${ev.pmMonth}, ${rocYear})" title="點擊編輯排程日期與狀態｜${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate hover:brightness-95 ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`;
                 }
                 if (ev.kind === 'routine') {
                   return `<div onclick="event.stopPropagation(); openRtModal(${ev.rtIdx})" title="點擊修改行政例行執行日與內容｜${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate hover:brightness-95 ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`;
@@ -5980,6 +6651,7 @@
       const listEl = document.getElementById('calDayEventList');
       if (!listEl) return;
       const [yStr, mStr] = dateStr.split('-');
+      const modalRocYr = Number(yStr) - 1911;
       const { byDate } = collectMonthCalendarData(Number(yStr), Number(mStr));
       const evts = byDate[dateStr] || [];
       if (evts.length === 0) {
@@ -6017,7 +6689,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
               ${gcalSingleUrl ? `<a href="${escapeHtml(gcalSingleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-white/90 border border-blue-300 text-blue-700 text-[11px] font-bold hover:bg-white" title="加入個人 Google 日曆">📅</a>` : ''}
-              <button type="button" onclick="closeCalDayModal(); openPmScheduleModal(${ev.pmIdx}, ${ev.pmMonth})" class="px-2.5 py-1 rounded-lg bg-white/90 border border-current text-[11px] font-bold hover:bg-white shrink-0">✏️ 編輯排程</button>
+              <button type="button" onclick="closeCalDayModal(); openPmScheduleModal(${ev.pmIdx}, ${ev.pmMonth}, ${modalRocYr})" class="px-2.5 py-1 rounded-lg bg-white/90 border border-current text-[11px] font-bold hover:bg-white shrink-0">✏️ 編輯排程</button>
             </div>
           </div>`;
         }
@@ -6532,7 +7204,13 @@
       // 1. PM定檢項目
       if (kinds.pm !== false) {
         (state.pmItems || []).forEach((it, idx) => {
-          const sch = (it.schedulesByYear && it.schedulesByYear[yKey]) || {};
+          const hasStoredYearSch = Boolean(it.schedulesByYear && it.schedulesByYear[yKey]);
+          let sch = hasStoredYearSch ? it.schedulesByYear[yKey] : {};
+          if (!hasStoredYearSch && rocYear >= 100 && rocYear <= 250) {
+            const gen = {};
+            getPmMonths(it, rocYear).forEach(mo => { gen[String(mo)] = 'V'; });
+            sch = gen;
+          }
           const comp = (it.completedAtByYear && it.completedAtByYear[yKey]) || {};
           const v = sch[mKey] || sch[month] || '';
           const schedDate = getPmScheduledDateForMonth(it, rocYear, month);
