@@ -152,7 +152,7 @@
           <img src="favicon.svg" alt="尖山電機課圖示" class="w-9 h-9 rounded-xl shadow shrink-0" />
           <div class="sb-hide min-w-0">
             <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-            <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.26</span></div>
+            <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.27</span></div>
           </div>
         </div>
         <button type="button" id="sidebarToggleBtn" onclick="toggleDesktopSidebar()" class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-500 hover:text-sky-700 border border-slate-200 text-xs font-bold shrink-0 transition-colors" title="收合側邊欄（釋放更多寬度）">«</button>
@@ -438,6 +438,7 @@
         <div onclick="togglePmRoutinesPanel()" class="px-4 py-2 bg-amber-50/75 hover:bg-amber-50 cursor-pointer flex flex-wrap justify-between items-center gap-2 transition-colors select-none">
           <div class="flex flex-wrap items-center gap-1.5 min-w-0">
             <span class="text-xs sm:text-sm font-bold text-amber-950 whitespace-nowrap">📋 每月固定行政例行作業</span>
+            <span id="rtMonthBadge" class="px-1.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 font-mono-num text-[10px] font-bold whitespace-nowrap" title="狀態依月份獨立記錄，每月 1 日自動重置為待辦">本月 · 每月自動重置</span>
             <span id="rtCountBadge" class="px-1.5 py-0.5 rounded-full bg-white border border-amber-200 text-amber-900 font-mono-num text-[10px] font-bold whitespace-nowrap">0 項</span>
             <span id="rtPendingBadge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-mono-num text-[10px] font-bold whitespace-nowrap">待辦 0</span>
             <span id="rtDoneBadge" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono-num text-[10px] font-bold whitespace-nowrap">完成 0</span>
@@ -3535,19 +3536,68 @@
       }, `🗑️ 已刪除 PM項目 ${it.code}`);
     }
 
-    async function toggleRt(idx) {
+    // --- 每月固定行政例行作業：依月份 (YYYY-MM) 獨立記錄狀態，每月 1 號自動重置為「待辦」並保留過往月份歷史 ---
+    let currentRtModalYm = '';
+    function getCurrentYmStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+    function formatYmRocLabel(ymStr) {
+      const m = String(ymStr || '').match(/^(\d{4})-(\d{2})$/);
+      if (!m) return '';
+      return `民國 ${Number(m[1]) - 1911} 年 ${Number(m[2])} 月`;
+    }
+    function getRtStatusForYm(r, ymStr) {
+      const ym = ymStr || getCurrentYmStr();
+      if (!r) return '待辦';
+      if (r.statusByMonth && Object.prototype.hasOwnProperty.call(r.statusByMonth, ym)) {
+        return r.statusByMonth[ym] === '完成' ? '完成' : '待辦';
+      }
+      if (r.statusMonth) {
+        return (r.statusMonth === ym && r.status === '完成') ? '完成' : '待辦';
+      }
+      // 舊版尚未記錄月份欄位之資料：僅 2026-12 保留原「完成」狀態，2027-01 起每月自動歸零為「待辦」
+      if (ym === '2026-12' && r.status === '完成') return '完成';
+      return '待辦';
+    }
+    function getRtCompletedAtForYm(r, ymStr) {
+      const ym = ymStr || getCurrentYmStr();
+      if (!r || !r.completedAtByMonth) return '';
+      return String(r.completedAtByMonth[ym] || '');
+    }
+
+    async function toggleRt(idx, ymOpt) {
       if (!state.routines || !state.routines[idx]) return;
       const r = state.routines[idx];
+      const curYm = getCurrentYmStr();
+      const targetYm = (ymOpt && /^\d{4}-\d{2}$/.test(ymOpt)) ? ymOpt : curYm;
       const beforeData = cleanForFirestore(r);
-      const nextStatus = r.status === '完成' ? '待辦' : '完成';
-      const updated = { ...r, status: nextStatus };
+      const curStatus = getRtStatusForYm(r, targetYm);
+      const nextStatus = curStatus === '完成' ? '待辦' : '完成';
+      const statusByMonth = { ...(r.statusByMonth || {}) };
+      const completedAtByMonth = { ...(r.completedAtByMonth || {}) };
+      if (!r.statusByMonth && !r.statusMonth && r.status === '完成' && targetYm !== '2026-12') {
+        statusByMonth['2026-12'] = '完成';
+      }
+      statusByMonth[targetYm] = nextStatus;
+      const nowTs = nextStatus === '完成' ? formatPmTimestamp() : '';
+      if (nextStatus === '完成') completedAtByMonth[targetYm] = nowTs;
+      else delete completedAtByMonth[targetYm];
+      const updated = {
+        ...r,
+        statusByMonth,
+        completedAtByMonth,
+        status: targetYm === curYm ? nextStatus : getRtStatusForYm({ ...r, statusByMonth }, curYm),
+        statusMonth: curYm
+      };
       const docId = r._id || genDocId('rt');
+      const ymLabel = formatYmRocLabel(targetYm) || targetYm;
       await saveSharedDoc('pm_routines', docId, updated, {
         pageName: 'PM定檢萬年曆',
         action: 'update',
-        summary: `切換行政例行作業「${r.name}」狀態：${r.status || '待辦'} → ${nextStatus}`,
+        summary: `切換行政例行作業「${r.name}」(${ymLabel}) 狀態：${curStatus} → ${nextStatus}`,
         beforeData
-      }, '行政例行作業已更新');
+      }, `${nextStatus === '完成' ? '✅' : '↩️'} ${ymLabel}「${r.name}」已設為${nextStatus}`);
     }
 
     function closeRtModal() {
@@ -3555,10 +3605,15 @@
       if (modal) modal.classList.add('hidden');
     }
 
-    function openRtModal(idx = -1) {
+    function openRtModal(idx = -1, ymOpt = '') {
       const isEdit = idx >= 0;
       const list = state.routines || [];
-      document.getElementById('rtModalTitle').textContent = isEdit ? '✏️ 編輯每月行政例行作業' : '📋 新增每月行政例行作業';
+      const curYm = getCurrentYmStr();
+      currentRtModalYm = (ymOpt && /^\d{4}-\d{2}$/.test(ymOpt)) ? ymOpt : curYm;
+      const ymLabel = formatYmRocLabel(currentRtModalYm);
+      document.getElementById('rtModalTitle').textContent = isEdit
+        ? `✏️ 編輯每月行政例行作業（${ymLabel}）`
+        : '📋 新增每月行政例行作業';
       document.getElementById('editRtIdx').value = idx;
       const r = isEdit
         ? list[idx]
@@ -3568,7 +3623,7 @@
       const execDayEl = document.getElementById('nRtExecDay');
       if (execDayEl) execDayEl.value = Math.min(31, Math.max(1, Number(r.execDay) || 1));
       document.getElementById('nRtName').value = r.name || '';
-      document.getElementById('nRtStatus').value = r.status === '完成' ? '完成' : '待辦';
+      document.getElementById('nRtStatus').value = isEdit ? getRtStatusForYm(r, currentRtModalYm) : '待辦';
       document.getElementById('nRtPath').value = r.path || '';
       const modal = document.getElementById('rtModal');
       modal.classList.remove('hidden');
@@ -3586,19 +3641,37 @@
       const execDayRaw = Number((document.getElementById('nRtExecDay') || {}).value);
       const execDay = Number.isFinite(execDayRaw) ? Math.min(31, Math.max(1, Math.round(execDayRaw))) : 1;
       const docId = (prev && prev._id) ? prev._id : genDocId('rt');
+      const curYm = getCurrentYmStr();
+      const targetYm = (currentRtModalYm && /^\d{4}-\d{2}$/.test(currentRtModalYm)) ? currentRtModalYm : curYm;
+      const chosenStatus = document.getElementById('nRtStatus').value === '完成' ? '完成' : '待辦';
+      const statusByMonth = { ...((prev && prev.statusByMonth) || {}) };
+      const completedAtByMonth = { ...((prev && prev.completedAtByMonth) || {}) };
+      if (prev && !prev.statusByMonth && !prev.statusMonth && prev.status === '完成' && targetYm !== '2026-12') {
+        statusByMonth['2026-12'] = '完成';
+      }
+      statusByMonth[targetYm] = chosenStatus;
+      if (chosenStatus === '完成') {
+        if (!completedAtByMonth[targetYm]) completedAtByMonth[targetYm] = formatPmTimestamp();
+      } else {
+        delete completedAtByMonth[targetYm];
+      }
+      const curMonthStatus = targetYm === curYm ? chosenStatus : getRtStatusForYm({ ...(prev || {}), statusByMonth }, curYm);
       const item = {
         seq: seqRaw || String(idx >= 0 ? (idx + 1) : ((state.routines || []).length + 1)),
         order: prev && prev.order != null ? prev.order : (state.routines || []).length,
         dueDay,
         execDay,
         name,
-        status: document.getElementById('nRtStatus').value === '完成' ? '完成' : '待辦',
+        status: curMonthStatus,
+        statusMonth: curYm,
+        statusByMonth,
+        completedAtByMonth,
         path: document.getElementById('nRtPath').value.trim()
       };
       const ok = await saveSharedDoc('pm_routines', docId, item, {
         pageName: 'PM定檢萬年曆',
         action: prev ? 'update' : 'create',
-        summary: `${prev ? '修改' : '新增'}每月行政例行作業「${name}」(每月 ${execDay} 號)`,
+        summary: `${prev ? '修改' : '新增'}每月行政例行作業「${name}」(每月 ${execDay} 號｜${formatYmRocLabel(targetYm)}：${chosenStatus})`,
         beforeData
       }, prev ? '✅ 已更新每月行政例行作業' : '✅ 已新增每月行政例行作業');
       if (ok) {
@@ -4007,16 +4080,18 @@
       // --- 組裝 Sheet 2：每月固定行政例行作業（6 欄：A..F） ---
       const s2Rows = [];
       const s2Merges = [];
-      const rtDoneCnt = routines.filter(r => r.status === '完成').length;
+      const curYm = getCurrentYmStr();
+      const curYmRoc = formatYmRocLabel(curYm);
+      const rtDoneCnt = routines.filter(r => getRtStatusForYm(r, curYm) === '完成').length;
       const rtPendingCnt = routines.length - rtDoneCnt;
       pushMergedRow(s2Rows, s2Merges, 1, 30, [
         { c1: 1, c2: 6, text: `台灣電力公司 尖山發電廠電機課 — 每月固定行政例行作業清冊（共 ${routines.length} 項）`, style: 1 }
       ]);
       pushMergedRow(s2Rows, s2Merges, 2, 22, [
-        { c1: 1, c2: 4, text: `本月進度：已完成 ${rtDoneCnt} 項｜待辦 ${rtPendingCnt} 項`, style: 2 },
+        { c1: 1, c2: 4, text: `${curYmRoc} 進度（每月自動重置）：已完成 ${rtDoneCnt} 項｜待辦 ${rtPendingCnt} 項`, style: 2 },
         { c1: 5, c2: 6, text: `匯出時間：${exportDateStr}`, style: 2 }
       ]);
-      const s2Headers = ['項次', '期限說明', '月曆執行日', '作業名稱', '目前狀態', '備註與路徑'];
+      const s2Headers = ['項次', '期限說明', '月曆執行日', '作業名稱', '本月狀態', '備註與路徑'];
       s2Rows.push(`<row r="3" ht="25" customHeight="1">${s2Headers.map((h, i) => xlsxStrCell(i + 1, 3, h, 8)).join('')}</row>`);
       routines.forEach((r, idx) => {
         const rIdx = 4 + idx;
@@ -4024,16 +4099,19 @@
         const cCenter = isZebra ? 10 : 9;
         const cLeft = isZebra ? 12 : 11;
         const execDay = Math.min(31, Math.max(1, Number(r.execDay) || 1));
-        const isDone = r.status === '完成';
+        const st = getRtStatusForYm(r, curYm);
+        const rtTs = getRtCompletedAtForYm(r, curYm);
+        const isDone = st === '完成';
+        const stText = isDone ? (rtTs ? `✓ 完成\n${rtTs}` : '✓ 完成') : '⏳ 待辦';
         const cells = [
           xlsxStrCell(1, rIdx, String(r.seq != null ? r.seq : (idx + 1)), cCenter),
           xlsxStrCell(2, rIdx, String(r.dueDay || ''), cCenter),
           xlsxStrCell(3, rIdx, `每月 ${execDay} 號`, 25),
           xlsxStrCell(4, rIdx, String(r.name || ''), cLeft),
-          xlsxStrCell(5, rIdx, isDone ? '✓ 完成' : '⏳ 待辦', isDone ? 15 : 16),
+          xlsxStrCell(5, rIdx, stText, isDone ? 15 : 16),
           xlsxStrCell(6, rIdx, String(r.path || ''), cLeft)
         ];
-        s2Rows.push(`<row r="${rIdx}" ht="26" customHeight="1">${cells.join('')}</row>`);
+        s2Rows.push(`<row r="${rIdx}" ht="${isDone && rtTs ? 30 : 26}" customHeight="1">${cells.join('')}</row>`);
       });
       const s2LastRow = Math.max(3, 3 + routines.length);
       const s2ColWidths = [8, 18, 14, 38, 13, 50];
@@ -6278,20 +6356,24 @@
         }
       });
 
-      // 2. 每月固定行政例行作業（青綠色標籤，預設每月 1 號，支援點擊修改執行日與內容）
+      // 2. 每月固定行政例行作業（依各月份獨立狀態，每月自動重置；支援點擊修改執行日與當月狀態）
+      const calYmStr = `${yearAd}-${String(month).padStart(2, '0')}`;
       (state.routines || []).forEach((r, rtIdx) => {
         const execDay = Math.min(daysInMonth, Math.max(1, Number(r.execDay) || 1));
         const dStr = formatDateYmd(yearAd, month, execDay);
-        const isDone = r.status === '完成';
+        const rtStatus = getRtStatusForYm(r, calYmStr);
+        const rtTs = getRtCompletedAtForYm(r, calYmStr);
+        const isDone = rtStatus === '完成';
         pushEvt(dStr, {
           kind: 'routine',
           rtIdx,
+          rtYm: calYmStr,
           badge: isDone
             ? 'bg-teal-50 text-teal-800 border-teal-200'
             : 'bg-teal-100 text-teal-900 border-teal-300',
-          icon: '📋',
+          icon: isDone ? '✅' : '📋',
           label: `行政例行：${r.name || ''}`,
-          sub: `期限：${r.dueDay || '每月'}｜月曆日：每月 ${execDay} 號｜狀態：${r.status || '待辦'}${r.path ? '｜' + r.path : ''}`
+          sub: `期限：${r.dueDay || '每月'}｜月曆日：每月 ${execDay} 號｜狀態：${rtStatus}${isDone && rtTs ? ' (' + rtTs + ')' : ''}${r.path ? '｜' + r.path : ''}`
         });
       });
 
@@ -6585,7 +6667,7 @@
                   return `<div onclick="event.stopPropagation(); openPmScheduleModal(${ev.pmIdx}, ${ev.pmMonth}, ${rocYear})" title="點擊編輯排程日期與狀態｜${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate hover:brightness-95 ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`;
                 }
                 if (ev.kind === 'routine') {
-                  return `<div onclick="event.stopPropagation(); openRtModal(${ev.rtIdx})" title="點擊修改行政例行執行日與內容｜${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate hover:brightness-95 ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`;
+                  return `<div onclick="event.stopPropagation(); openRtModal(${ev.rtIdx}, '${escapeHtml(ev.rtYm || '')}')" title="點擊修改行政例行執行日與當月狀態｜${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate hover:brightness-95 ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`;
                 }
                 return `<div title="${escapeHtml(ev.label)}${ev.sub ? ' — ' + escapeHtml(ev.sub) : ''}" class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight truncate ${ev.badge}">${ev.icon} ${escapeHtml(ev.label)}</div>`;
               }).join('')}
@@ -6702,7 +6784,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
               ${gcalSingleUrl ? `<a href="${escapeHtml(gcalSingleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-white/90 border border-blue-300 text-blue-700 text-[11px] font-bold hover:bg-white" title="加入個人 Google 日曆">📅</a>` : ''}
-              <button type="button" onclick="closeCalDayModal(); openRtModal(${ev.rtIdx})" class="px-2.5 py-1 rounded-lg bg-white/90 border border-teal-400 text-teal-900 text-[11px] font-bold hover:bg-white shrink-0">✏️ 修改日期</button>
+              <button type="button" onclick="closeCalDayModal(); openRtModal(${ev.rtIdx}, '${escapeHtml(ev.rtYm || '')}')" class="px-2.5 py-1 rounded-lg bg-white/90 border border-teal-400 text-teal-900 text-[11px] font-bold hover:bg-white shrink-0">✏️ 修改／狀態</button>
             </div>
           </div>`;
         }
@@ -7248,13 +7330,15 @@
 
       // 2. 每月固定行政例行作業
       if (kinds.routine !== false) {
+        const gcalYmStr = `${yearAd}-${String(month).padStart(2, '0')}`;
         (state.routines || []).forEach((r, idx) => {
           const execDay = Math.min(daysInMonth, Math.max(1, Number(r.execDay) || 1));
           const dStr = formatDateYmd(yearAd, month, execDay);
+          const rtStatus = getRtStatusForYm(r, gcalYmStr);
           const descLines = [
             `類別：每月固定行政例行作業`,
             `期限：${r.dueDay || '每月'}`,
-            `狀態：${r.status || '待辦'}`,
+            `狀態：${rtStatus}`,
             r.path ? `路徑／說明：${r.path}` : ''
           ].filter(Boolean);
           out.push({
@@ -7688,12 +7772,18 @@
       document.getElementById('pmYearDisplay').textContent = yr;
       document.getElementById('pmParityDisplay').textContent = (yr % 2 === 1) ? '單數年' : '雙數年';
       const kw = document.getElementById('pmSearch').value.toLowerCase();
+      const nowDate = new Date();
+      const nowMonth = nowDate.getMonth() + 1;
+      const nowRocYear = nowDate.getFullYear() - 1911;
+      const curYm = `${nowDate.getFullYear()}-${String(nowMonth).padStart(2, '0')}`;
       const rtList = state.routines || [];
-      const rtDoneCnt = rtList.filter(r => r.status === '完成').length;
+      const rtDoneCnt = rtList.filter(r => getRtStatusForYm(r, curYm) === '完成').length;
       const rtPendingCnt = rtList.length - rtDoneCnt;
+      const rtMonthEl = document.getElementById('rtMonthBadge');
       const rtCountEl = document.getElementById('rtCountBadge');
       const rtPendingEl = document.getElementById('rtPendingBadge');
       const rtDoneEl = document.getElementById('rtDoneBadge');
+      if (rtMonthEl) rtMonthEl.textContent = `${nowRocYear}年${nowMonth}月 · 每月自動重置`;
       if (rtCountEl) rtCountEl.textContent = `${rtList.length} 項`;
       if (rtPendingEl) {
         rtPendingEl.textContent = `待辦 ${rtPendingCnt}`;
@@ -7708,11 +7798,11 @@
         ? `<tr><td colspan="6" class="py-4 text-center text-xs text-slate-400">尚無每月固定行政例行作業，請點選右上角「+ 新增例行」建立</td></tr>`
         : rtList.map((r, i) => {
             const execDay = Math.min(31, Math.max(1, Number(r.execDay) || 1));
-            return `<tr><td class="py-2 px-3 text-slate-500 font-mono-num">${escapeHtml(r.seq != null ? r.seq : (i + 1))}</td><td class="py-2 px-3 font-mono-num font-bold text-amber-700">${escapeHtml(r.dueDay || '')}<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[10px]">月曆 ${execDay} 號</span></td><td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(r.name || '')}</td><td class="py-2 px-3 text-center"><button type="button" onclick="toggleRt(${i})" class="px-2.5 py-0.5 rounded-full font-bold text-[11px] ${r.status === '完成' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm' : 'bg-slate-100 text-slate-600 border border-slate-300'}">${escapeHtml(r.status || '待辦')}</button></td><td class="py-2 px-3 text-xs text-slate-500 truncate max-w-[250px]" title="${escapeHtml(r.path || '')}">${escapeHtml(r.path || '')}</td><td class="py-2 px-3 text-right whitespace-nowrap space-x-2 text-[11px]"><button type="button" onclick="openRtModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delRtItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`;
+            const st = getRtStatusForYm(r, curYm);
+            const rtTs = getRtCompletedAtForYm(r, curYm);
+            const isDone = st === '完成';
+            return `<tr><td class="py-2 px-3 text-slate-500 font-mono-num">${escapeHtml(r.seq != null ? r.seq : (i + 1))}</td><td class="py-2 px-3 font-mono-num font-bold text-amber-700">${escapeHtml(r.dueDay || '')}<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[10px]">月曆 ${execDay} 號</span></td><td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(r.name || '')}</td><td class="py-2 px-3 text-center"><div class="inline-flex flex-col items-center"><button type="button" onclick="toggleRt(${i})" title="${isDone ? '點擊切回本月待辦' : '點擊標記本月完成（次月 1 號將自動重置為待辦）'}" class="px-2.5 py-0.5 rounded-full font-bold text-[11px] ${isDone ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm' : 'bg-slate-100 text-slate-600 border border-slate-300 hover:bg-amber-50 hover:border-amber-300'}">${escapeHtml(st)}</button>${isDone && rtTs ? `<span class="text-[9px] font-mono-num text-emerald-700 mt-0.5">${escapeHtml(rtTs)}</span>` : ''}</div></td><td class="py-2 px-3 text-xs text-slate-500 truncate max-w-[250px]" title="${escapeHtml(r.path || '')}">${escapeHtml(r.path || '')}</td><td class="py-2 px-3 text-right whitespace-nowrap space-x-2 text-[11px]"><button type="button" onclick="openRtModal(${i})" class="text-sky-600 font-bold hover:underline">編輯</button><button type="button" onclick="delRtItem(${i})" class="text-rose-600 font-bold hover:underline">刪除</button></td></tr>`;
           }).join('');
-      const nowDate = new Date();
-      const nowMonth = nowDate.getMonth() + 1;
-      const nowRocYear = nowDate.getFullYear() - 1911;
       const focusMonth = pmMonthFilter ? Number(pmMonthFilter) : (yr === nowRocYear ? nowMonth : 0);
       for (let m = 1; m <= 12; m++) {
         const th = document.getElementById('pmMonthTh-' + m);
