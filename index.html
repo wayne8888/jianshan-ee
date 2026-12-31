@@ -123,7 +123,7 @@
         <img src="favicon.svg" alt="尖山電機課圖示" class="w-10 h-10 rounded-xl shadow shrink-0" />
         <div class="min-w-0">
           <div class="text-[11px] font-bold text-sky-700 tracking-wider">TAIPOWER JIANSHAN</div>
-          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.20</span></div>
+          <div class="text-sm font-bold text-slate-900 leading-snug">電機課維運及管理平台<span id="appVersionBadge" class="text-[10px] font-mono-num font-normal text-slate-400 ml-1 align-baseline">v8.21</span></div>
         </div>
       </div>
       <div id="targetYearBox" class="hidden">
@@ -268,61 +268,63 @@
     </section>
 
     <!-- TAB 1.2: 📓 電機課工作日誌（全課即時協作，經典 Word 紙張排版） -->
-    <section id="tab-worklog" class="hidden tab-panel space-y-4">
+    <section id="tab-worklog" class="hidden tab-panel space-y-2.5">
       <!-- 逾期滿三年待歸檔黃色提醒橫幅（由程式自動比對系統民國年動態顯示） -->
-      <div id="worklogArchiveBanner" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-400 p-4 shadow-sm space-y-2.5"></div>
+      <div id="worklogArchiveBanner" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-400 p-3 shadow-sm space-y-2"></div>
 
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-        <div class="flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-base font-bold text-slate-900">📓 電機課工作日誌（全課即時協作）</h2>
-              <span id="worklogCountBadge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 font-mono-num text-xs font-bold">共 0 天</span>
-            </div>
-            <p class="text-[11px] text-slate-500 mt-1">像 Google 文件一樣支援多人即時共同編輯：邊打字邊自動同步、即時看見其他同仁正在輸入的內容與位置（不中斷打字、不互相覆蓋），亦可點「➕ 追加一筆」快速寫入單筆工項</p>
+      <!-- 精簡頂部控制列（2 行緊湊排版＋常用符號／代碼可收合抽屜，保留最大日誌閱讀空間） -->
+      <div class="bg-white rounded-xl px-3.5 py-2 sm:px-4 sm:py-2.5 border border-slate-200 shadow-sm space-y-2">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+            <h2 class="text-sm sm:text-[15px] font-bold text-slate-900 whitespace-nowrap" title="像 Google 文件一樣支援多人即時共同編輯：邊打字邊自動同步、不中斷打字、不互相覆蓋，亦可點「➕ 追加一筆」快速寫入單筆工項">📓 電機課工作日誌</h2>
+            <span id="worklogCountBadge" class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 font-mono-num text-[11px] font-bold whitespace-nowrap">共 0 天</span>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openTodayWorkLog()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">➕ 填寫／編輯今日日誌</button>
-            <button type="button" onclick="openNewWorkLogInline()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs" title="預設帶入明日（或下一個未建立的未來日期），可自由預編明日／未來任意日期或補填過往日期">📅 預編／補填指定日期</button>
-            <button type="button" id="worklogBatchColorBtn" data-admin-only="true" onclick="batchAutoColorLegacyWorkLogs()" class="hidden px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-2xs" title="將所有尚未儲存色碼之舊純文字日誌依 5 大分類規則自動套色並永久寫入 Firestore">🎨 舊日誌批次寫入色碼</button>
-            <button type="button" id="worklogExportDocBtn" onclick="exportWorkLogsDoc()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 text-xs font-bold shadow-2xs">📄 匯出目前篩選年份 Word 檔 (.doc)</button>
-          </div>
-        </div>
-
-        <!-- 常用工程符號與工項代碼速查（一鍵複製，完整保留並嚴格對齊 5 大顏色規範） -->
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-[11px]">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="font-bold text-slate-600 mr-1">⚡ 常用符號（點擊複製）：</span>
-            <button type="button" onclick="copyText('ϕ')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">ϕ</button>
-            <button type="button" onclick="copyText('μ')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">μ</button>
-            <button type="button" onclick="copyText('Ω')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">Ω</button>
-            <button type="button" onclick="copyText('ψ')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">ψ</button>
-            <button type="button" onclick="copyText('℃')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">℃</button>
-            <button type="button" onclick="copyText('％')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">％</button>
-            <button type="button" onclick="copyText('mm²')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">mm²</button>
-            <button type="button" onclick="copyText('kg/cm²')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">kg/cm²</button>
-            <button type="button" onclick="copyText('100+MΩ')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">100+MΩ</button>
-            <button type="button" onclick="copyText('Y-Δ')" class="px-2 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">Y-Δ</button>
-            <button type="button" onclick="copyText('■重要')" class="px-2 py-0.5 rounded bg-white hover:bg-red-50 border border-red-200 font-bold" style="color:#FF0000;" title="紅色 #FF0000（重要、資產、盤點、財產、領料）">■重要</button>
-            <button type="button" onclick="copyText('■大修')" class="px-2 py-0.5 rounded bg-white hover:bg-blue-50 border border-blue-200 font-bold" style="color:#0000FF;" title="藍色 #0000FF（大修排程、歲修、吊掛、聯軸器、發電機、激磁機）">■大修</button>
-            <button type="button" onclick="copyText('■檢修')" class="px-2 py-0.5 rounded bg-white hover:bg-amber-50 border border-amber-300 font-bold" style="color:#996633;" title="棕色 #996633（檢修、搶修、泵、閥、攔汙閘、淨油機、空壓機、配合、拆除、復電）">■檢修</button>
-            <button type="button" onclick="copyText('■定檢')" class="px-2 py-0.5 rounded bg-white hover:bg-fuchsia-50 border border-fuchsia-300 font-bold" style="color:#660033;" title="紫紅色 #660033（PM定檢、內檢、保養、週/月/季/年/點檢、69KV、GIS、CB、MTR、絕緣油）">■定檢</button>
-            <button type="button" onclick="copyText('■會議')" class="px-2 py-0.5 rounded bg-white hover:bg-emerald-50 border border-emerald-300 font-bold" style="color:#336600;" title="深綠色 #336600（會議、開會、協調、會勘、教育訓練、講習）">■會議</button>
-          </div>
-          <div class="text-slate-500 leading-relaxed">
-            <b class="text-slate-700">📌 工項代碼：</b>1X差假｜2X檢修噪音｜3X檢修｜4X檢修高空｜5X高空｜6X風機｜7X其他｜8X定檢噪音｜9X定檢　｜　<b class="text-amber-800">🔊 海泵 90 分貝 3h</b>　｜　<button type="button" onclick="switchTab('memo')" class="text-sky-700 font-bold hover:underline">📝 前往「備忘錄看板」查閱完整注意事項 →</button>
+            <button type="button" onclick="openTodayWorkLog()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-2xs whitespace-nowrap" title="填寫或編輯今日工作日誌（多人即時共同編輯）">➕ 今日日誌</button>
+            <button type="button" onclick="openNewWorkLogInline()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs whitespace-nowrap" title="預設帶入明日（或下一個未建立的未來日期），可自由預編明日／未來任意日期或補填過往日期">📅 預編／補填</button>
+            <button type="button" id="worklogBatchColorBtn" data-admin-only="true" onclick="batchAutoColorLegacyWorkLogs()" class="hidden px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-2xs whitespace-nowrap" title="將所有尚未儲存色碼之舊純文字日誌依 5 大分類規則自動套色並永久寫入 Firestore">🎨 批次套色</button>
+            <button type="button" id="worklogExportDocBtn" onclick="exportWorkLogsDoc()" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 text-xs font-bold shadow-2xs whitespace-nowrap" title="匯出目前篩選年份 Word 檔 (.doc)">📄 匯出 Word</button>
           </div>
         </div>
 
-        <!-- 搜尋與純民國年份篩選列 -->
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-          <input type="text" id="worklogSearch" oninput="renderWorkLogs(true)" placeholder="🔍 搜尋日期、同仁姓名、機組或工作內容（如：#8、避雷器、GIS）..." class="flex-1 min-w-[220px] bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-xs focus:outline-none focus:border-sky-500">
-          <select id="worklogYearFilter" onchange="onWorkLogYearChange()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 bg-white">
+        <!-- 搜尋與純民國年份篩選列＋符號／代碼收合開關 -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input type="text" id="worklogSearch" oninput="renderWorkLogs(true)" placeholder="🔍 搜尋日期、同仁、機組或工作內容（如：#8、避雷器、GIS）..." class="flex-1 min-w-[180px] bg-slate-50 border border-slate-300 rounded-lg px-3 py-1 text-xs focus:outline-none focus:border-sky-500">
+          <select id="worklogYearFilter" onchange="onWorkLogYearChange()" class="border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-700 bg-white">
             <option value="">全部年份</option>
           </select>
-          <button type="button" id="worklogShowAllBtn" onclick="toggleWorkLogShowAll()" class="hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200">🔽 顯示全部</button>
+          <button type="button" id="worklogShowAllBtn" onclick="toggleWorkLogShowAll()" class="hidden px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 whitespace-nowrap">🔽 顯示全部</button>
+          <button type="button" id="worklogToolsToggleBtn" onclick="toggleWorkLogToolsBar()" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 whitespace-nowrap" title="展開或收合常用工程符號、5 大分類色票與工項代碼速查">⚡ 符號／代碼 ▾</button>
+        </div>
+
+        <!-- 常用工程符號與工項代碼速查（預設收合，點上方「⚡ 符號／代碼」展開，一鍵複製並對齊 5 大顏色規範） -->
+        <div id="worklogToolsBar" class="hidden p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 text-[11px]">
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="font-bold text-slate-600 mr-0.5">⚡ 符號（點擊複製）：</span>
+            <button type="button" onclick="copyText('ϕ')" class="px-1.5 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">ϕ</button>
+            <button type="button" onclick="copyText('μ')" class="px-1.5 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">μ</button>
+            <button type="button" onclick="copyText('Ω')" class="px-1.5 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">Ω</button>
+            <button type="button" onclick="copyText('ψ')" class="px-1.5 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">ψ</button>
+            <button type="button" onclick="copyText('℃')" class="px-1.5 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">℃</button>
+            <button type="button" onclick="copyText('％')" class="px-1.5 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">％</button>
+            <button type="button" onclick="copyText('mm²')" class="px-1.5 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">mm²</button>
+            <button type="button" onclick="copyText('kg/cm²')" class="px-1.5 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">kg/cm²</button>
+            <button type="button" onclick="copyText('100+MΩ')" class="px-1.5 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">100+MΩ</button>
+            <button type="button" onclick="copyText('Y-Δ')" class="px-1.5 py-0.5 rounded bg-white hover:bg-sky-50 border border-slate-200 font-mono-num font-bold text-slate-700">Y-Δ</button>
+            <button type="button" onclick="copyText('■重要')" class="px-1.5 py-0.5 rounded bg-white hover:bg-red-50 border border-red-200 font-bold" style="color:#FF0000;" title="紅色 #FF0000（重要、資產、盤點、財產、領料）">■重要</button>
+            <button type="button" onclick="copyText('■大修')" class="px-1.5 py-0.5 rounded bg-white hover:bg-blue-50 border border-blue-200 font-bold" style="color:#0000FF;" title="藍色 #0000FF（大修排程、歲修、吊掛、聯軸器、發電機、激磁機）">■大修</button>
+            <button type="button" onclick="copyText('■檢修')" class="px-1.5 py-0.5 rounded bg-white hover:bg-amber-50 border border-amber-300 font-bold" style="color:#996633;" title="棕色 #996633（檢修、搶修、泵、閥、攔汙閘、淨油機、空壓機、配合、拆除、復電）">■檢修</button>
+            <button type="button" onclick="copyText('■定檢')" class="px-1.5 py-0.5 rounded bg-white hover:bg-fuchsia-50 border border-fuchsia-300 font-bold" style="color:#660033;" title="紫紅色 #660033（PM定檢、內檢、保養、週/月/季/年/點檢、69KV、GIS、CB、MTR、絕緣油）">■定檢</button>
+            <button type="button" onclick="copyText('■會議')" class="px-1.5 py-0.5 rounded bg-white hover:bg-emerald-50 border border-emerald-300 font-bold" style="color:#336600;" title="深綠色 #336600（會議、開會、協調、會勘、教育訓練、講習）">■會議</button>
+          </div>
+          <div class="text-slate-500 leading-relaxed">
+            <b class="text-slate-700">📌 工項代碼：</b>1X差假｜2X檢修噪音｜3X檢修｜4X檢修高空｜5X高空｜6X風機｜7X其他｜8X定檢噪音｜9X定檢　｜　<b class="text-amber-800">🔊 海泵 90 分貝 3h</b>　｜　<button type="button" onclick="switchTab('memo')" class="text-sky-700 font-bold hover:underline">📝 前往「備忘錄看板」→</button>
+          </div>
         </div>
       </div>
+
+      <!-- 置頂長期追蹤清單（同步 Firestore memo_tasks，Word 一條一條緊湊排版，支援即時新增、勾選完成、展開備註、編輯與刪除） -->
+      <div id="worklogPinnedTracking"></div>
 
       <!-- Word 經典連續紙張日誌區 -->
       <div id="worklogList"></div>
@@ -339,7 +341,7 @@
               <span class="text-xl">⚠️</span>
               <div>
                 <h2 class="text-base font-bold text-slate-900">長期追蹤與設備備忘錄看板</h2>
-                <p class="text-[11px] text-slate-500">記錄跨月待修設備、待料追蹤、變壓器分接頭與原工作日誌各項注意事項</p>
+                <p class="text-[11px] text-slate-500">記錄跨月待修設備、待料追蹤、變壓器分接頭與原工作日誌各項注意事項（已同步置頂於 <button type="button" onclick="switchTab('worklog')" class="text-sky-700 font-bold hover:underline">📓 工作日誌</button>，兩處即時連動）</p>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -1435,6 +1437,13 @@
     let worklogQuickAppendColor = 'AUTO';
     let worklogLastActiveLine = null;
     let worklogActiveColor = '#000000';
+    let worklogToolsBarOpen = (() => { try { return localStorage.getItem('ee_wl_tools_open') === '1'; } catch (e) { return false; } })();
+    let wlPinnedCollapsed = (() => { try { return localStorage.getItem('ee_wl_pinned_collapsed') === '1'; } catch (e) { return false; } })();
+    let wlPinnedShowDone = false;
+    const wlPinnedExpandedIds = new Set();
+    let wlPinnedQuickDraft = '';
+    let wlPinnedComposing = false;
+    let wlPinnedSaving = false;
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth() + 1;
     let calInitFromTargetYear = false;
@@ -3432,12 +3441,16 @@
       if (!m || !m._id) return;
       const beforeData = cleanForFirestore(m);
       const updated = { ...m, checked: !m.checked };
+      const shortTitle = String(m.title || '').slice(0, 22) + (String(m.title || '').length > 22 ? '…' : '');
+      const toastMsg = updated.checked
+        ? `✅ 已標記完成「${shortTitle}」（點「已完成」可檢視或刪除）`
+        : `↩️ 已恢復追蹤「${shortTitle}」`;
       await saveSharedDoc('memo_tasks', m._id, updated, {
         pageName: '長期追蹤與設備備忘錄看板',
         action: 'update',
         summary: `切換追蹤事項「${m.title}」狀態：${m.checked ? '已結案' : '追蹤中'} → ${updated.checked ? '已結案' : '追蹤中'}`,
         beforeData
-      }, '追蹤狀態已更新');
+      }, toastMsg);
     }
     async function delMemo(idx) {
       const m = state.memoTasks && state.memoTasks[idx];
@@ -6695,6 +6708,7 @@
     }
 
     function renderMemo() {
+      if (typeof renderWorkLogPinnedTracking === 'function') renderWorkLogPinnedTracking();
       const tasks = state.memoTasks || [];
       const filtered = tasks.filter(t => memoFilter === 'all' ? true : (memoFilter === 'active' ? !t.checked : t.checked));
       const catBadgeMap = {
@@ -9360,9 +9374,203 @@
       </article>`;
     }
 
+    function syncWorkLogToolsBarUi() {
+      const bar = document.getElementById('worklogToolsBar');
+      const btn = document.getElementById('worklogToolsToggleBtn');
+      if (bar) bar.classList.toggle('hidden', !worklogToolsBarOpen);
+      if (btn) {
+        btn.textContent = worklogToolsBarOpen ? '⚡ 符號／代碼 ▴' : '⚡ 符號／代碼 ▾';
+        btn.classList.toggle('bg-sky-50', worklogToolsBarOpen);
+        btn.classList.toggle('border-sky-300', worklogToolsBarOpen);
+        btn.classList.toggle('text-sky-800', worklogToolsBarOpen);
+        btn.classList.toggle('bg-slate-50', !worklogToolsBarOpen);
+        btn.classList.toggle('border-slate-200', !worklogToolsBarOpen);
+        btn.classList.toggle('text-slate-700', !worklogToolsBarOpen);
+      }
+    }
+
+    function toggleWorkLogToolsBar() {
+      worklogToolsBarOpen = !worklogToolsBarOpen;
+      try { localStorage.setItem('ee_wl_tools_open', worklogToolsBarOpen ? '1' : '0'); } catch (e) {}
+      syncWorkLogToolsBarUi();
+    }
+
+    function toggleWorkLogPinnedCollapse() {
+      wlPinnedCollapsed = !wlPinnedCollapsed;
+      try { localStorage.setItem('ee_wl_pinned_collapsed', wlPinnedCollapsed ? '1' : '0'); } catch (e) {}
+      renderWorkLogPinnedTracking();
+    }
+
+    function toggleWorkLogPinnedShowDone() {
+      wlPinnedShowDone = !wlPinnedShowDone;
+      renderWorkLogPinnedTracking();
+    }
+
+    function toggleWorkLogPinnedDetail(docId) {
+      if (!docId) return;
+      if (wlPinnedExpandedIds.has(docId)) wlPinnedExpandedIds.delete(docId);
+      else wlPinnedExpandedIds.add(docId);
+      renderWorkLogPinnedTracking();
+    }
+
+    async function submitQuickPinnedTracking() {
+      if (wlPinnedSaving) return;
+      const inp = document.getElementById('wlPinnedQuickInput');
+      const rawTitle = (inp ? inp.value : wlPinnedQuickDraft).trim();
+      if (!rawTitle) {
+        if (inp) inp.focus();
+        return;
+      }
+      const title = rawTitle.slice(0, 300);
+      wlPinnedSaving = true;
+      const btn = document.getElementById('wlPinnedQuickAddBtn');
+      if (btn) btn.disabled = true;
+      if (inp) inp.disabled = true;
+      try {
+        const docId = genDocId('memo');
+        const item = {
+          cat: '異常追蹤',
+          unit: '',
+          title,
+          detail: '',
+          checked: false,
+          order: -Date.now()
+        };
+        const ok = await saveSharedDoc('memo_tasks', docId, item, {
+          pageName: '長期追蹤與設備備忘錄看板',
+          action: 'create',
+          summary: `於工作日誌置頂新增長期追蹤「${title}」`,
+          beforeData: null
+        }, '✅ 已新增長期追蹤事項');
+        if (ok) {
+          wlPinnedQuickDraft = '';
+          wlPinnedCollapsed = false;
+          try { localStorage.setItem('ee_wl_pinned_collapsed', '0'); } catch (e) {}
+        }
+      } finally {
+        wlPinnedSaving = false;
+        renderWorkLogPinnedTracking();
+        const nextInp = document.getElementById('wlPinnedQuickInput');
+        if (nextInp) {
+          nextInp.value = wlPinnedQuickDraft;
+          nextInp.focus();
+        }
+      }
+    }
+
+    function renderWorkLogPinnedTracking() {
+      const box = document.getElementById('worklogPinnedTracking');
+      if (!box) return;
+
+      // 保留輸入框內容與游標，避免雲端即時快照中斷打字
+      const prevInp = document.getElementById('wlPinnedQuickInput');
+      let restoreFocus = false;
+      let selStart = 0;
+      let selEnd = 0;
+      if (prevInp) {
+        wlPinnedQuickDraft = prevInp.value;
+        if (document.activeElement === prevInp) {
+          restoreFocus = true;
+          selStart = prevInp.selectionStart || 0;
+          selEnd = prevInp.selectionEnd || 0;
+        }
+      }
+
+      const tasks = Array.isArray(state.memoTasks) ? state.memoTasks : [];
+      const activeTasks = tasks.filter(t => !t.checked);
+      const doneTasks = tasks.filter(t => t.checked);
+      const displayTasks = wlPinnedShowDone ? [...activeTasks, ...doneTasks] : activeTasks;
+
+      const catDotMap = {
+        '異常追蹤': 'bg-rose-500',
+        '待料/委商': 'bg-amber-500',
+        '大修預排': 'bg-indigo-500',
+        '定期提醒': 'bg-sky-500',
+        '技術備忘': 'bg-emerald-500'
+      };
+
+      const rowsHtml = sharedLoading.memoTasks
+        ? `<div class="py-1.5 text-xs text-slate-400">⏳ 正在同步長期追蹤事項...</div>`
+        : (displayTasks.length === 0
+            ? `<div class="py-1 text-xs text-slate-400">${tasks.length === 0 ? '尚無長期追蹤事項，直接在下方輸入按 Enter 即可新增' : `目前無待辦追蹤事項（已完成 ${doneTasks.length} 筆，點上方「已完成」可檢視或刪除）`}</div>`
+            : displayTasks.map((t, i) => {
+                const trueIdx = tasks.indexOf(t);
+                const docId = String(t._id || trueIdx);
+                const jsDocId = escapeHtml(JSON.stringify(docId));
+                const hasDetail = Boolean(t.detail && String(t.detail).trim());
+                const isExpanded = hasDetail && wlPinnedExpandedIds.has(docId);
+                const dotCls = catDotMap[t.cat] || 'bg-slate-400';
+                const unitPrefix = t.unit ? `<span class="font-bold text-slate-600 mr-1">[${escapeHtml(t.unit)}]</span>` : '';
+                const detailChip = hasDetail
+                  ? `<button type="button" onclick="event.stopPropagation();toggleWorkLogPinnedDetail(${jsDocId})" class="ml-1.5 inline-flex items-center px-1.5 py-0 rounded bg-slate-100 hover:bg-amber-100 text-slate-500 hover:text-amber-900 text-[10px] font-bold align-baseline">${isExpanded ? '備註 ▴' : '備註 ▾'}</button>`
+                  : '';
+                const clickAction = hasDetail
+                  ? `toggleWorkLogPinnedDetail(${jsDocId})`
+                  : `openMemoModal(${trueIdx})`;
+
+                return `<div class="py-1 px-1 -mx-1 rounded hover:bg-amber-50/45 transition-colors">
+                  <div class="flex items-start gap-1.5 text-[13px] leading-snug">
+                    <input type="checkbox" ${t.checked ? 'checked' : ''} onchange="toggleMemo(${trueIdx})" title="${t.checked ? '取消完成，恢復追蹤' : '打勾標記完成'}" class="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-amber-600 accent-amber-600 cursor-pointer shrink-0">
+                    <span class="text-[11px] font-mono-num text-slate-400 w-5 shrink-0 text-right select-none pt-0.5">${i + 1}.</span>
+                    <span class="w-2 h-2 rounded-full ${dotCls} shrink-0 mt-1.5" title="${escapeHtml(t.cat || '異常追蹤')}"></span>
+                    <div class="flex-1 min-w-0 cursor-pointer break-words" onclick="${clickAction}" title="${hasDetail ? '點擊展開／收合詳細備註' : '點擊編輯項目'}">
+                      <span class="${t.checked ? 'text-slate-400 line-through' : 'text-slate-800'}">${unitPrefix}${escapeHtml(t.title || '')}</span>${detailChip}
+                    </div>
+                    <div class="flex items-center gap-0.5 shrink-0 text-[11px] pt-0.5">
+                      <button type="button" onclick="openMemoModal(${trueIdx})" class="px-1.5 py-0 rounded text-sky-700 hover:bg-sky-50 font-bold" title="編輯">編輯</button>
+                      <button type="button" onclick="delMemo(${trueIdx})" class="px-1.5 py-0 rounded text-rose-600 hover:bg-rose-50 font-bold" title="刪除">✕</button>
+                    </div>
+                  </div>
+                  ${isExpanded ? `<div class="mt-0.5 ml-11 mr-14 px-2 py-1 rounded bg-slate-50 border border-slate-200/80 text-xs text-slate-600 whitespace-pre-wrap leading-relaxed break-words">${escapeHtml(String(t.detail || '').trim())}</div>` : ''}
+                </div>`;
+              }).join(''));
+
+      const importBtnHtml = (!sharedLoading.memoTasks && tasks.length === 0)
+        ? `<button type="button" onclick="importWorkLogPrecautionsToMemo()" class="px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold" title="匯入預設注意事項">📥 匯入預設</button>`
+        : '';
+
+      const doneBtnHtml = doneTasks.length > 0
+        ? `<button type="button" onclick="toggleWorkLogPinnedShowDone()" class="px-1.5 py-0.5 rounded-full border font-mono-num text-[10px] font-bold transition-colors ${wlPinnedShowDone ? 'bg-slate-700 text-white border-slate-700' : 'bg-slate-50 hover:bg-slate-100 text-slate-500 border-slate-200'}" title="切換顯示／隱藏已完成項目">已完成 ${doneTasks.length} ${wlPinnedShowDone ? '▴' : '▾'}</button>`
+        : '';
+
+      box.innerHTML = `<div class="wl-paper rounded-xl border-l-4 border-l-amber-400 px-3.5 py-2 sm:px-5 sm:py-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 ${wlPinnedCollapsed ? '' : 'pb-1.5 border-b border-slate-200/80'}">
+          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+            <span class="text-xs sm:text-[13px] font-bold text-slate-900 whitespace-nowrap">📌 長期追蹤</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-mono-num text-[10px] font-bold whitespace-nowrap">待辦 ${activeTasks.length}</span>
+            ${doneBtnHtml}
+          </div>
+          <div class="flex flex-wrap items-center gap-1 text-[11px]">
+            ${importBtnHtml}
+            <button type="button" onclick="openMemoModal()" class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold whitespace-nowrap" title="開啟完整表單（可選分類、機組與多行備註）">＋ 詳細</button>
+            <button type="button" onclick="switchTab('memo')" class="px-2 py-0.5 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 font-bold whitespace-nowrap" title="前往備忘錄看板（備忘錄、帳密庫、人事代號）">備忘錄 ↗</button>
+            <button type="button" onclick="toggleWorkLogPinnedCollapse()" class="px-2 py-0.5 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 font-bold whitespace-nowrap">${wlPinnedCollapsed ? '展開 ▾' : '收合 ▴'}</button>
+          </div>
+        </div>
+        ${wlPinnedCollapsed ? '' : `
+          <div class="mt-0.5 max-h-[240px] overflow-y-auto pr-1 divide-y divide-slate-100/90">${rowsHtml}</div>
+          <div class="mt-1.5 pt-1.5 border-t border-dashed border-slate-200 flex items-center gap-1.5">
+            <span class="text-amber-600 text-xs font-bold pl-1 select-none">＋</span>
+            <input type="text" id="wlPinnedQuickInput" maxlength="300" ${wlPinnedSaving ? 'disabled' : ''} value="${escapeHtml(wlPinnedQuickDraft)}" oninput="wlPinnedQuickDraft=this.value" oncompositionstart="wlPinnedComposing=true" oncompositionend="wlPinnedComposing=false" onkeydown="if(event.key==='Enter' && !event.isComposing && !wlPinnedComposing && event.keyCode!==229){event.preventDefault();submitQuickPinnedTracking();}" placeholder="新增一條長期追蹤，按 Enter 立即儲存（同步雲端）..." class="flex-1 min-w-0 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-amber-400 rounded-md px-2 py-1 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-60">
+            <button type="button" id="wlPinnedQuickAddBtn" ${wlPinnedSaving ? 'disabled' : ''} onclick="submitQuickPinnedTracking()" class="px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shrink-0 disabled:opacity-60">${wlPinnedSaving ? '儲存中...' : '加入'}</button>
+          </div>
+        `}
+      </div>`;
+
+      if (restoreFocus && !wlPinnedCollapsed) {
+        const nextInp = document.getElementById('wlPinnedQuickInput');
+        if (nextInp) {
+          nextInp.focus();
+          try { nextInp.setSelectionRange(selStart, selEnd); } catch (e) {}
+        }
+      }
+    }
+
     function renderWorkLogs(forceRebuild = false) {
       const listEl = document.getElementById('worklogList');
       if (!listEl) return;
+      syncWorkLogToolsBarUi();
+      renderWorkLogPinnedTracking();
       const allLogs = (state.workLogs || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
       const countEl = document.getElementById('worklogCountBadge');
 
