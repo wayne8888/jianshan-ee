@@ -330,43 +330,25 @@
       <div id="worklogList"></div>
     </section>
 
-    <!-- TAB 1.5: 長期追蹤與設備備忘錄看板 (管理員與一般同仁皆可檢視與維護) -->
+    <!-- TAB 1.5: 設備備忘錄與跨系統連結看板 (管理員與一般同仁皆可檢視與維護；長期追蹤已移至工作日誌置頂) -->
     <section id="tab-memo" class="hidden tab-panel space-y-6">
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
         
-        <!-- 左側 (佔 7 欄)：長期追蹤與設備備忘錄看板 (加寬加高，支援分類、機組標籤與狀態切換) -->
+        <!-- 左側 (佔 7 欄)：純文字設備備忘錄（長期追蹤已移至「工作日誌」置頂，不重複顯示） -->
         <div class="xl:col-span-7 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col space-y-4">
           <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
             <div class="flex items-center gap-2">
-              <span class="text-xl">⚠️</span>
+              <span class="text-xl">📌</span>
               <div>
-                <h2 class="text-base font-bold text-slate-900">長期追蹤與設備備忘錄看板</h2>
-                <p class="text-[11px] text-slate-500">記錄跨月待修設備、待料追蹤、變壓器分接頭與原工作日誌各項注意事項（已同步置頂於 <button type="button" onclick="switchTab('worklog')" class="text-sky-700 font-bold hover:underline">📓 工作日誌</button>，兩處即時連動）</p>
+                <h2 class="text-base font-bold text-slate-900">設備備忘錄</h2>
+                <p class="text-[11px] text-slate-500">純文字備忘筆記（技術參數、備品位置、交接提醒，支援新增與修改，非待辦勾選清單）</p>
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="importWorkLogPrecautionsToMemo()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold shadow-2xs" title="一鍵將原 115 年工作日誌頂端設備追蹤與注意事項匯入雲端（自動略過重複項）">📥 匯入工作日誌注意事項</button>
-              <button type="button" onclick="openMemoModal()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm">+ 新增追蹤項目</button>
-            </div>
+            <button type="button" onclick="openQuickMemoModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-xs shrink-0">+ 新增備忘錄</button>
           </div>
-
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="setMemoFilter('all')" id="memoFilter-all" class="memo-f-btn px-3 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold">全部事項</button>
-            <button type="button" onclick="setMemoFilter('active')" id="memoFilter-active" class="memo-f-btn px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">進行中 / 待追蹤</button>
-            <button type="button" onclick="setMemoFilter('done')" id="memoFilter-done" class="memo-f-btn px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">已結案</button>
-          </div>
-
-          <div id="memoTaskList" class="space-y-3 max-h-[560px] overflow-y-auto pr-1"></div>
-
-          <div class="p-4 rounded-xl bg-amber-50/40 border border-amber-200/80 text-xs text-slate-700 space-y-3">
-            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-amber-200/60 pb-2.5">
-              <div>
-                <div class="font-bold text-slate-900 text-sm">📌 備忘錄</div>
-                <div class="text-[11px] text-slate-500">純文字備忘筆記（技術參數、備品位置、交接提醒，支援新增與修改，非待辦勾選清單）</div>
-              </div>
-              <button type="button" onclick="openQuickMemoModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-xs shrink-0">+ 新增備忘錄</button>
-            </div>
-            <div id="quickMemoList" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
+          <div id="quickMemoList" class="space-y-2.5 max-h-[680px] overflow-y-auto pr-1"></div>
+          <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+            長期追蹤事項已改為僅置頂於 <button type="button" onclick="switchTab('worklog')" class="text-sky-700 font-bold hover:underline">📓 電機課工作日誌</button> 管理，不再顯示於此頁。
           </div>
         </div>
 
@@ -1440,6 +1422,8 @@
     let worklogToolsBarOpen = (() => { try { return localStorage.getItem('ee_wl_tools_open') === '1'; } catch (e) { return false; } })();
     let wlPinnedCollapsed = (() => { try { return localStorage.getItem('ee_wl_pinned_collapsed') === '1'; } catch (e) { return false; } })();
     let wlPinnedShowDone = false;
+    let wlPinnedCatFilter = 'all';
+    let wlPinnedQuickCat = '異常追蹤';
     const wlPinnedExpandedIds = new Set();
     let wlPinnedQuickDraft = '';
     let wlPinnedComposing = false;
@@ -3397,7 +3381,8 @@
     function setMemoFilter(f) {
       memoFilter = f;
       document.querySelectorAll('.memo-f-btn').forEach(b => b.className = 'memo-f-btn px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold');
-      document.getElementById('memoFilter-' + f).className = 'memo-f-btn px-3 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold';
+      const activeBtn = document.getElementById('memoFilter-' + f);
+      if (activeBtn) activeBtn.className = 'memo-f-btn px-3 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold';
       renderMemo();
     }
     function closeMemoModal() { document.getElementById('memoModal').classList.add('hidden'); }
@@ -3405,7 +3390,8 @@
       const isE = idx >= 0;
       document.getElementById('memoModalTitle').textContent = isE ? '✏️ 編輯長期異常 / 追蹤事項' : '⚠️ 新增長期異常 / 設備追蹤事項';
       document.getElementById('editMemoIdx').value = idx;
-      const m = isE ? state.memoTasks[idx] : { cat: '異常追蹤', unit: '', title: '', detail: '', checked: false };
+      const defaultCat = (typeof wlPinnedCatFilter === 'string' && wlPinnedCatFilter !== 'all') ? wlPinnedCatFilter : '異常追蹤';
+      const m = isE ? state.memoTasks[idx] : { cat: defaultCat, unit: '', title: '', detail: '', checked: false };
       document.getElementById('nMemoCat').value = m.cat || '異常追蹤';
       document.getElementById('nMemoUnit').value = m.unit || '';
       document.getElementById('nMemoTitle').value = m.title || '';
@@ -3429,7 +3415,7 @@
         order: prev && prev.order != null ? prev.order : -Date.now()
       };
       const ok = await saveSharedDoc('memo_tasks', docId, item, {
-        pageName: '長期追蹤與設備備忘錄看板',
+        pageName: '電機課工作日誌（長期追蹤）',
         action: prev ? 'update' : 'create',
         summary: `${prev ? '修改' : '新增'}長期追蹤事項「${title}」`,
         beforeData
@@ -3446,7 +3432,7 @@
         ? `✅ 已標記完成「${shortTitle}」（點「已完成」可檢視或刪除）`
         : `↩️ 已恢復追蹤「${shortTitle}」`;
       await saveSharedDoc('memo_tasks', m._id, updated, {
-        pageName: '長期追蹤與設備備忘錄看板',
+        pageName: '電機課工作日誌（長期追蹤）',
         action: 'update',
         summary: `切換追蹤事項「${m.title}」狀態：${m.checked ? '已結案' : '追蹤中'} → ${updated.checked ? '已結案' : '追蹤中'}`,
         beforeData
@@ -3458,7 +3444,7 @@
       if (!confirm('確定刪除此追蹤事項？')) return;
       const beforeData = cleanForFirestore(m);
       await removeSharedDoc('memo_tasks', m._id, {
-        pageName: '長期追蹤與設備備忘錄看板',
+        pageName: '電機課工作日誌（長期追蹤）',
         summary: `刪除長期追蹤事項「${m.title}」`,
         beforeData
       }, '已刪除追蹤事項');
@@ -6708,38 +6694,6 @@
     }
 
     function renderMemo() {
-      if (typeof renderWorkLogPinnedTracking === 'function') renderWorkLogPinnedTracking();
-      const tasks = state.memoTasks || [];
-      const filtered = tasks.filter(t => memoFilter === 'all' ? true : (memoFilter === 'active' ? !t.checked : t.checked));
-      const catBadgeMap = {
-        '異常追蹤': 'bg-rose-100 text-rose-800 border-rose-200',
-        '待料/委商': 'bg-amber-100 text-amber-800 border-amber-200',
-        '大修預排': 'bg-indigo-100 text-indigo-800 border-indigo-200',
-        '定期提醒': 'bg-sky-100 text-sky-800 border-sky-200',
-        '技術備忘': 'bg-emerald-100 text-emerald-800 border-emerald-200'
-      };
-      document.getElementById('memoTaskList').innerHTML = filtered.length === 0
-        ? `<div class="py-8 text-center text-xs text-slate-400">目前無符合條件的追蹤事項</div>`
-        : filtered.map(t => {
-            const trueIdx = tasks.indexOf(t);
-            const cCss = catBadgeMap[t.cat] || 'bg-slate-100 text-slate-700 border-slate-200';
-            return `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-amber-300 transition-colors flex items-start gap-3">
-              <input type="checkbox" ${t.checked ? 'checked' : ''} onchange="toggleMemo(${trueIdx})" class="mt-1 w-4 h-4 rounded border-slate-300 text-amber-600 cursor-pointer">
-              <div class="flex-1 min-w-0 cursor-pointer" onclick="openMemoModal(${trueIdx})">
-                <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${cCss}">${t.cat || '異常追蹤'}</span>
-                  ${t.unit ? `<span class="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono-num text-[10px] font-bold text-slate-700">${t.unit}</span>` : ''}
-                </div>
-                <div class="text-sm font-bold ${t.checked ? 'text-slate-400 line-through' : 'text-slate-900'}">${t.title}</div>
-                ${t.detail ? `<div class="text-xs text-slate-600 mt-1 whitespace-pre-wrap leading-relaxed">${t.detail}</div>` : ''}
-              </div>
-              <div class="flex flex-col gap-1 shrink-0 text-[11px]">
-                <button type="button" onclick="openMemoModal(${trueIdx})" class="text-sky-600 font-bold hover:underline">編輯</button>
-                <button type="button" onclick="delMemo(${trueIdx})" class="text-rose-600 font-bold hover:underline">刪除</button>
-              </div>
-            </div>`;
-          }).join('');
-
       const quickMemos = Array.isArray(state.quickMemos) ? state.quickMemos : [];
       const qmEl = document.getElementById('quickMemoList');
       if (qmEl) {
@@ -9406,6 +9360,23 @@
       renderWorkLogPinnedTracking();
     }
 
+    const WL_PINNED_CATS = ['異常追蹤', '待料/委商', '大修預排', '定期提醒', '技術備忘'];
+    const WL_PINNED_CAT_BADGE = {
+      '異常追蹤': { cls: 'bg-rose-50 text-rose-700 border-rose-200', activeCls: 'bg-rose-600 text-white border-rose-600' },
+      '待料/委商': { cls: 'bg-amber-50 text-amber-800 border-amber-200', activeCls: 'bg-amber-600 text-white border-amber-600' },
+      '大修預排': { cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', activeCls: 'bg-indigo-600 text-white border-indigo-600' },
+      '定期提醒': { cls: 'bg-sky-50 text-sky-700 border-sky-200', activeCls: 'bg-sky-600 text-white border-sky-600' },
+      '技術備忘': { cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', activeCls: 'bg-emerald-600 text-white border-emerald-600' }
+    };
+
+    function setWorkLogPinnedCatFilter(cat) {
+      wlPinnedCatFilter = cat || 'all';
+      if (wlPinnedCatFilter !== 'all' && WL_PINNED_CATS.includes(wlPinnedCatFilter)) {
+        wlPinnedQuickCat = wlPinnedCatFilter;
+      }
+      renderWorkLogPinnedTracking();
+    }
+
     function toggleWorkLogPinnedDetail(docId) {
       if (!docId) return;
       if (wlPinnedExpandedIds.has(docId)) wlPinnedExpandedIds.delete(docId);
@@ -9416,20 +9387,24 @@
     async function submitQuickPinnedTracking() {
       if (wlPinnedSaving) return;
       const inp = document.getElementById('wlPinnedQuickInput');
+      const catSel = document.getElementById('wlPinnedQuickCat');
       const rawTitle = (inp ? inp.value : wlPinnedQuickDraft).trim();
       if (!rawTitle) {
         if (inp) inp.focus();
         return;
       }
+      const chosenCat = (catSel && catSel.value) ? catSel.value : (wlPinnedQuickCat || '異常追蹤');
+      wlPinnedQuickCat = chosenCat;
       const title = rawTitle.slice(0, 300);
       wlPinnedSaving = true;
       const btn = document.getElementById('wlPinnedQuickAddBtn');
       if (btn) btn.disabled = true;
       if (inp) inp.disabled = true;
+      if (catSel) catSel.disabled = true;
       try {
         const docId = genDocId('memo');
         const item = {
-          cat: '異常追蹤',
+          cat: chosenCat,
           unit: '',
           title,
           detail: '',
@@ -9437,11 +9412,11 @@
           order: -Date.now()
         };
         const ok = await saveSharedDoc('memo_tasks', docId, item, {
-          pageName: '長期追蹤與設備備忘錄看板',
+          pageName: '電機課工作日誌（長期追蹤）',
           action: 'create',
-          summary: `於工作日誌置頂新增長期追蹤「${title}」`,
+          summary: `於工作日誌置頂新增長期追蹤 [${chosenCat}]「${title}」`,
           beforeData: null
-        }, '✅ 已新增長期追蹤事項');
+        }, `✅ 已新增 [${chosenCat}] 長期追蹤事項`);
         if (ok) {
           wlPinnedQuickDraft = '';
           wlPinnedCollapsed = false;
@@ -9462,8 +9437,10 @@
       const box = document.getElementById('worklogPinnedTracking');
       if (!box) return;
 
-      // 保留輸入框內容與游標，避免雲端即時快照中斷打字
+      // 保留輸入框內容、所選分類與游標，避免雲端即時快照中斷打字
       const prevInp = document.getElementById('wlPinnedQuickInput');
+      const prevCatSel = document.getElementById('wlPinnedQuickCat');
+      if (prevCatSel && prevCatSel.value) wlPinnedQuickCat = prevCatSel.value;
       let restoreFocus = false;
       let selStart = 0;
       let selEnd = 0;
@@ -9479,27 +9456,52 @@
       const tasks = Array.isArray(state.memoTasks) ? state.memoTasks : [];
       const activeTasks = tasks.filter(t => !t.checked);
       const doneTasks = tasks.filter(t => t.checked);
-      const displayTasks = wlPinnedShowDone ? [...activeTasks, ...doneTasks] : activeTasks;
+      const scopeTasks = wlPinnedShowDone ? [...activeTasks, ...doneTasks] : activeTasks;
 
-      const catDotMap = {
-        '異常追蹤': 'bg-rose-500',
-        '待料/委商': 'bg-amber-500',
-        '大修預排': 'bg-indigo-500',
-        '定期提醒': 'bg-sky-500',
-        '技術備忘': 'bg-emerald-500'
-      };
+      // 統計各分類筆數（含可能存在的自訂分類）
+      const catCounts = new Map();
+      const allCats = [...WL_PINNED_CATS];
+      scopeTasks.forEach(t => {
+        const c = String(t.cat || '異常追蹤').trim() || '異常追蹤';
+        catCounts.set(c, (catCounts.get(c) || 0) + 1);
+        if (!allCats.includes(c)) allCats.push(c);
+      });
+      if (wlPinnedCatFilter !== 'all' && !allCats.includes(wlPinnedCatFilter)) {
+        wlPinnedCatFilter = 'all';
+      }
+
+      const displayTasks = wlPinnedCatFilter === 'all'
+        ? scopeTasks
+        : scopeTasks.filter(t => (String(t.cat || '異常追蹤').trim() || '異常追蹤') === wlPinnedCatFilter);
+
+      const catFilterChipsHtml = `<div class="flex flex-wrap items-center gap-1 pt-1.5 pb-1 border-b border-slate-100">
+        <button type="button" onclick="setWorkLogPinnedCatFilter('all')" class="px-2 py-0.5 rounded-full border text-[10px] font-bold font-mono-num transition-colors ${wlPinnedCatFilter === 'all' ? 'bg-slate-800 text-white border-slate-800' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'}">全部 ${scopeTasks.length}</button>
+        ${allCats.map(c => {
+          const cnt = catCounts.get(c) || 0;
+          const style = WL_PINNED_CAT_BADGE[c] || { cls: 'bg-slate-50 text-slate-700 border-slate-200', activeCls: 'bg-slate-700 text-white border-slate-700' };
+          const isAct = wlPinnedCatFilter === c;
+          const cls = isAct ? style.activeCls : `${style.cls} ${cnt === 0 ? 'opacity-45 hover:opacity-80' : 'hover:brightness-95'}`;
+          const jsCat = escapeHtml(JSON.stringify(c));
+          return `<button type="button" onclick="setWorkLogPinnedCatFilter(${jsCat})" class="px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap transition-colors ${cls}">${escapeHtml(c)} <span class="font-mono-num">${cnt}</span></button>`;
+        }).join('')}
+      </div>`;
 
       const rowsHtml = sharedLoading.memoTasks
         ? `<div class="py-1.5 text-xs text-slate-400">⏳ 正在同步長期追蹤事項...</div>`
         : (displayTasks.length === 0
-            ? `<div class="py-1 text-xs text-slate-400">${tasks.length === 0 ? '尚無長期追蹤事項，直接在下方輸入按 Enter 即可新增' : `目前無待辦追蹤事項（已完成 ${doneTasks.length} 筆，點上方「已完成」可檢視或刪除）`}</div>`
+            ? `<div class="py-1.5 text-xs text-slate-400">${tasks.length === 0
+                ? '尚無長期追蹤事項，直接在下方選擇分類並輸入按 Enter 即可新增'
+                : (wlPinnedCatFilter !== 'all'
+                    ? `分類「${escapeHtml(wlPinnedCatFilter)}」目前無${wlPinnedShowDone ? '' : '待辦'}項目　<button type="button" onclick="setWorkLogPinnedCatFilter('all')" class="text-sky-700 font-bold hover:underline">顯示全部分類</button>`
+                    : `目前無待辦追蹤事項（已完成 ${doneTasks.length} 筆，點上方「已完成」可檢視或刪除）`)}</div>`
             : displayTasks.map((t, i) => {
                 const trueIdx = tasks.indexOf(t);
                 const docId = String(t._id || trueIdx);
                 const jsDocId = escapeHtml(JSON.stringify(docId));
+                const catName = String(t.cat || '異常追蹤').trim() || '異常追蹤';
+                const catStyle = (WL_PINNED_CAT_BADGE[catName] && WL_PINNED_CAT_BADGE[catName].cls) || 'bg-slate-100 text-slate-700 border-slate-200';
                 const hasDetail = Boolean(t.detail && String(t.detail).trim());
                 const isExpanded = hasDetail && wlPinnedExpandedIds.has(docId);
-                const dotCls = catDotMap[t.cat] || 'bg-slate-400';
                 const unitPrefix = t.unit ? `<span class="font-bold text-slate-600 mr-1">[${escapeHtml(t.unit)}]</span>` : '';
                 const detailChip = hasDetail
                   ? `<button type="button" onclick="event.stopPropagation();toggleWorkLogPinnedDetail(${jsDocId})" class="ml-1.5 inline-flex items-center px-1.5 py-0 rounded bg-slate-100 hover:bg-amber-100 text-slate-500 hover:text-amber-900 text-[10px] font-bold align-baseline">${isExpanded ? '備註 ▴' : '備註 ▾'}</button>`
@@ -9512,7 +9514,7 @@
                   <div class="flex items-start gap-1.5 text-[13px] leading-snug">
                     <input type="checkbox" ${t.checked ? 'checked' : ''} onchange="toggleMemo(${trueIdx})" title="${t.checked ? '取消完成，恢復追蹤' : '打勾標記完成'}" class="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-amber-600 accent-amber-600 cursor-pointer shrink-0">
                     <span class="text-[11px] font-mono-num text-slate-400 w-5 shrink-0 text-right select-none pt-0.5">${i + 1}.</span>
-                    <span class="w-2 h-2 rounded-full ${dotCls} shrink-0 mt-1.5" title="${escapeHtml(t.cat || '異常追蹤')}"></span>
+                    <span class="px-1.5 py-0 rounded border text-[10px] font-bold whitespace-nowrap shrink-0 mt-0.5 leading-[1.55] ${catStyle} ${t.checked ? 'opacity-55' : ''}">${escapeHtml(catName)}</span>
                     <div class="flex-1 min-w-0 cursor-pointer break-words" onclick="${clickAction}" title="${hasDetail ? '點擊展開／收合詳細備註' : '點擊編輯項目'}">
                       <span class="${t.checked ? 'text-slate-400 line-through' : 'text-slate-800'}">${unitPrefix}${escapeHtml(t.title || '')}</span>${detailChip}
                     </div>
@@ -9533,6 +9535,8 @@
         ? `<button type="button" onclick="toggleWorkLogPinnedShowDone()" class="px-1.5 py-0.5 rounded-full border font-mono-num text-[10px] font-bold transition-colors ${wlPinnedShowDone ? 'bg-slate-700 text-white border-slate-700' : 'bg-slate-50 hover:bg-slate-100 text-slate-500 border-slate-200'}" title="切換顯示／隱藏已完成項目">已完成 ${doneTasks.length} ${wlPinnedShowDone ? '▴' : '▾'}</button>`
         : '';
 
+      const quickCatOptsHtml = WL_PINNED_CATS.map(c => `<option value="${escapeHtml(c)}"${wlPinnedQuickCat === c ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('');
+
       box.innerHTML = `<div class="wl-paper rounded-xl border-l-4 border-l-amber-400 px-3.5 py-2 sm:px-5 sm:py-2">
         <div class="flex flex-wrap items-center justify-between gap-2 ${wlPinnedCollapsed ? '' : 'pb-1.5 border-b border-slate-200/80'}">
           <div class="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -9543,15 +9547,17 @@
           <div class="flex flex-wrap items-center gap-1 text-[11px]">
             ${importBtnHtml}
             <button type="button" onclick="openMemoModal()" class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold whitespace-nowrap" title="開啟完整表單（可選分類、機組與多行備註）">＋ 詳細</button>
-            <button type="button" onclick="switchTab('memo')" class="px-2 py-0.5 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 font-bold whitespace-nowrap" title="前往備忘錄看板（備忘錄、帳密庫、人事代號）">備忘錄 ↗</button>
+            <button type="button" onclick="switchTab('memo')" class="px-2 py-0.5 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 font-bold whitespace-nowrap" title="前往備忘錄、帳密庫與人事代號速查">備忘錄 ↗</button>
             <button type="button" onclick="toggleWorkLogPinnedCollapse()" class="px-2 py-0.5 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 font-bold whitespace-nowrap">${wlPinnedCollapsed ? '展開 ▾' : '收合 ▴'}</button>
           </div>
         </div>
         ${wlPinnedCollapsed ? '' : `
+          ${catFilterChipsHtml}
           <div class="mt-0.5 max-h-[240px] overflow-y-auto pr-1 divide-y divide-slate-100/90">${rowsHtml}</div>
-          <div class="mt-1.5 pt-1.5 border-t border-dashed border-slate-200 flex items-center gap-1.5">
-            <span class="text-amber-600 text-xs font-bold pl-1 select-none">＋</span>
-            <input type="text" id="wlPinnedQuickInput" maxlength="300" ${wlPinnedSaving ? 'disabled' : ''} value="${escapeHtml(wlPinnedQuickDraft)}" oninput="wlPinnedQuickDraft=this.value" oncompositionstart="wlPinnedComposing=true" oncompositionend="wlPinnedComposing=false" onkeydown="if(event.key==='Enter' && !event.isComposing && !wlPinnedComposing && event.keyCode!==229){event.preventDefault();submitQuickPinnedTracking();}" placeholder="新增一條長期追蹤，按 Enter 立即儲存（同步雲端）..." class="flex-1 min-w-0 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-amber-400 rounded-md px-2 py-1 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-60">
+          <div class="mt-1.5 pt-1.5 border-t border-dashed border-slate-200 flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+            <span class="text-amber-600 text-xs font-bold pl-1 select-none shrink-0">＋</span>
+            <select id="wlPinnedQuickCat" ${wlPinnedSaving ? 'disabled' : ''} onchange="wlPinnedQuickCat=this.value" class="border border-slate-200 rounded-md px-1.5 py-1 bg-slate-50 text-[11px] font-bold text-slate-700 shrink-0 focus:outline-none focus:border-amber-400 disabled:opacity-60" title="選擇分類">${quickCatOptsHtml}</select>
+            <input type="text" id="wlPinnedQuickInput" maxlength="300" ${wlPinnedSaving ? 'disabled' : ''} value="${escapeHtml(wlPinnedQuickDraft)}" oninput="wlPinnedQuickDraft=this.value" oncompositionstart="wlPinnedComposing=true" oncompositionend="wlPinnedComposing=false" onkeydown="if(event.key==='Enter' && !event.isComposing && !wlPinnedComposing && event.keyCode!==229){event.preventDefault();submitQuickPinnedTracking();}" placeholder="新增一條長期追蹤，按 Enter 立即儲存（同步雲端）..." class="flex-1 min-w-[160px] bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-amber-400 rounded-md px-2 py-1 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-60">
             <button type="button" id="wlPinnedQuickAddBtn" ${wlPinnedSaving ? 'disabled' : ''} onclick="submitQuickPinnedTracking()" class="px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shrink-0 disabled:opacity-60">${wlPinnedSaving ? '儲存中...' : '加入'}</button>
           </div>
         `}
